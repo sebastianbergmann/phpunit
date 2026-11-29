@@ -1,0 +1,5 @@
+{
+    "require-dev": {
+        "phpstan/phpstan": "^2.3.7"
+    }
+}
