@@ -24,13 +24,13 @@ final class ExecutedFilesTest extends TestCase
 {
     public function testFindsNoFileInEmptyCodeCoverageData(): void
     {
-        /** @phpstan-ignore staticMethod.internalClass, argument.type */
+        /** @phpstan-ignore staticMethod.internalClass */
         $this->assertSame([], ExecutedFiles::in(RawCodeCoverageData::fromLineCoverage([])));
     }
 
     public function testFindsTheFilesThatHaveAnExecutedLine(): void
     {
-        /** @phpstan-ignore staticMethod.internalClass, argument.type */
+        /** @phpstan-ignore staticMethod.internalClass */
         $data = RawCodeCoverageData::fromLineCoverage(
             [
                 '/src/Executed.php' => [
@@ -51,7 +51,6 @@ final class ExecutedFilesTest extends TestCase
             ],
         );
 
-        /** @phpstan-ignore argument.type */
         $this->assertSame(
             ['/src/Executed.php', '/src/ExecutedMoreThanOnce.php'],
             ExecutedFiles::in($data),
