@@ -23,12 +23,18 @@ final readonly class DataProviderClosure
     private Closure $closure;
     private bool $validateArgumentCount;
 
+    /**
+     * @param Closure(): iterable<array-key, array<mixed>> $closure
+     */
     public function __construct(Closure $closure, bool $validateArgumentCount = true)
     {
         $this->closure               = $closure;
         $this->validateArgumentCount = $validateArgumentCount;
     }
 
+    /**
+     * @return Closure(): iterable<array-key, array<mixed>>
+     */
     public function closure(): Closure
     {
         return $this->closure;
