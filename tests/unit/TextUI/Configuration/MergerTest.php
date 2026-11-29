@@ -433,7 +433,7 @@ final class MergerTest extends TestCase
 
     public function testHealthChecksForPropertiesAreCarriedOverFromXmlConfiguration(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration.xml');
 
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(new Builder($this->createStub(Emitter::class))->fromParameters([]), $fromFile);
 
@@ -444,7 +444,7 @@ final class MergerTest extends TestCase
 
     public function testHealthChecksForPropertiesHaveDefaults(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_empty.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration_empty.xml');
 
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(new Builder($this->createStub(Emitter::class))->fromParameters([]), $fromFile);
 
@@ -476,7 +476,7 @@ final class MergerTest extends TestCase
 
     public function testMultiplierForNumberOfExamplesOfPropertiesIsCarriedOverFromXmlConfiguration(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration.xml');
 
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(new Builder($this->createStub(Emitter::class))->fromParameters([]), $fromFile);
 
@@ -485,7 +485,7 @@ final class MergerTest extends TestCase
 
     public function testMultiplierForNumberOfExamplesOfPropertiesFromCliTakesPrecedenceOverXmlConfiguration(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration.xml');
 
         $fromCli = new Builder($this->createStub(Emitter::class))->fromParameters(['--property-examples-multiplier', '3']);
 
@@ -496,7 +496,7 @@ final class MergerTest extends TestCase
 
     public function testMultiplierForNumberOfExamplesOfPropertiesHasDefault(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_empty.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration_empty.xml');
 
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(new Builder($this->createStub(Emitter::class))->fromParameters([]), $fromFile);
 
@@ -505,7 +505,7 @@ final class MergerTest extends TestCase
 
     public function testMaximumNumberOfShrinkingAttemptsFromCliTakesPrecedenceOverXmlConfiguration(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration.xml');
 
         $fromCli = new Builder($this->createStub(Emitter::class))->fromParameters(['--property-maximum-shrinking-attempts', '0']);
 
@@ -525,7 +525,7 @@ final class MergerTest extends TestCase
 
     public function testFilesThatAreWatchedForTestImpactAnalysisAreCarriedOverFromXmlConfiguration(): void
     {
-        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_test_impact_analysis.xml');
+        $fromFile = (new Loader)->load(TEST_FILES_PATH . 'configuration_test_impact_analysis.xml');
 
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(new Builder($this->createStub(Emitter::class))->fromParameters([]), $fromFile);
 
@@ -759,7 +759,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters(['--derive-test-impact-data-from-coverage-targets']),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-require-coverage-metadata.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-require-coverage-metadata.xml'),
         );
 
         $this->assertTrue($mergedConfig->deriveTestImpactDataFromCoverageTargets());
@@ -785,7 +785,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters([]),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets-without-required-coverage-metadata-on-large-tests.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets-without-required-coverage-metadata-on-large-tests.xml'),
         );
 
         $this->assertFalse($mergedConfig->deriveTestImpactDataFromCoverageTargets());
@@ -810,7 +810,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters(['--do-not-record-test-impact-data']),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
         );
 
         $this->assertFalse($mergedConfig->deriveTestImpactDataFromCoverageTargets());
@@ -821,7 +821,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters([]),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
         );
 
         $this->assertTrue($mergedConfig->deriveTestImpactDataFromCoverageTargets());
@@ -836,7 +836,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters(['--no-coverage']),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-record-test-impact-data.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-record-test-impact-data.xml'),
         );
 
         $this->assertFalse($mergedConfig->recordTestImpactData());
@@ -846,7 +846,7 @@ final class MergerTest extends TestCase
     {
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
             new Builder($this->createStub(Emitter::class))->fromParameters(['--no-coverage']),
-            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
+            (new Loader)->load(TEST_FILES_PATH . 'configuration-derive-test-impact-data-from-coverage-targets.xml'),
         );
 
         $this->assertTrue($mergedConfig->deriveTestImpactDataFromCoverageTargets());

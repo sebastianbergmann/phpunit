@@ -232,7 +232,7 @@ final class InvocationBuilderTest extends TestCase
     {
         return new Merger($this->createStub(Emitter::class))->merge(
             new CliConfigurationBuilder($this->createStub(Emitter::class))->fromParameters($parameters),
-            new Loader($this->createStub(Emitter::class))->load($configurationFile),
+            (new Loader)->load($configurationFile),
         );
     }
 
