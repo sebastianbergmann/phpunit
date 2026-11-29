@@ -3,10 +3,16 @@ parameters:
 
     paths:
         - src
+        - tests/unit/
+
+    bootstrapFiles:
+        - tests/bootstrap.php
 
     excludePaths:
         # exclude partial traits, which are only used in runtime generated code
         - src/Framework/MockObject/Runtime/Api
+        # ignore test fixtures which intentionally contain parse errors
+        - tests/*/CannotBeParsed.php
 
     resultCachePath: %tmpDir%/phpunit-14.0.php
 
@@ -62,6 +68,40 @@ parameters:
         - '#Strict comparison using !== between .*non-empty-string.* and .* will always evaluate to true.#'
         - '#Strict comparison using !== between .*non-falsy-string.* and .* will always evaluate to true.#'
         - identifier: argument.named
+        # ignore errors in tests, which are
+        -
+            identifier: method.alreadyNarrowedType
+            path: 'tests/*'
+        -
+            identifier: missingType.iterableValue
+            path: 'tests/*'
+        -
+            identifier: missingType.generics
+            path: 'tests/*'
+        -
+            identifier: method.unused
+            path: 'tests/*'
+        -
+            identifier: method.impossibleType
+            path: 'tests/*'
+        -
+            identifier: ergebnis.final
+            path: 'tests/*'
+        -
+            identifier: argument.type
+            path: 'tests/*'
+        -
+            identifier: offsetAccess.notFound
+            path: 'tests/*'
+        -
+            identifier: constant.notFound
+            path: 'tests/*'
+        -
+            identifier: property.readOnlyAssignNotInConstructor
+            path: 'tests/*'
+        -
+            rawMessage: 'Call to an undefined method PHPUnit\TextUI\Output\Printer::buffer().'
+            path: 'tests/*'
 
         # ignore usage of deprecated PHPUnit functionality in PHPUnit itself
         -
