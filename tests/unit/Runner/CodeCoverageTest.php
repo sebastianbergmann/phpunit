@@ -95,7 +95,7 @@ final class CodeCoverageTest extends TestCase
             new Builder($this->createStub(Emitter::class))->fromParameters(
                 ['--cache-directory', sys_get_temp_dir() . '/phpunit-collected-code-coverage-test'],
             ),
-            new Loader($this->createStub(Emitter::class))->load(
+            (new Loader)->load(
                 __DIR__ . '/../../end-to-end/code-coverage/_files/code-coverage-driver/phpunit-with-fake-data.xml',
             ),
         );
