@@ -145,6 +145,7 @@ EOT,
     public function testMapsExpectationFailedExceptionWithComparisonFailureToValueObject(string $expected, string $actual, string $diff, ExpectationFailedException $exception): void
     {
         $comparisonFailure = ComparisonFailureBuilder::from($exception);
+        $this->assertNotNull($comparisonFailure);
 
         $this->assertSame($expected, $comparisonFailure->expected());
         $this->assertSame($actual, $comparisonFailure->actual());
