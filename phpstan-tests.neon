@@ -40,6 +40,4 @@ parameters:
         -
             identifier: constant.notFound
         -
-            identifier: property.readOnlyAssignNotInConstructor
-        -
             rawMessage: 'Call to an undefined method PHPUnit\TextUI\Output\Printer::buffer().'
