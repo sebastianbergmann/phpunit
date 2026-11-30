@@ -62,7 +62,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -151,7 +151,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -238,7 +238,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -324,7 +324,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -411,7 +411,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -498,7 +498,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -585,7 +585,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -674,7 +674,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -762,7 +762,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -849,7 +849,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -939,7 +939,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1027,7 +1027,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1115,7 +1115,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1203,7 +1203,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1291,7 +1291,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1380,7 +1380,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1466,7 +1466,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1552,7 +1552,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1641,7 +1641,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1730,7 +1730,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1819,7 +1819,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -1907,7 +1907,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2001,7 +2001,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2090,7 +2090,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2180,7 +2180,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2271,7 +2271,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2357,7 +2357,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2441,7 +2441,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2665,7 +2665,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2752,7 +2752,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2839,7 +2839,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -2928,7 +2928,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3017,7 +3017,7 @@ final class MetadataTest extends TestCase
         $this->assertTrue($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3107,7 +3107,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertTrue($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3194,7 +3194,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertTrue($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3280,7 +3280,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertTrue($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3366,7 +3366,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertTrue($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3709,7 +3709,7 @@ final class MetadataTest extends TestCase
         $this->assertTrue($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3797,7 +3797,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -3883,7 +3883,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertTrue($metadata->isRunInSeparateProcess());
         $this->assertFalse($metadata->isRunTestsInSeparateProcesses());
@@ -3967,7 +3967,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4055,7 +4055,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4144,7 +4144,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4224,7 +4224,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4305,7 +4305,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4393,7 +4393,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4482,7 +4482,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4571,7 +4571,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4659,7 +4659,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4746,7 +4746,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4832,7 +4832,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -4919,7 +4919,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5007,7 +5007,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5095,7 +5095,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5183,7 +5183,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5276,7 +5276,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5369,7 +5369,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5457,7 +5457,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5555,7 +5555,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5645,7 +5645,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5743,7 +5743,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5838,7 +5838,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -5926,7 +5926,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6019,7 +6019,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6107,7 +6107,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6195,7 +6195,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6284,7 +6284,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6373,7 +6373,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6462,7 +6462,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6551,7 +6551,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6640,7 +6640,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6729,7 +6729,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6817,7 +6817,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -6905,7 +6905,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7081,7 +7081,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7172,7 +7172,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7260,7 +7260,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7348,7 +7348,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7436,7 +7436,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7524,7 +7524,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7611,7 +7611,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7700,7 +7700,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -7789,7 +7789,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -8035,7 +8035,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -8124,7 +8124,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -8212,7 +8212,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isInvalidAttribute());
         $this->assertFalse($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
@@ -8298,7 +8298,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertTrue($metadata->isRepeat());
         $this->assertFalse($metadata->isRetry());
         $this->assertFalse($metadata->isRunInSeparateProcess());
@@ -8386,7 +8386,7 @@ final class MetadataTest extends TestCase
         $this->assertFalse($metadata->isGroup());
         $this->assertFalse($metadata->isIgnoreDeprecations());
         $this->assertFalse($metadata->isIgnorePhpunitDeprecations());
-        $this->assertFalse($metadata->isIgnorePHPUnitWarnings());
+        $this->assertFalse($metadata->isIgnorePhpunitWarnings());
         $this->assertFalse($metadata->isRepeat());
         $this->assertTrue($metadata->isRetry());
         $this->assertFalse($metadata->isRunInSeparateProcess());
