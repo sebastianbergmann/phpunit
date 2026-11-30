@@ -75,4 +75,7 @@ parameters:
             reportUnmatched: false
 
 includes:
+    - tools/.phpstan/vendor/phpstan/phpstan-strict-rules/rules.neon
+    - tools/.phpstan/vendor/ergebnis/phpstan-rules/rules.neon
+    - tools/.phpstan/vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - phar://phpstan.phar/conf/bleedingEdge.neon
