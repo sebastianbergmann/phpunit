@@ -19,24 +19,6 @@ parameters:
 			path: tests/unit/Event/Emitter/DispatchingEmitterTest.php
 
 		-
-			rawMessage: 'Cannot call method actual() on PHPUnit\Event\Code\ComparisonFailure|null.'
-			identifier: method.nonObject
-			count: 1
-			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
-
-		-
-			rawMessage: 'Cannot call method diff() on PHPUnit\Event\Code\ComparisonFailure|null.'
-			identifier: method.nonObject
-			count: 1
-			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
-
-		-
-			rawMessage: 'Cannot call method expected() on PHPUnit\Event\Code\ComparisonFailure|null.'
-			identifier: method.nonObject
-			count: 1
-			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Event\Telemetry\DurationTest::provideDurationAndStringRepresentation() should return array<string, array{int, int, string}> but returns array{''less than a minute'': array{''00:00:59.000000123'', 59, 123}, ''less than an hour'': array{''00:59:19.000000123'', 3559, 123}, ''more than an hour'': array{''01:00:01.000000123'', 3601, 123}}.'
 			identifier: return.type
 			count: 1
