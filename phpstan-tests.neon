@@ -1,0 +1,44 @@
+includes:
+    - phpstan.neon
+    - phpstan-tests-baseline.neon
+
+parameters:
+    paths:
+        - tests/unit/
+
+    bootstrapFiles:
+        - tests/bootstrap.php
+
+    excludePaths:
+        analyse:
+            # Keep source available for type discovery without analysing it.
+            - src
+
+        analyseAndScan:
+            - tests/*/CannotBeParsed.php
+
+    resultCachePath: %tmpDir%/phpunit-14.0-tests.php
+
+    ignoreErrors:
+        -
+            identifier: method.alreadyNarrowedType
+        -
+            identifier: missingType.iterableValue
+        -
+            identifier: missingType.generics
+        -
+            identifier: method.unused
+        -
+            identifier: method.impossibleType
+        -
+            identifier: ergebnis.final
+        -
+            identifier: argument.type
+        -
+            identifier: offsetAccess.notFound
+        -
+            identifier: constant.notFound
+        -
+            identifier: property.readOnlyAssignNotInConstructor
+        -
+            rawMessage: 'Call to an undefined method PHPUnit\TextUI\Output\Printer::buffer().'
