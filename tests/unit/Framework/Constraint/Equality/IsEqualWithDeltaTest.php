@@ -194,7 +194,7 @@ EOT,
     {
         $constraint = new IsEqualWithDelta($expected, $delta);
 
-        $this->assertStringMatchesFormat($constraintAsString, $constraint->toString(true));
+        $this->assertStringMatchesFormat($constraintAsString, $constraint->toString());
     }
 
     public function testCanBeNegated(): void

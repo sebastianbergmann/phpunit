@@ -58,7 +58,7 @@ final class JobTest extends TestCase
 
     public function testMayHavePhpSettings(): void
     {
-        $phpSettings = ['foo' => 'bar'];
+        $phpSettings = ['bar'];
 
         $job = new Job(
             'the-code',
