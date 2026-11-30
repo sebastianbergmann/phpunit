@@ -193,24 +193,6 @@ parameters:
 			path: tests/unit/Framework/Constraint/Type/IsTypeTest.php
 
 		-
-			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
-			identifier: method.notFound
-			count: 1
-			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesTest.php
-
-		-
-			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomethingElse().'
-			identifier: method.notFound
-			count: 1
-			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesTest.php
-
-		-
-			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
-			identifier: method.notFound
-			count: 1
-			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesWithDisabledReturnValueGenerationTest.php
-
-		-
 			rawMessage: 'Return type of call to method PHPUnit\Framework\TestCase::createMock() contains unresolvable type.'
 			identifier: method.unresolvableReturnType
 			count: 3
@@ -241,32 +223,8 @@ parameters:
 			path: tests/unit/Framework/MockObject/Creation/CreateStubTest.php
 
 		-
-			rawMessage: Access to an undefined property PHPUnit\Framework\MockObject\Stub&RealInstanceType of object::$property.
+			rawMessage: Access to an undefined property PHPUnit\Framework\MockObject\MockObject&RealInstanceType of object::$property.
 			identifier: property.notFound
-			count: 7
-			path: tests/unit/Framework/MockObject/MockObjectTest.php
-
-		-
-			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
-			identifier: method.notFound
-			count: 1
-			path: tests/unit/Framework/MockObject/MockObjectTest.php
-
-		-
-			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\Stub&RealInstanceType of object::expects().'
-			identifier: method.notFound
-			count: 7
-			path: tests/unit/Framework/MockObject/MockObjectTest.php
-
-		-
-			rawMessage: 'Cannot call method method() on mixed.'
-			identifier: method.nonObject
-			count: 7
-			path: tests/unit/Framework/MockObject/MockObjectTest.php
-
-		-
-			rawMessage: 'Cannot call method with() on mixed.'
-			identifier: method.nonObject
 			count: 7
 			path: tests/unit/Framework/MockObject/MockObjectTest.php
 
@@ -283,13 +241,13 @@ parameters:
 			path: tests/unit/Framework/MockObject/MockObjectTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Framework\MockObject\MockObjectTest::createTestDouble() should return PHPUnit\Framework\MockObject\Stub&RealInstanceType of object but returns PHPUnit\Framework\MockObject\MockObject.'
+			rawMessage: 'Method PHPUnit\Framework\MockObject\MockObjectTest::createTestDouble() should return PHPUnit\Framework\MockObject\MockObject&RealInstanceType of object but returns PHPUnit\Framework\MockObject\MockObject.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Framework/MockObject/MockObjectTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Framework\MockObject\StubTest::createTestDouble() should return PHPUnit\Framework\MockObject\Stub&RealInstanceType of object but returns PHPUnit\Framework\MockObject\Stub.'
+			rawMessage: 'Method PHPUnit\Framework\MockObject\StubTest::createTestDouble() should return PHPUnit\Framework\MockObject\MockObject&RealInstanceType of object but returns PHPUnit\Framework\MockObject\Stub.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Framework/MockObject/StubTest.php
@@ -349,12 +307,6 @@ parameters:
 			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
 
 		-
-			rawMessage: Binary operation "-" between 1000 and mixed results in an error.
-			identifier: binaryOp.invalid
-			count: 1
-			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
-
-		-
 			rawMessage: 'Cannot call method format() on mixed.'
 			identifier: method.nonObject
 			count: 4
@@ -362,12 +314,6 @@ parameters:
 
 		-
 			rawMessage: 'Method PHPUnit\Framework\PropertyBased\GeneratorsTest::collectionWithMaximumSizeProvider() should return array<string, array{PHPUnit\Framework\PropertyBased\ValueGenerator<mixed>, int<1, max>, Closure(mixed): int}> but returns array{strings: array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 255, Closure(string, string|null=): int<0, max>}, ''strings of an alphabet'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 128, Closure(string): int<0, max>}, ''strings with a minimum length'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 300, Closure(string, string|null=): int<0, max>}, ''binary strings'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 64, Closure(string): int<0, max>}, lists: array{PHPUnit\Framework\PropertyBased\ValueGenerator<list<int>>, 100, Closure(array|Countable, 0|1=): int<0, max>}, arrays: array{PHPUnit\Framework\PropertyBased\ValueGenerator<array<int, bool>>, 100, Closure(array|Countable, 0|1=): int<0, max>}, ''quantifier of a regular expression'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 64, Closure(string): int<0, max>}}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
-
-		-
-			rawMessage: 'Method PHPUnit\Framework\PropertyBased\GeneratorsTest::localPartOf() should return non-empty-string but returns string.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
@@ -847,7 +793,7 @@ parameters:
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::persistedData() should return array{version: int, phpunit: string, php: int, files: list<string>, versions: list<array{int, string}>, tests: array<string, list<int>>} but returns array<mixed>.'
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::persistedData() should return array{version: int, phpunit: string, php: int, files: list<string>, versions: list<array{int, string}>, tests: array<string, list<int>>} but returns array<mixed, mixed>.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
@@ -883,7 +829,7 @@ parameters:
 			path: tests/unit/Runner/TestIndex/DefaultTestFileSkipperTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\TestIndex\DefaultTestFileSkipperTest::entriesIn() should return array<string, mixed> but returns array<mixed>.'
+			rawMessage: 'Method PHPUnit\Runner\TestIndex\DefaultTestFileSkipperTest::entriesIn() should return array<string, mixed> but returns array<mixed, mixed>.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/TestIndex/DefaultTestFileSkipperTest.php
@@ -1097,108 +1043,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: tests/unit/TextUI/Configuration/ExecutionOrderParserTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $constants. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $cookieVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $envVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $filesVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $fixture. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $getVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $globalVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $includePaths. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $iniSettings. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $postVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $requestVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $serverVariables. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $directories. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $excludedFiles. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $files. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $fixture. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
-
-		-
-			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $name. Assign it in the constructor.
-			identifier: property.uninitializedReadonly
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
 
 		-
 			rawMessage: 'Method PHPUnit\TextUI\XmlConfiguration\LoaderTest::configurationRootOptionsProvider() should return array<string, array{string, string, bool|int|string}> but returns array{''executionOrder default'': array{''executionOrder'', ''default'', array{}}, ''executionOrder random'': array{''executionOrder'', ''random'', array{PHPUnit\Runner\ExecutionOrder\Order::Random}}, ''executionOrder reverse'': array{''executionOrder'', ''reverse'', array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}}, ''executionOrder duration-ascending'': array{''executionOrder'', ''duration-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}}, ''executionOrder duration-descending'': array{''executionOrder'', ''duration-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}}, ''executionOrder modified-ascending'': array{''executionOrder'', ''modified-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}}, ''executionOrder modified-descending'': array{''executionOrder'', ''modified-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedDescending}}, ''executionOrder size-ascending'': array{''executionOrder'', ''size-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::SizeAscending}}, ...}.'

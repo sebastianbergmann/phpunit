@@ -1,0 +1,48 @@
+{
+	"name": "phpstan/phpstan-phpunit",
+	"type": "phpstan-extension",
+	"description": "PHPUnit extensions and rules for PHPStan",
+	"license": [
+		"MIT"
+	],
+	"keywords": ["static analysis"],
+	"require": {
+		"php": "^7.4 || ^8.0",
+		"phar-io/version": "^3.2",
+		"phpstan/phpstan": "^2.3.6"
+	},
+	"conflict": {
+		"phpunit/phpunit": "<7.0"
+	},
+	"require-dev": {
+		"nikic/php-parser": "^5",
+		"php-parallel-lint/php-parallel-lint": "^1.2",
+		"phpstan/phpstan-deprecation-rules": "^2.0",
+		"phpstan/phpstan-strict-rules": "^2.0",
+		"phpunit/phpunit": "^9.6",
+		"shipmonk/name-collision-detector": "^2.1"
+	},
+	"config": {
+		"sort-packages": true
+	},
+	"extra": {
+		"phpstan": {
+			"includes": [
+				"extension.neon",
+				"rules.neon"
+			]
+		}
+	},
+	"autoload": {
+		"psr-4": {
+			"PHPStan\\": "src/"
+		}
+	},
+	"autoload-dev": {
+		"classmap": [
+			"tests/"
+		]
+	},
+	"minimum-stability": "dev",
+	"prefer-stable": true
+}

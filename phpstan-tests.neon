@@ -1,6 +1,7 @@
 includes:
     - phpstan.neon
     - phpstan-tests-baseline.neon
+    - tools/.phpstan/vendor/phpstan/phpstan-phpunit/extension.neon
 
 parameters:
     paths:
