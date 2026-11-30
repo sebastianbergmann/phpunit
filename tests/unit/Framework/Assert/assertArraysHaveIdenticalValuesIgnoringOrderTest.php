@@ -415,7 +415,9 @@ EOT,
             $this->assertArraysHaveIdenticalValuesIgnoringOrder($expected, $actual);
         } catch (ExpectationFailedException $e) {
             $this->assertSame('Failed asserting that two arrays are identical while ignoring keys and order.', $e->getMessage());
-            $this->assertStringMatchesFormat($comparisonFailure, $e->getComparisonFailure()->toString());
+            $comparisonFailureObject = $e->getComparisonFailure();
+            $this->assertNotNull($comparisonFailureObject);
+            $this->assertStringMatchesFormat($comparisonFailure, $comparisonFailureObject->toString());
 
             return;
         }
