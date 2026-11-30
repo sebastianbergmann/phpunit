@@ -16,6 +16,13 @@ Please note that this project is released with a [Contributor Code of Conduct](C
 We reserve the right to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned with this Code of Conduct.
 
 
+## The Contributor Pledge
+
+The [Contributor Pledge](https://contributorpledge.com/) is a public commitment to respect maintainers' time and attention when contributing to Open Source. Sebastian Bergmann is a signatory of the pledge.
+
+We encourage you to read the pledge and to consider signing it before you contribute to this project.
+
+
 ## Use of LLM-based coding assistants
 
 This project does not ban the use of LLM-based coding assistants.
