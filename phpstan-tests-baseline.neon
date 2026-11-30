@@ -1,0 +1,1249 @@
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Event/Dispatcher/CollectingDispatcherTest.php:140::$messages is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Event/Dispatcher/CollectingDispatcherTest.php:93::$messages is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
+
+		-
+			rawMessage: 'Cannot call method telemetryInfo() on PHPUnit\Event\Event|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Event/Emitter/DispatchingEmitterTest.php
+
+		-
+			rawMessage: 'Cannot call method actual() on PHPUnit\Event\Code\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
+
+		-
+			rawMessage: 'Cannot call method diff() on PHPUnit\Event\Code\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
+
+		-
+			rawMessage: 'Cannot call method expected() on PHPUnit\Event\Code\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Event/Value/ComparisonFailureBuilderTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Event\Telemetry\DurationTest::provideDurationAndStringRepresentation() should return array<string, array{int, int, string}> but returns array{''less than a minute'': array{''00:00:59.000000123'', 59, 123}, ''less than an hour'': array{''00:59:19.000000123'', 3559, 123}, ''more than an hour'': array{''01:00:01.000000123'', 3601, 123}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Event/Value/Telemetry/DurationTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\Test::tests().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Event/Value/TestSuite/TestSuiteBuilderTest.php
+
+		-
+			rawMessage: Cannot access offset 0 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/unit/Event/Value/TestSuite/TestSuiteBuilderTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\assertArrayHasKeyTest::failureProvider() should return non-empty-list<array{int|string, array<mixed>|ArrayAccess<(int|string), mixed>}> but returns array{array{1, array{''foo''}}, array{''bar'', array{foo: ''bar''}}, array{''bar'', PHPUnit\TestFixture\SampleArrayAccess}, array{''bar'', ArrayObject<(int|string), ''bar''>}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/Assert/assertArrayHasKeyTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\assertArrayHasKeyTest::successProvider() should return non-empty-list<array{int|string, array<mixed>|ArrayAccess<(int|string), mixed>}> but returns array{array{0, array{''foo''}}, array{''foo'', array{foo: ''bar''}}, array{''foo'', PHPUnit\TestFixture\SampleArrayAccess}, array{''foo'', ArrayObject<(int|string), ''bar''>}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/Assert/assertArrayHasKeyTest.php
+
+		-
+			rawMessage: Invalid array key type float.
+			identifier: array.invalidKey
+			count: 4
+			path: tests/unit/Framework/Assert/assertArrayIsEqualToArrayIgnoringListOfKeysTest.php
+
+		-
+			rawMessage: Invalid array key type float.
+			identifier: array.invalidKey
+			count: 4
+			path: tests/unit/Framework/Assert/assertArrayIsEqualToArrayOnlyConsideringListOfKeysTest.php
+
+		-
+			rawMessage: Invalid array key type float.
+			identifier: array.invalidKey
+			count: 4
+			path: tests/unit/Framework/Assert/assertArrayIsIdenticalToArrayIgnoringListOfKeysTest.php
+
+		-
+			rawMessage: Invalid array key type float.
+			identifier: array.invalidKey
+			count: 4
+			path: tests/unit/Framework/Assert/assertArrayIsIdenticalToArrayOnlyConsideringListOfKeysTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysAreEqualIgnoringOrderTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysAreEqualTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysAreIdenticalIgnoringOrderTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysAreIdenticalTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysHaveEqualValuesIgnoringOrderTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysHaveEqualValuesTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysHaveIdenticalValuesIgnoringOrderTest.php
+
+		-
+			rawMessage: 'Cannot call method toString() on SebastianBergmann\Comparator\ComparisonFailure|null.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/Assert/assertArraysHaveIdenticalValuesTest.php
+
+		-
+			rawMessage: Cannot access an offset on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/unit/Framework/Assert/assertEqualsTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\Constraint\IsListTest::closedResource() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: tests/unit/Framework/Constraint/Array/IsListTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/Equality/IsEqualCanonicalizingTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/Equality/IsEqualIgnoringCaseTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/Equality/IsEqualTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/Equality/IsEqualWithDeltaTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/IsIdenticalTest.php
+
+		-
+			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: tests/unit/Framework/Constraint/JsonMatchesTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\Constraint\IsTypeTest::closedResource() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: tests/unit/Framework/Constraint/Type/IsTypeTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomethingElse().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateMockForIntersectionOfInterfacesWithDisabledReturnValueGenerationTest.php
+
+		-
+			rawMessage: 'Return type of call to method PHPUnit\Framework\TestCase::createMock() contains unresolvable type.'
+			identifier: method.unresolvableReturnType
+			count: 3
+			path: tests/unit/Framework/MockObject/Creation/CreateMockTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\Stub::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateStubForIntersectionOfInterfacesTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\Stub::doSomethingElse().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateStubForIntersectionOfInterfacesTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\Stub::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/Creation/CreateStubForIntersectionOfInterfacesWithDisabledReturnValueGenerationTest.php
+
+		-
+			rawMessage: 'Return type of call to method PHPUnit\Framework\TestCase::createStub() contains unresolvable type.'
+			identifier: method.unresolvableReturnType
+			count: 3
+			path: tests/unit/Framework/MockObject/Creation/CreateStubTest.php
+
+		-
+			rawMessage: Access to an undefined property PHPUnit\Framework\MockObject\Stub&RealInstanceType of object::$property.
+			identifier: property.notFound
+			count: 7
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\Stub&RealInstanceType of object::expects().'
+			identifier: method.notFound
+			count: 7
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Cannot call method method() on mixed.'
+			identifier: method.nonObject
+			count: 7
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Cannot call method with() on mixed.'
+			identifier: method.nonObject
+			count: 7
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: Expression "$double->property" on a separate line does not do anything.
+			identifier: expr.resultUnused
+			count: 2
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: Expression "clone $double" on a separate line does not do anything.
+			identifier: expr.resultUnused
+			count: 2
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\MockObject\MockObjectTest::createTestDouble() should return PHPUnit\Framework\MockObject\Stub&RealInstanceType of object but returns PHPUnit\Framework\MockObject\MockObject.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/MockObject/MockObjectTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\MockObject\StubTest::createTestDouble() should return PHPUnit\Framework\MockObject\Stub&RealInstanceType of object but returns PHPUnit\Framework\MockObject\Stub.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/MockObject/StubTest.php
+
+		-
+			rawMessage: 'Match expression does not handle remaining values: 2|int<min, 0>|int<4, max>'
+			identifier: match.unhandled
+			count: 1
+			path: tests/unit/Framework/MockObject/TestDoubleTestCase.php
+
+		-
+			rawMessage: Property PHPUnit\TestFixture\MockObject\ExtendableClassWithVirtualPropertyWithSetHook::$property is not readable.
+			identifier: property.writeOnly
+			count: 1
+			path: tests/unit/Framework/MockObject/TestDoubleTestCase.php
+
+		-
+			rawMessage: 'Possibly invalid array key type int<0, max>|null.'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: tests/unit/Framework/PhptRepeatTestSuiteTest.php
+
+		-
+			rawMessage: Type AnonymousClass54f099a5f4c5490b585a04d1df22f6fc is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
+			identifier: class.disallowedSubtype
+			count: 1
+			path: tests/unit/Framework/PropertyBased/Derivation/GeneratorRegistryTest.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 1
+			path: tests/unit/Framework/PropertyBased/ExampleRunnerTest.php
+
+		-
+			rawMessage: 'Match expression does not handle remaining value: string'
+			identifier: match.unhandled
+			count: 1
+			path: tests/unit/Framework/PropertyBased/FalsifyingIssuesTest.php
+
+		-
+			rawMessage: Anonymous function should return PHPUnit\Framework\PropertyBased\ValueGenerator<mixed> but returns PHPUnit\Framework\PropertyBased\ValueGenerator<mixed>|null.
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Anonymous function should return int<0, 65535>|null but returns int<0, 65535>|false|null.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Argument of an invalid type array|false supplied for foreach, only iterables are supported.'
+			identifier: foreach.nonIterable
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: Binary operation "-" between 1000 and mixed results in an error.
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Cannot call method format() on mixed.'
+			identifier: method.nonObject
+			count: 4
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\PropertyBased\GeneratorsTest::collectionWithMaximumSizeProvider() should return array<string, array{PHPUnit\Framework\PropertyBased\ValueGenerator<mixed>, int<1, max>, Closure(mixed): int}> but returns array{strings: array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 255, Closure(string, string|null=): int<0, max>}, ''strings of an alphabet'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 128, Closure(string): int<0, max>}, ''strings with a minimum length'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 300, Closure(string, string|null=): int<0, max>}, ''binary strings'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 64, Closure(string): int<0, max>}, lists: array{PHPUnit\Framework\PropertyBased\ValueGenerator<list<int>>, 100, Closure(array|Countable, 0|1=): int<0, max>}, arrays: array{PHPUnit\Framework\PropertyBased\ValueGenerator<array<int, bool>>, 100, Closure(array|Countable, 0|1=): int<0, max>}, ''quantifier of a regular expression'': array{PHPUnit\Framework\PropertyBased\ValueGenerator<string>, 64, Closure(string): int<0, max>}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\PropertyBased\GeneratorsTest::localPartOf() should return non-empty-string but returns string.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: Type AnonymousClass416daf64bf8d4e186757e61dd46bca0e is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
+			identifier: class.disallowedSubtype
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type K in call to static method PHPUnit\Framework\PropertyBased\Generators::arrays()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type T in call to static method PHPUnit\Framework\PropertyBased\Generators::cases()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type T in call to static method PHPUnit\Framework\PropertyBased\Generators::deferred()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type T in call to static method PHPUnit\Framework\PropertyBased\Generators::frequency()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type T in call to static method PHPUnit\Framework\PropertyBased\Generators::oneOf()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type U in call to method PHPUnit\Framework\PropertyBased\ValueGenerator<int>::flatMap()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
+
+		-
+			rawMessage: Binary operation "*" between mixed and mixed results in an error.
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/unit/Framework/PropertyBased/ShrinkerTest.php
+
+		-
+			rawMessage: Binary operation "+" between mixed and mixed results in an error.
+			identifier: binaryOp.invalid
+			count: 4
+			path: tests/unit/Framework/PropertyBased/ShrinkerTest.php
+
+		-
+			rawMessage: Cannot access offset mixed on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/unit/Framework/PropertyBased/ShrinkerTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\PropertyBased\ShrinkerTest::counterexampleProvider() should return array<string, array{mixed, PHPUnit\Framework\PropertyBased\ValueGenerator<mixed>, Closure(mixed): bool}> but returns array{''integer at a threshold'': array{1234, PHPUnit\Framework\PropertyBased\ValueGenerator<int>, Closure(int): bool}, ''negative integer closest to zero'': array{-1001, PHPUnit\Framework\PropertyBased\ValueGenerator<int>, Closure(int): bool}, ''list with the smallest sum'': array{array{101}, PHPUnit\Framework\PropertyBased\ValueGenerator<list<int>>, Closure(array): bool}, ''list with the fewest and simplest elements'': array{array{0, 0, 0}, PHPUnit\Framework\PropertyBased\ValueGenerator<list<int>>, Closure(array): bool}, ''string with the first character that is not ASCII'': array{'''', PHPUnit\Framework\PropertyBased\ValueGenerator<string>, Closure(string): bool}, ''integral float'': array{2.0, PHPUnit\Framework\PropertyBased\ValueGenerator<float>, Closure(float): bool}, ''tuple with the simplest components'': array{array{0, 11}, PHPUnit\Framework\PropertyBased\ValueGenerator<list<mixed>>, Closure(array): bool}, ''tuple with an amount moved from the first to the second component'': array{array{0, 11}, PHPUnit\Framework\PropertyBased\ValueGenerator<list<mixed>>, Closure(array): bool}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/ShrinkerTest.php
+
+		-
+			rawMessage: 'Attribute class PHPUnit\Framework\Attributes\ForAllExternal constructor invoked with 1 parameter, 2 required.'
+			identifier: arguments.count
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Attribute class PHPUnit\Framework\Attributes\StateMachineRule is not repeatable but is already present above the method.
+			identifier: attribute.nonRepeatable
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: 'Method initialize() in anonymous class is protected, but since the containing class is final, it can be private.'
+			identifier: ergebnis.privateInFinalClass
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: 'Missing parameter $generator ((Closure)|string) in call to PHPUnit\Framework\Attributes\ForAll constructor.'
+			identifier: argument.missing
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Unknown parameter $atTheEnd in call to PHPUnit\Framework\Attributes\StateMachineInvariant constructor.
+			identifier: argument.unknown
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Unknown parameter $consumed in call to PHPUnit\Framework\Attributes\FromPool constructor.
+			identifier: argument.unknown
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Unknown parameter $generators in call to PHPUnit\Framework\Attributes\ForAll constructor.
+			identifier: argument.unknown
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Unknown parameter $preconditon in call to PHPUnit\Framework\Attributes\StateMachineRule constructor.
+			identifier: argument.unknown
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: Unknown parameter $produce in call to PHPUnit\Framework\Attributes\InitializeStateMachine constructor.
+			identifier: argument.unknown
+			count: 1
+			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\PropertyBased\Type\NameScopeTest::nameProvider() should return array<string, array{class-string, non-empty-string, non-empty-string}> but returns array{''imported class'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Currency''}, ''imported class with alias'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Money''}, ''class imported with group use'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''GroupedCurrency''}, ''class imported with group use without alias'': array{''PHPUnit\\TestFixture\\PropertyBased\\EnumerationWithoutCases'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''EnumerationWithoutC…''}, ''class in the global namespace that is imported'': array{''DateTimeImmutable'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''DateTimeImmutable''}, ''class in the same namespace'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Other''}, ''class relative to the namespace'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Sub\\Other''}, ''class relative to an import'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Currency\\Nested''}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/PropertyBased/Type/NameScopeTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::enabled().'
+			identifier: method.notFound
+			count: 4
+			path: tests/unit/Framework/TestBuilderTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Framework\TestCase\DependencyResolverTest::$originalPassedTests (PHPUnit\TestRunner\TestResult\PassedTests|null) does not accept mixed.'
+			identifier: assign.propertyType
+			count: 1
+			path: tests/unit/Framework/TestCase/DependencyResolverTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Framework\MockObject\MockObject::doSomething().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Framework/TestCase/TestDoubleFactoryTest.php
+
+		-
+			rawMessage: 'Cannot call method expectString() on mixed.'
+			identifier: method.nonObject
+			count: 1
+			path: tests/unit/Framework/TestRunner/ChildProcessOutputCollectorTest.php
+
+		-
+			rawMessage: 'Argument of an invalid type mixed supplied for foreach, only iterables are supported.'
+			identifier: foreach.nonIterable
+			count: 2
+			path: tests/unit/Framework/TestRunner/ErrorHandlerBootstrapperTest.php
+
+		-
+			rawMessage: Cannot access offset 0 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 5
+			path: tests/unit/Framework/TestRunner/ErrorHandlerBootstrapperTest.php
+
+		-
+			rawMessage: Cannot access offset 1 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/unit/Framework/TestRunner/ErrorHandlerBootstrapperTest.php
+
+		-
+			rawMessage: Cannot access offset 2 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/unit/Framework/TestRunner/ErrorHandlerBootstrapperTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Framework\TestRunnerTest::hasCoverageMetadata() should return bool but returns mixed.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Framework/TestRunner/TestRunnerTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Logging\TestDox\NamePrettifierTest::methodNameProvider() should return non-empty-list<array{non-empty-string, non-empty-string}> but returns array{array{'''', ''''}, array{'''', ''test''}, array{''This is a test'', ''this_is_a_test''}, array{''This is a test'', ''test_this_is_a_test''}, array{''Foo for bar is 0'', ''testFooForBarIs0''}, array{''Foo for baz is 1'', ''testFooForBazIs1''}, array{''This has a 123 in…'', ''testThisHasA123InIt…''}, array{''Sets redirect…'', ''testSetsRedirectHea…''}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Logging/TestDox/NamePrettifierTest.php
+
+		-
+			rawMessage: Cannot access offset 0 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/unit/Metadata/Api/DataProviderTest.php
+
+		-
+			rawMessage: Cannot access offset 1 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/unit/Metadata/Api/DataProviderTest.php
+
+		-
+			rawMessage: Cannot access offset 2 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/unit/Metadata/Api/DataProviderTest.php
+
+		-
+			rawMessage: 'Loose comparison via "!=" between mixed and null is not allowed.'
+			identifier: notEqual.notAllowed
+			count: 6
+			path: tests/unit/Metadata/Api/DataProviderTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Metadata\Api\FixturesTest::baseNamesOfFixturesFor() should return list<non-empty-string> but returns list<string>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Metadata/Api/FixturesTest.php
+
+		-
+			rawMessage: 'Call to method PHPUnit\Metadata\Metadata::isIgnorePhpunitWarnings() with incorrect case: isIgnorePHPUnitWarnings'
+			identifier: method.nameCase
+			count: 15
+			path: tests/unit/Metadata/MetadataTest.php
+
+		-
+			rawMessage: 'Call to static method PHPUnit\Metadata\Metadata::ignorePhpunitWarnings() with incorrect case: ignorePHPUnitWarnings'
+			identifier: staticMethod.nameCase
+			count: 1
+			path: tests/unit/Metadata/MetadataTest.php
+
+		-
+			rawMessage: Class PHPUnit\Metadata\SomeExtension not found.
+			identifier: class.notFound
+			count: 4
+			path: tests/unit/Metadata/MetadataTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::examples().'
+			identifier: method.notFound
+			count: 2
+			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::failureThreshold().'
+			identifier: method.notFound
+			count: 2
+			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::groupName().'
+			identifier: method.notFound
+			count: 2
+			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::maxAttempts().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::times().'
+			identifier: method.notFound
+			count: 2
+			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
+
+		-
+			rawMessage: Possibly invalid array key type string|false.
+			identifier: offsetAccess.invalidOffset
+			count: 3
+			path: tests/unit/Runner/Baseline/BaselineTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\ExecutionOrder\ReorderPipelineTest::provider() should return non-empty-list<array{list<non-empty-string>, list<PHPUnit\Runner\ExecutionOrder\Order>, bool}> but returns array{''nothing configured'': array{array{}, array{}, false}, ''dependency resolution only'': array{array{''resolve-dependencies''}, array{}, true}, ''defects only'': array{array{''defects''}, array{PHPUnit\Runner\ExecutionOrder\Order::Defects}, false}, reverse: array{array{''reverse''}, array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}, false}, random: array{array{''random''}, array{PHPUnit\Runner\ExecutionOrder\Order::Random}, false}, ''duration ascending'': array{array{''duration-ascending''}, array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}, false}, ''duration descending'': array{array{''duration-descending''}, array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}, false}, ''modified ascending'': array{array{''modified-ascending''}, array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}, false}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/ExecutionOrder/ReorderPipelineTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\ExecutionOrder\Stage\RandomizeTest::tests() should return non-empty-list<PHPUnit\Framework\Test> but returns list<PHPUnit\Framework\MockObject\Stub&PHPUnit\Framework\Test>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/ExecutionOrder/Stage/RandomizeTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledGroupFilterTest::provider() should return non-empty-list<array{bool, list<non-empty-string>, list<non-empty-string>}> but returns array{''no group is selected'': array{false, array{}, array{''a''}}, ''test is in the selected group'': array{true, array{''a''}, array{''a''}}, ''test is in one of the selected groups'': array{true, array{''a'', ''b''}, array{''b''}}, ''test is in none of the selected groups'': array{false, array{''a'', ''b''}, array{''c''}}, ''test is in both groups of the conjunction'': array{true, array{''a+b''}, array{''a'', ''b''}}, ''test is in more groups than the conjunction'': array{true, array{''a+b''}, array{''a'', ''b'', ''c''}}, ''test is in only one group of the conjunction'': array{false, array{''a+b''}, array{''a''}}, ''test is in neither group of the conjunction'': array{false, array{''a+b''}, array{''c''}}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Filter/CompiledGroupFilterTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledNameFilterTest::provideFiltersAndRegularExpressions() should return non-empty-list<array{string, non-empty-string}> but returns array{''empty string'': array{'''', ''{}i''}, ''method name'': array{''testFoo'', ''{testFoo}i''}, ''fully qualified method name'': array{''PHPUnit\\TestFixture…'', ''{PHPUnit…''}, ''with numeric data set index'': array{''testFoo#0'', ''{testFoo.*with data…''}, ''with numeric data set range'': array{''testFoo#0-3'', ''{testFoo.*with data…''}, ''with descending data set range'': array{''testFoo#3-0'', ''{testFoo.*with data…''}, ''with named data set'': array{''testFoo#named'', ''{testFoo.*with data…''}, ''with attribute constant'': array{''testFoo@CONST'', ''{testFoo.*with data…''}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Filter/CompiledNameFilterTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledNameFilterTest::provideFiltersThatConstrainTheMethodName() should return non-empty-list<array{non-empty-string, non-empty-string}> but returns array{''with numeric data set index'': array{''testFoo#0'', ''{testFoo}i''}, ''with numeric data set range'': array{''testFoo#0-3'', ''{testFoo}i''}, ''with named data set'': array{''testFoo#named'', ''{testFoo}i''}, ''with attribute constant'': array{''testFoo@CONST'', ''{testFoo}i''}, ''fully qualified method name with numeric data set index'': array{''PHPUnit\\TestFixture…'', ''{PHPUnit…''}, ''non-alphanumeric leading character that is not a valid regex'': array{''_test#0'', ''{_test}i''}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Filter/CompiledNameFilterTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledNameFilterTest::provideFiltersThatDoNotConstrainTheMethodName() should return non-empty-list<array{string}> but returns array{''empty string'': array{''''}, ''plain method name (may match a data set name)'': array{''testFoo''}, ''fully qualified method name (may match a data set name)'': array{''PHPUnit\\TestFixture…''}, ''numeric index only'': array{''#0''}, ''numeric range only'': array{''#0-3''}, ''named data set only'': array{''#named''}, ''attribute constant only'': array{''@CONST''}, ''valid regex delimited by slashes'': array{''/testFoo/''}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Filter/CompiledNameFilterTest.php
+
+		-
+			rawMessage: Variable $errorOutput is never read.
+			identifier: variable.unused
+			count: 1
+			path: tests/unit/Runner/Parallel/EventSpoolTest.php
+
+		-
+			rawMessage: Variable $events is never read.
+			identifier: variable.unused
+			count: 1
+			path: tests/unit/Runner/Parallel/EventSpoolTest.php
+
+		-
+			rawMessage: Variable $output is never read.
+			identifier: variable.unused
+			count: 1
+			path: tests/unit/Runner/Parallel/EventSpoolTest.php
+
+		-
+			rawMessage: Access to an undefined property object::$events.
+			identifier: property.notFound
+			count: 1
+			path: tests/unit/Runner/Parallel/PersistentWorkerTest.php
+
+		-
+			rawMessage: Access to an undefined property object::$passedTests.
+			identifier: property.notFound
+			count: 1
+			path: tests/unit/Runner/Parallel/PersistentWorkerTest.php
+
+		-
+			rawMessage: Negated boolean expression is always true.
+			identifier: booleanNot.alwaysTrue
+			count: 5
+			path: tests/unit/Runner/Parallel/PhptRunnerTest.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 4
+			path: tests/unit/Runner/Parallel/PhptRunnerTest.php
+
+		-
+			rawMessage: 'Call to function in_array() with arguments ''first test of unit 1'', array{} and true will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: 'Call to function in_array() with arguments ''first test'', array{} and true will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 4
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1554::$forwarded is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1608::$forwarded is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Event\TestSuite\FinishedSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1654::$forwarded is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: 'Property PHPUnit\Event\TestSuite\StartedSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1631::$forwarded is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
+
+		-
+			rawMessage: Cannot access property $value on mixed.
+			identifier: property.nonObject
+			count: 1
+			path: tests/unit/Runner/Parallel/WorkerDataProviderTest.php
+
+		-
+			rawMessage: Access to an undefined property object::$failure.
+			identifier: property.notFound
+			count: 1
+			path: tests/unit/Runner/Parallel/WorkerPoolTest.php
+
+		-
+			rawMessage: Access to an undefined property object::$passedTests.
+			identifier: property.notFound
+			count: 1
+			path: tests/unit/Runner/Parallel/WorkerPoolTest.php
+
+		-
+			rawMessage: Negated boolean expression is always true.
+			identifier: booleanNot.alwaysTrue
+			count: 4
+			path: tests/unit/Runner/Parallel/WorkerPoolTest.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 3
+			path: tests/unit/Runner/Parallel/WorkerPoolTest.php
+
+		-
+			rawMessage: 'Argument of an invalid type list<string>|false supplied for foreach, only iterables are supported.'
+			identifier: foreach.nonIterable
+			count: 2
+			path: tests/unit/Runner/Phpt/ParserTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Phpt\ParserTest::invalidFiles() should return non-empty-list<array{non-empty-string}> but returns list<array{string}>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Phpt/ParserTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\Phpt\ParserTest::unsupportedSections() should return non-empty-array<non-empty-string, array{non-empty-string}> but returns array<string, array{string}>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/Phpt/ParserTest.php
+
+		-
+			rawMessage: 'Call to static method analyser() of internal class SebastianBergmann\CodeCoverage\StaticAnalysis\Registry from outside its root namespace SebastianBergmann.'
+			identifier: staticMethod.internalClass
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/ExecutionOutsideOfTestsTest.php
+
+		-
+			rawMessage: Cannot access offset 'settings' on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/SelectorTest.php
+
+		-
+			rawMessage: 'Argument of an invalid type mixed supplied for foreach, only iterables are supported.'
+			identifier: foreach.nonIterable
+			count: 5
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: Cannot access offset 0 on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: Cannot access offset mixed on mixed.
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 6
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: Cannot use array destructuring on mixed.
+			identifier: offsetAccess.nonArray
+			count: 2
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::dependencies() should return list<array{string, string}> but returns list<array{mixed, string}>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::persistedData() should return array{version: int, phpunit: string, php: int, files: list<string>, versions: list<array{int, string}>, tests: array<string, list<int>>} but returns array<mixed>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::provideDataThatIsDiscardedForAReason() should return array<non-empty-string, array{string, PHPUnit\Runner\TestImpactAnalysis\DiscardReason}> but returns array{''that is not JSON'': array{''this is not JSON'', PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written in another format'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written by another version of PHPUnit'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHPUnit in another shape'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHP'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhp}, ''recorded with another configuration'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::ConfigurationChanged}, ''recorded with another bootstrap script'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::BootstrapScriptChanged}, ''recorded with other first-party code'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::FirstPartyCodeChanged}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: PHPDoc tag @return with type string is incompatible with native type bool.
+			identifier: return.phpDocType
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: Possibly invalid array key type mixed.
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFromCoverageTargetsTest::baseNames() should return array<non-empty-string, list<non-empty-string>> but returns array<non-empty-string, list<string>>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFromCoverageTargetsTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestFileSkipper\WarnedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/DefaultTestFileSkipperTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestIndex\DefaultTestFileSkipperTest::entriesIn() should return array<string, mixed> but returns array<mixed>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestIndex/DefaultTestFileSkipperTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestIndex\NameFilterPrunerTest::provideFiltersThatDoNotMatch() should return non-empty-list<array{non-empty-string}> but returns array{''method name'': array{''testSomethingElse''}, ''class name'': array{''SomeOtherTest''}, ''fully qualified name'': array{''PHPUnit\\…''}, ''regular expression'': array{''/testSomethingElse/''}, ''filter with a data set'': array{''testOne#3''}, ''filter with a named set'': array{''testOne@named''}, ''not a regular expression'': array{''/unterminated''}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestIndex/NameFilterPrunerTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Runner\TestIndex\TestFilesTest::baseNamesOfFilesOf() should return list<non-empty-string> but returns non-empty-list<string>.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestFilesTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\ExternallyProvidedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\InheritingTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\MissingProviderTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\ModifiedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\RemovedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\RootedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\SimpleTest not found.
+			identifier: class.notFound
+			count: 2
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\UnchangedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\UnreadableTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndexEntry\WithHelperTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexEntryTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\ChangedDataProviderTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\ChangedFileTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\ChangedParentTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\ChangedTraitTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\EvaluatedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\InheritedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\InvalidGroupTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\NumericGroupTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\OtherFormatTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\OtherPhpVersionTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\OtherVersionTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\PersistedTest not found.
+			identifier: class.notFound
+			count: 2
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\PlainTest not found.
+			identifier: class.notFound
+			count: 2
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\RecordedTest not found.
+			identifier: class.notFound
+			count: 2
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\RemovedDependencyTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\SkippedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\UnreadableIndexTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\UnreadableTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\UnusableGroupTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\UsableGroupTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\ValidGroupTest not found.
+			identifier: class.notFound
+			count: 2
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: Class PHPUnit\TestFixture\TestIndex\VanishedTest not found.
+			identifier: class.notFound
+			count: 1
+			path: tests/unit/Runner/TestIndex/TestIndexTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\TextUI\Configuration\ExecutionOrderParserTest::provider() should return non-empty-list<array{non-empty-string, list<PHPUnit\Runner\ExecutionOrder\Order>}> but returns array{default: array{''default'', array{}}, defects: array{''defects'', array{PHPUnit\Runner\ExecutionOrder\Order::Defects}}, random: array{''random'', array{PHPUnit\Runner\ExecutionOrder\Order::Random}}, reverse: array{''reverse'', array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}}, duration-ascending: array{''duration-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}}, duration-descending: array{''duration-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}}, modified-ascending: array{''modified-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}}, modified-descending: array{''modified-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedDescending}}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/TextUI/Configuration/ExecutionOrderParserTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $constants. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $cookieVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $envVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $filesVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $fixture. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $getVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $globalVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $includePaths. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $iniSettings. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $postVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $requestVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\PhpTest has an uninitialized readonly property $serverVariables. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/PhpTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $directories. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $excludedFiles. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $files. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $fixture. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
+
+		-
+			rawMessage: Class PHPUnit\TextUI\Configuration\TestSuiteTest has an uninitialized readonly property $name. Assign it in the constructor.
+			identifier: property.uninitializedReadonly
+			count: 1
+			path: tests/unit/TextUI/Configuration/Value/TestSuiteTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\TextUI\XmlConfiguration\LoaderTest::configurationRootOptionsProvider() should return array<string, array{string, string, bool|int|string}> but returns array{''executionOrder default'': array{''executionOrder'', ''default'', array{}}, ''executionOrder random'': array{''executionOrder'', ''random'', array{PHPUnit\Runner\ExecutionOrder\Order::Random}}, ''executionOrder reverse'': array{''executionOrder'', ''reverse'', array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}}, ''executionOrder duration-ascending'': array{''executionOrder'', ''duration-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}}, ''executionOrder duration-descending'': array{''executionOrder'', ''duration-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}}, ''executionOrder modified-ascending'': array{''executionOrder'', ''modified-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}}, ''executionOrder modified-descending'': array{''executionOrder'', ''modified-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedDescending}}, ''executionOrder size-ascending'': array{''executionOrder'', ''size-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::SizeAscending}}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/TextUI/Configuration/Xml/LoaderTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\TextUI\XmlConfiguration\LoaderTest::rejectedExecutionOrderProvider() should return non-empty-list<array{non-empty-string, non-empty-string}> but returns array{''unknown value'': array{''does-not-exist'', ''Unknown value "does…''}, depends: array{''depends'', ''"depends" is no…''}, no-depends: array{''no-depends'', ''"no-depends" is no…''}, duration: array{''duration'', ''"duration" is no…''}, size: array{''size'', ''"size" is no longer…''}, ''more than one order'': array{''random,reverse'', ''Cannot use more…''}}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/TextUI/Configuration/Xml/LoaderTest.php
+
+		-
+			rawMessage: Variable method call on PHPUnit\TextUI\XmlConfiguration\PHPUnit.
+			identifier: method.dynamicName
+			count: 1
+			path: tests/unit/TextUI/Configuration/Xml/LoaderTest.php
+
+		-
+			rawMessage: 'Call to an undefined method PHPUnit\TextUI\Output\Compact\ProgressPrinter\Subscriber::notify().'
+			identifier: method.notFound
+			count: 1
+			path: tests/unit/TextUI/Output/Compact/ProgressPrinterTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\TextUI\Output\Compact\ResultPrinterTest::provider() should return array<string, array{string, PHPUnit\TestRunner\TestResult\TestResult, bool, bool, bool, bool, bool, bool, ...}> but returns array{''no tests'': array{''no_tests.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''no tests and PHPUnit test runner warning'': array{''no_tests_phpunit…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''successful test without issues'': array{''successful_test…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''errored test'': array{''errored_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''failed test'': array{''failed_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''risky test'': array{''risky_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''errored test that is risky'': array{''errored_test_that…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''failed test that is risky'': array{''failed_test_that_is…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/TextUI/Output/Compact/ResultPrinterTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\TextUI\Output\Default\ProgressPrinter\ProgressPrinterTest::progressPrinter() has an unused parameter $numberOfTests.'
+			identifier: method.unusedParameter
+			count: 1
+			path: tests/unit/TextUI/Output/Default/ProgressPrinterTest.php
+
+		-
+			rawMessage: 'Only numeric types are allowed in +, int|false given on the left side.'
+			identifier: plus.leftNonNumeric
+			count: 1
+			path: tests/unit/Util/FilesystemTest.php
+
+		-
+			rawMessage: 'Method PHPUnit\Util\SanitizerTest::controlCharacterProvider() should return non-empty-list<array{string, string}> but returns array{''U+0000 NULL'': array{"a\000b", ''a\\u{0000}b''}, ''U+0007 BELL'': array{"a\ab", ''a\\u{0007}b''}, ''U+0008 BACKSPACE'': array{"a\bb", ''a\\u{0008}b''}, ''U+000B VERTICAL TAB'': array{"a\vb", ''a\\u{000B}b''}, ''U+000C FORM FEED'': array{"a\fb", ''a\\u{000C}b''}, ''U+001B ESCAPE'': array{"a\033b", ''a\\u{001B}b''}, ''U+007F DELETE'': array{''ab'', ''a\\u{007F}b''}, ''U+0085 NEXT LINE'': array{''ab'', ''a\\u{0085}b''}, ...}.'
+			identifier: return.type
+			count: 1
+			path: tests/unit/Util/SanitizerTest.php
