@@ -318,7 +318,7 @@ EOT,
     {
         $constraint = new IsEqualCanonicalizing($expected);
 
-        $this->assertStringMatchesFormat($constraintAsString, $constraint->toString(true));
+        $this->assertStringMatchesFormat($constraintAsString, $constraint->toString());
     }
 
     public function testCanBeNegated(): void
