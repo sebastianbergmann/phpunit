@@ -130,7 +130,11 @@ exit(5);
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 
