@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Event\Code;
 
+use Error;
 use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Exception;
 use PHPUnit\Util\Filter;
@@ -39,6 +40,7 @@ final readonly class ThrowableBuilder
             ThrowableToStringMapper::map($t),
             Filter::stackTraceFromThrowableAsString($t, false),
             $previous,
+            $t instanceof Error,
         );
     }
 }

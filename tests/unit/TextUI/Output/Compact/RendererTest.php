@@ -63,6 +63,7 @@ final class RendererTest extends TestCase
                 'RuntimeException: outer',
                 'FooTest.php:1',
                 null,
+                false,
             ),
         );
 
@@ -89,7 +90,9 @@ final class RendererTest extends TestCase
                     'LogicException: inner',
                     'FooTest.php:2',
                     null,
+                    false,
                 ),
+                false,
             ),
         );
 
@@ -190,6 +193,7 @@ final class RendererTest extends TestCase
                 "RuntimeException: message\x1B[2K",
                 "FooTest.php:1\x07",
                 null,
+                false,
             ),
         );
 

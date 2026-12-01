@@ -769,6 +769,7 @@ final class ResultPrinterTest extends TestCase
                                 "AssertionError: Failed asserting that false is true.\n",
                                 '',
                                 null,
+                                true,
                             ),
                             null,
                         ),

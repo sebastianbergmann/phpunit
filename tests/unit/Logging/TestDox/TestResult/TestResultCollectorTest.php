@@ -497,7 +497,7 @@ final class TestResultCollectorTest extends TestCase
 
     private function throwable(string $message): Throwable
     {
-        return new Throwable('RuntimeException', $message, 'RuntimeException: ' . $message, '', null);
+        return new Throwable('RuntimeException', $message, 'RuntimeException: ' . $message, '', null, false);
     }
 
     private function telemetryInfo(): Info

@@ -35,6 +35,7 @@ final class TestResultTest extends TestCase
             'RuntimeException: boom',
             '',
             null,
+            false,
         );
 
         $result = new TestResult($testMethod, $status, $throwable);

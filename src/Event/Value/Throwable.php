@@ -26,19 +26,21 @@ final readonly class Throwable
     private string $description;
     private string $stackTrace;
     private ?Throwable $previous;
+    private bool $error;
 
     /**
      * @param class-string $className
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
-    public function __construct(string $className, string $message, string $description, string $stackTrace, ?self $previous)
+    public function __construct(string $className, string $message, string $description, string $stackTrace, ?self $previous, bool $error)
     {
         $this->className   = $className;
         $this->message     = $message;
         $this->description = $description;
         $this->stackTrace  = $stackTrace;
         $this->previous    = $previous;
+        $this->error       = $error;
     }
 
     /**
@@ -80,6 +82,15 @@ final readonly class Throwable
     public function stackTrace(): string
     {
         return $this->stackTrace;
+    }
+
+    /**
+     * Returns true when the throwable is an instance of PHP's Error class,
+     * for example a TypeError, and false when it is an exception.
+     */
+    public function isError(): bool
+    {
+        return $this->error;
     }
 
     /**
