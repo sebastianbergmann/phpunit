@@ -39,6 +39,7 @@ use PHPUnit\Event\UnknownSubscriberTypeException;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Logging\EventLogger;
+use PHPUnit\Logging\Json\JsonLogger;
 use PHPUnit\Logging\JUnit\JunitXmlLogger;
 use PHPUnit\Logging\OpenTestReporting\CannotOpenUriForWritingException;
 use PHPUnit\Logging\OpenTestReporting\OtrXmlLogger;
@@ -176,6 +177,11 @@ final readonly class Application
 
             $otrLogger = $this->registerOtrLogfileWriter($configuration, $invocation);
 
+            // the logfile is opened before the bootstrap script, the extensions,
+            // or the tests can end the process: a logfile that is left without
+            // a document then shows that the test run did not reach its end
+            $jsonLogger = $this->registerJsonLogfileWriter($configuration);
+
             DifferBuilder::configureComparatorFactory();
 
             if ($configuration->hasTimeout()) {
@@ -189,7 +195,7 @@ final readonly class Application
             try {
                 new BootstrapLoader($this->emitter)->handle($configuration);
             } catch (BootstrapScriptDoesNotExistException|BootstrapScriptException $e) {
-                $this->exitWithErrorMessage($e->getMessage());
+                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $invocation, $jsonLogger, 'bootstrap');
             }
 
             $this->executeCommandsThatDoNotRequireTheTestSuite($configuration, $cliConfiguration);
@@ -249,14 +255,19 @@ final readonly class Application
 
             ErrorHandler::instance()->registerForNonTestCaseContext();
 
-            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration);
+            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $invocation, $jsonLogger);
 
             if ($configuration->hasTestIdFilterFile() && !is_file($configuration->testIdFilterFile())) {
-                $this->exitWithErrorMessage(
+                $this->exitBecauseTestRunCannotBeStarted(
                     sprintf(
                         'Test ID filter file "%s" not found',
                         $configuration->testIdFilterFile(),
                     ),
+                    Result::EXCEPTION,
+                    true,
+                    $invocation,
+                    $jsonLogger,
+                    null,
                 );
             }
 
@@ -431,6 +442,12 @@ final readonly class Application
 
             $this->emitter->applicationFinished($outcome);
 
+            // the result of the test run is the last thing that is written, so
+            // that it is the last line of a stream that also carries other output
+            if ($jsonLogger !== null) {
+                $jsonLogger->finish($invocation, $outcome, $result);
+            }
+
             return $shellExitCode;
             // @codeCoverageIgnoreStart
         } catch (Throwable $t) {
@@ -505,16 +522,14 @@ final readonly class Application
         }
     }
 
-    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration): TestSuite
+    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, Invocation $invocation, ?JsonLogger $jsonLogger): TestSuite
     {
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
         } catch (TestFileCannotBeLoadedException $e) {
-            print $e->getMessage() . PHP_EOL;
-
-            exit(Result::FAILURE);
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $invocation, $jsonLogger, 'test-suite-loading');
         } catch (Exception $e) {
-            $this->exitWithErrorMessage($e->getMessage());
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $invocation, $jsonLogger, 'test-suite-loading');
         }
     }
 
@@ -835,6 +850,31 @@ final readonly class Application
                 sprintf(
                     'Cannot log test results in Open Test Reporting XML format to "%s": %s',
                     $configuration->logfileOtr(),
+                    $e->getMessage(),
+                ),
+            );
+        }
+
+        return null;
+    }
+
+    private function registerJsonLogfileWriter(Configuration $configuration): ?JsonLogger
+    {
+        if (!$configuration->hasLogfileJson()) {
+            return null;
+        }
+
+        try {
+            return new JsonLogger(
+                EventFacade::instance(),
+                [DefaultPrinter::from($configuration->logfileJson())],
+                FailurePolicy::from($configuration),
+            );
+        } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            $this->emitter->testRunnerTriggeredPhpunitWarning(
+                sprintf(
+                    'Cannot log result of the test run in JSON format to "%s": %s',
+                    $configuration->logfileJson(),
                     $e->getMessage(),
                 ),
             );
@@ -1195,6 +1235,29 @@ final readonly class Application
         print Version::getVersionString() . PHP_EOL . PHP_EOL . $message . PHP_EOL;
 
         exit(Result::EXCEPTION);
+    }
+
+    /**
+     * @param ?non-empty-string $phase
+     */
+    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
+    {
+        if ($printVersion) {
+            print Version::getVersionString() . PHP_EOL . PHP_EOL;
+        }
+
+        print $message . PHP_EOL;
+
+        if ($jsonLogger !== null) {
+            $jsonLogger->finishForTestRunThatWasNotStarted(
+                $invocation,
+                $shellExitCode,
+                $message,
+                $phase,
+            );
+        }
+
+        exit($shellExitCode);
     }
 
     /**

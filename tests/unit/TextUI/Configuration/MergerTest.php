@@ -273,6 +273,9 @@ final class MergerTest extends TestCase
         $this->assertTrue($mergedConfig->hasLogfileTeamcity());
         $this->assertStringEndsWith('teamcity.txt', $mergedConfig->logfileTeamcity());
 
+        $this->assertTrue($mergedConfig->hasLogfileJson());
+        $this->assertStringEndsWith('result.json', $mergedConfig->logfileJson());
+
         $this->assertTrue($mergedConfig->hasLogfileJunit());
         $this->assertStringEndsWith('junit.xml', $mergedConfig->logfileJunit());
 

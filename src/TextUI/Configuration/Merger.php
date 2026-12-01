@@ -912,6 +912,7 @@ final readonly class Merger
         }
 
         $logfileTeamcity             = null;
+        $logfileJson                 = null;
         $logfileJunit                = null;
         $logfileOtr                  = null;
         $logfileTestdoxHtml          = null;
@@ -926,6 +927,12 @@ final readonly class Merger
             $logfileTeamcity = $cliConfiguration->teamcityLogfile();
         } elseif ($loggingFromXmlConfiguration && $xmlConfiguration->logging()->hasTeamCity()) {
             $logfileTeamcity = $xmlConfiguration->logging()->teamCity()->target()->path();
+        }
+
+        if ($cliConfiguration->hasJsonLogfile()) {
+            $logfileJson = $cliConfiguration->jsonLogfile();
+        } elseif ($loggingFromXmlConfiguration && $xmlConfiguration->logging()->hasJson()) {
+            $logfileJson = $xmlConfiguration->logging()->json()->target()->path();
         }
 
         if ($cliConfiguration->hasJunitLogfile()) {
@@ -1302,6 +1309,7 @@ final readonly class Merger
         $stopOnSkipped                      = $this->clampNonNegativeInt($stopOnSkipped);
         $stopOnWarning                      = $this->clampNonNegativeInt($stopOnWarning);
         $defaultTimeLimit                   = $this->clampNonNegativeInt($defaultTimeLimit);
+        $logfileJson                        = $this->nullableNonEmptyString($logfileJson);
         $logfileOtr                         = $this->nullableNonEmptyString($logfileOtr);
         $logEventsText                      = $this->nullableNonEmptyString($logEventsText);
         $logEventsVerboseText               = $this->nullableNonEmptyString($logEventsVerboseText);
@@ -1493,6 +1501,7 @@ final readonly class Merger
             $executionOrderDefects,
             $resolveDependencies,
             $logfileTeamcity,
+            $logfileJson,
             $logfileJunit,
             $logfileOtr,
             $includeGitInformation,

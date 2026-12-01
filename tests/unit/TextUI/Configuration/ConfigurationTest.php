@@ -236,6 +236,17 @@ final class ConfigurationTest extends TestCase
         $configuration->logfileTeamcity();
     }
 
+    public function testLogfileJsonThrowsWhenNotConfigured(): void
+    {
+        $configuration = $this->defaultConfiguration();
+
+        $this->assertFalse($configuration->hasLogfileJson());
+
+        $this->expectException(LoggingNotConfiguredException::class);
+
+        $configuration->logfileJson();
+    }
+
     public function testLogfileJunitThrowsWhenNotConfigured(): void
     {
         $configuration = $this->defaultConfiguration();
@@ -546,6 +557,9 @@ final class ConfigurationTest extends TestCase
 
         $this->assertTrue($configuration->hasLogfileTeamcity());
         $this->assertStringEndsWith('teamcity.txt', $configuration->logfileTeamcity());
+
+        $this->assertTrue($configuration->hasLogfileJson());
+        $this->assertStringEndsWith('result.json', $configuration->logfileJson());
 
         $this->assertTrue($configuration->hasLogfileJunit());
         $this->assertStringEndsWith('junit.xml', $configuration->logfileJunit());

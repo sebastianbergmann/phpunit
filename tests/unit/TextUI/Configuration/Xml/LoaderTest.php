@@ -549,6 +549,9 @@ final class LoaderTest extends TestCase
     {
         $logging = $this->configuration('configuration_logging.xml')->logging();
 
+        $this->assertTrue($logging->hasJson());
+        $this->assertSame(TEST_FILES_PATH . 'result.json', $logging->json()->target()->path());
+
         $this->assertTrue($logging->hasJunit());
         $this->assertSame(TEST_FILES_PATH . 'junit.xml', $logging->junit()->target()->path());
 
