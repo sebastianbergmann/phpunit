@@ -409,6 +409,25 @@ final class MergerTest extends TestCase
         $this->assertTrue($mergedConfig->seedRandomNumberGenerators());
     }
 
+    public function testResultInJsonFormatIsTheOnlyOutputWhenRequested(): void
+    {
+        $merger = new Merger($this->createStub(Emitter::class));
+
+        $this->assertTrue(
+            $merger->merge(
+                new Builder($this->createStub(Emitter::class))->fromParameters(['--json']),
+                DefaultConfiguration::create(),
+            )->outputIsJson(),
+        );
+
+        $this->assertFalse(
+            $merger->merge(
+                new Builder($this->createStub(Emitter::class))->fromParameters([]),
+                DefaultConfiguration::create(),
+            )->outputIsJson(),
+        );
+    }
+
     public function testRandomNumberGeneratorsAreSeededWithRandomSeedFromCliConfigurationWhenTestsAreNotRunInRandomOrder(): void
     {
         $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_empty.xml');

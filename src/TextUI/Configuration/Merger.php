@@ -989,6 +989,12 @@ final readonly class Merger
             $compactOutput = true;
         }
 
+        $jsonOutput = false;
+
+        if ($cliConfiguration->hasJsonPrinter() && $cliConfiguration->jsonPrinter()) {
+            $jsonOutput = true;
+        }
+
         $teamCityOutput = false;
 
         if ($cliConfiguration->hasTeamCityPrinter() && $cliConfiguration->teamCityPrinter()) {
@@ -1511,6 +1517,7 @@ final readonly class Merger
             $logEventsText,
             $logEventsVerboseText,
             $compactOutput,
+            $jsonOutput,
             $teamCityOutput,
             $testDoxOutput,
             $testDoxOutputSummary,

@@ -180,6 +180,7 @@ final class Builder
         'disable-coverage-targeting',
         'strict-global-state',
         'compact',
+        'json',
         'teamcity',
         'testdox',
         'testdox-summary',
@@ -238,6 +239,15 @@ final class Builder
         ['--compact', '--testdox'],
         ['--compact', '--testdox-summary'],
         ['--compact', '--debug'],
+        ['--json', '--no-output'],
+        ['--json', '--no-progress'],
+        ['--json', '--no-results'],
+        ['--json', '--stderr'],
+        ['--json', '--compact'],
+        ['--json', '--teamcity'],
+        ['--json', '--testdox'],
+        ['--json', '--testdox-summary'],
+        ['--json', '--debug'],
     ];
 
     /**
@@ -440,6 +450,7 @@ final class Builder
         $logEventsText                            = null;
         $logEventsVerboseText                     = null;
         $printerCompact                           = null;
+        $printerJson                              = null;
         $printerTeamCity                          = null;
         $printerTestDox                           = null;
         $printerTestDoxSummary                    = null;
@@ -1080,6 +1091,11 @@ final class Builder
 
                     break;
 
+                case '--json':
+                    $printerJson = true;
+
+                    break;
+
                 case '--teamcity':
                     $printerTeamCity = true;
 
@@ -1632,6 +1648,7 @@ final class Builder
             $logEventsText,
             $logEventsVerboseText,
             $printerCompact,
+            $printerJson,
             $printerTeamCity,
             $printerTestDox,
             $printerTestDoxSummary,

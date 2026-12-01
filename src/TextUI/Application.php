@@ -195,7 +195,7 @@ final readonly class Application
             try {
                 new BootstrapLoader($this->emitter)->handle($configuration);
             } catch (BootstrapScriptDoesNotExistException|BootstrapScriptException $e) {
-                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $invocation, $jsonLogger, 'bootstrap');
+                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'bootstrap');
             }
 
             $this->executeCommandsThatDoNotRequireTheTestSuite($configuration, $cliConfiguration);
@@ -265,6 +265,7 @@ final readonly class Application
                     ),
                     Result::EXCEPTION,
                     true,
+                    $configuration,
                     $invocation,
                     $jsonLogger,
                     null,
@@ -527,9 +528,9 @@ final readonly class Application
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
         } catch (TestFileCannotBeLoadedException $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
         } catch (Exception $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
         }
     }
 
@@ -858,29 +859,43 @@ final readonly class Application
         return null;
     }
 
+    /**
+     * With --json, the result of the test run in JSON format is the only
+     * output and is written to the standard output stream. It can be logged
+     * to a file at the same time.
+     */
     private function registerJsonLogfileWriter(Configuration $configuration): ?JsonLogger
     {
-        if (!$configuration->hasLogfileJson()) {
+        $printers = [];
+
+        if ($configuration->hasLogfileJson() &&
+            !($configuration->outputIsJson() && $configuration->logfileJson() === 'php://stdout')) {
+            try {
+                $printers[] = DefaultPrinter::from($configuration->logfileJson());
+            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+                $this->emitter->testRunnerTriggeredPhpunitWarning(
+                    sprintf(
+                        'Cannot log result of the test run in JSON format to "%s": %s',
+                        $configuration->logfileJson(),
+                        $e->getMessage(),
+                    ),
+                );
+            }
+        }
+
+        if ($configuration->outputIsJson()) {
+            $printers[] = DefaultPrinter::standardOutput();
+        }
+
+        if ($printers === []) {
             return null;
         }
 
-        try {
-            return new JsonLogger(
-                EventFacade::instance(),
-                [DefaultPrinter::from($configuration->logfileJson())],
-                FailurePolicy::from($configuration),
-            );
-        } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
-            $this->emitter->testRunnerTriggeredPhpunitWarning(
-                sprintf(
-                    'Cannot log result of the test run in JSON format to "%s": %s',
-                    $configuration->logfileJson(),
-                    $e->getMessage(),
-                ),
-            );
-        }
-
-        return null;
+        return new JsonLogger(
+            EventFacade::instance(),
+            $printers,
+            FailurePolicy::from($configuration),
+        );
     }
 
     /**
@@ -1240,13 +1255,17 @@ final readonly class Application
     /**
      * @param ?non-empty-string $phase
      */
-    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
+    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
     {
-        if ($printVersion) {
-            print Version::getVersionString() . PHP_EOL . PHP_EOL;
-        }
+        // the message is part of the result of the test run in JSON format,
+        // which is the only output when it was asked for with --json
+        if (!$configuration->outputIsJson()) {
+            if ($printVersion) {
+                print Version::getVersionString() . PHP_EOL . PHP_EOL;
+            }
 
-        print $message . PHP_EOL;
+            print $message . PHP_EOL;
+        }
 
         if ($jsonLogger !== null) {
             $jsonLogger->finishForTestRunThatWasNotStarted(
