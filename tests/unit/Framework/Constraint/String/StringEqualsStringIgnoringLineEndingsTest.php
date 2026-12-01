@@ -50,7 +50,7 @@ final class StringEqualsStringIgnoringLineEndingsTest extends TestCase
     {
         $constraint = new StringEqualsStringIgnoringLineEndings($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -86,7 +86,7 @@ final class StringEqualsStringIgnoringLineEndingsTest extends TestCase
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new StringEqualsStringIgnoringLineEndings('string')->evaluate(123, returnResult: true));
+        $this->assertFalse(new StringEqualsStringIgnoringLineEndings('string')->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

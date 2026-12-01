@@ -51,7 +51,7 @@ final class ExceptionMessageMatchesRegularExpressionTest extends TestCase
     {
         $constraint = new ExceptionMessageMatchesRegularExpression($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -99,7 +99,7 @@ final class ExceptionMessageMatchesRegularExpressionTest extends TestCase
     {
         $constraint = new ExceptionMessageMatchesRegularExpression('/[0-9]/');
 
-        $this->assertFalse($constraint->evaluate(123, returnResult: true));
+        $this->assertFalse($constraint->evaluate(123, '', true));
 
         $this->expectException(ExpectationFailedException::class);
         $this->expectExceptionMessageIs("Failed asserting that exception message '' matches '/[0-9]/'.");

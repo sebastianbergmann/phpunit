@@ -334,8 +334,11 @@ final class MockObjectRegistryTest extends TestCase
         $mock = (new Generator)->testDouble(
             AnInterface::class,
             true,
-            callOriginalConstructor: false,
-            callOriginalClone: false,
+            [],
+            [],
+            '',
+            false,
+            false,
         );
 
         assert($mock instanceof AnInterface);

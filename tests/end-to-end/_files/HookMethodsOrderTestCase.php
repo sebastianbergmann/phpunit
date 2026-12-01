@@ -20,7 +20,7 @@ abstract class HookMethodsOrderTestCase extends TestCase
     {
     }
 
-    #[Before(priority: 1)]
+    #[Before(1)]
     protected function beforeWithPriorityInParent(): void
     {
     }
@@ -30,7 +30,7 @@ abstract class HookMethodsOrderTestCase extends TestCase
     {
     }
 
-    #[After(priority: 1)]
+    #[After(1)]
     protected function afterWithPriorityInParent(): void
     {
     }

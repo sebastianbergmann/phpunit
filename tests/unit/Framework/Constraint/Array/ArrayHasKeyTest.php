@@ -86,7 +86,7 @@ final class ArrayHasKeyTest extends TestCase
     {
         $constraint = new ArrayHasKey($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -125,7 +125,7 @@ final class ArrayHasKeyTest extends TestCase
     {
         $constraint = new ArrayHasKey(1.5);
 
-        $this->assertFalse($constraint->evaluate(['key' => 'value'], returnResult: true));
+        $this->assertFalse($constraint->evaluate(['key' => 'value'], '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

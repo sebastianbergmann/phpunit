@@ -64,7 +64,7 @@ final class ExceptionMessageIsOrContainsTest extends TestCase
     {
         $constraint = new ExceptionMessageIsOrContains($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -115,7 +115,7 @@ final class ExceptionMessageIsOrContainsTest extends TestCase
     {
         $constraint = new ExceptionMessageIsOrContains('expected-message');
 
-        $this->assertFalse($constraint->evaluate(123, returnResult: true));
+        $this->assertFalse($constraint->evaluate(123, '', true));
 
         $this->expectException(ExpectationFailedException::class);
         $this->expectExceptionMessageIs("Failed asserting that exception message '' contains 'expected-message'.");

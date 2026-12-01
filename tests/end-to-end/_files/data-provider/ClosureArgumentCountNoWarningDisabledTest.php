@@ -17,7 +17,7 @@ final class ClosureArgumentCountNoWarningDisabledTest extends TestCase
     #[DataProviderClosure(static function (): array
     {
         return [[1, 2, 3]];
-    }, validateArgumentCount: false)]
+    }, false)]
     public function testOne(int $a, int $b): void
     {
         $this->assertGreaterThan(0, $a + $b);

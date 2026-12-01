@@ -19,62 +19,62 @@ use PHPUnit\Framework\TestCase;
 
 final class TestWithHookMethodsPrioritizedTest extends TestCase
 {
-    #[BeforeClass(priority: 1)]
+    #[BeforeClass(1)]
     public static function beforeFirstTest(): void
     {
     }
 
-    #[BeforeClass(priority: -1)]
+    #[BeforeClass(-1)]
     public static function beforeFirstTestWithNegativePriority(): void
     {
     }
 
-    #[AfterClass(priority: 6)]
+    #[AfterClass(6)]
     public static function afterLastTest(): void
     {
     }
 
-    #[AfterClass(priority: -6)]
+    #[AfterClass(-6)]
     public static function afterLastTestWithNegativePriority(): void
     {
     }
 
-    #[Before(priority: 2)]
+    #[Before(2)]
     protected function beforeEachTest(): void
     {
     }
 
-    #[Before(priority: -2)]
+    #[Before(-2)]
     protected function beforeEachTestWithNegativePriority(): void
     {
     }
 
-    #[PreCondition(priority: 3)]
+    #[PreCondition(3)]
     protected function preConditions(): void
     {
     }
 
-    #[PreCondition(priority: -3)]
+    #[PreCondition(-3)]
     protected function preConditionsWithNegativePriority(): void
     {
     }
 
-    #[PostCondition(priority: 4)]
+    #[PostCondition(4)]
     protected function postConditions(): void
     {
     }
 
-    #[PostCondition(priority: -4)]
+    #[PostCondition(-4)]
     protected function postConditionsWithNegativePriority(): void
     {
     }
 
-    #[After(priority: 5)]
+    #[After(5)]
     protected function afterEachTest(): void
     {
     }
 
-    #[After(priority: -5)]
+    #[After(-5)]
     protected function afterEachTestWithNegativePriority(): void
     {
     }

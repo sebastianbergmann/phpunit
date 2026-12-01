@@ -49,7 +49,7 @@ final class ConstraintTest extends TestCase
             }
         };
 
-        $this->assertFalse($constraint->evaluate('anything', returnResult: true));
+        $this->assertFalse($constraint->evaluate('anything', '', true));
     }
 
     public function testFailureMessageIsPrefixedWithUserDescription(): void

@@ -392,7 +392,7 @@ EOT,
     {
         $constraint = new JsonMatches($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -436,7 +436,7 @@ EOT,
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new JsonMatches(json_encode(['key' => 'value']))->evaluate(123, returnResult: true));
+        $this->assertFalse(new JsonMatches(json_encode(['key' => 'value']))->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

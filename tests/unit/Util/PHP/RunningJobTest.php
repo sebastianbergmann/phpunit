@@ -209,7 +209,11 @@ fwrite(STDERR, 'err');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 
@@ -492,7 +496,11 @@ exit(5);
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 

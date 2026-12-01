@@ -160,8 +160,8 @@ EOT,
     {
         $constraint = new IsIdentical($expected);
 
-        $this->assertTrue($constraint->evaluate($expected, returnResult: true));
-        $this->assertFalse($constraint->evaluate($actual, returnResult: true));
+        $this->assertTrue($constraint->evaluate($expected, '', true));
+        $this->assertFalse($constraint->evaluate($actual, '', true));
 
         try {
             $constraint->evaluate($actual);
