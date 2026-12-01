@@ -73,7 +73,11 @@ EOT
 fwrite(STDERR, 'test');
 
 EOT,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         ];
 
@@ -85,7 +89,8 @@ EOT,
 print getenv('test');
 
 EOT,
-                environmentVariables: ['test' => 'test'],
+                [],
+                ['test' => 'test'],
             ),
         ];
 
@@ -97,7 +102,9 @@ EOT,
 print $argv[1];
 
 EOT,
-                arguments: ['test'],
+                [],
+                [],
+                ['test'],
             ),
         ];
 
@@ -109,7 +116,10 @@ EOT,
 print file_get_contents('php://stdin');
 
 EOT,
-                input: 'test',
+                [],
+                [],
+                [],
+                'test',
             ),
         ];
 
@@ -121,7 +131,9 @@ EOT,
 print $argv[1] . ' ' . $argv[2];
 
 EOT,
-                arguments: ['--option', '-o'],
+                [],
+                [],
+                ['--option', '-o'],
             ),
         ];
 
@@ -133,8 +145,10 @@ EOT,
 print $argv[1] . ' ' . $argv[2] . ' ' . file_get_contents('php://stdin');
 
 EOT,
-                input: 'test',
-                arguments: ['--option', '-o'],
+                [],
+                [],
+                ['--option', '-o'],
+                'test',
             ),
         ];
 
@@ -148,7 +162,7 @@ EOT,
 print ini_get('highlight.string');
 
 EOT,
-                phpSettings: ['highlight.string=' . $obfuscationRegex],
+                ['highlight.string=' . $obfuscationRegex],
             ),
         ];
 
@@ -160,7 +174,7 @@ EOT,
 print ini_get('highlight.string');
 
 EOT,
-                phpSettings: ['highlight.string'],
+                ['highlight.string'],
             ),
         ];
 
@@ -175,7 +189,7 @@ EOT,
 print ini_get('highlight.string');
 
 EOT,
-                phpSettings: ['highlight.string=' . $valueContainingEquals],
+                ['highlight.string=' . $valueContainingEquals],
             ),
         ];
     }
@@ -216,7 +230,8 @@ EOT,
 print getenv('PHPUNIT_JOB_RUNNER_TEST') . ' ' . getenv('test');
 
 EOT,
-            environmentVariables: ['test' => 'configured'],
+            [],
+            ['test' => 'configured'],
         );
 
         $result = $jobRunner->run($job);
@@ -246,7 +261,8 @@ var_dump(getenv('PHPUNIT_JOB_RUNNER_TEST'));
 print getenv('test');
 
 EOT,
-            environmentVariables: ['test' => 'configured'],
+            [],
+            ['test' => 'configured'],
         );
 
         $result = $jobRunner->run($job);
@@ -271,7 +287,7 @@ EOT,
 <?php declare(strict_types=1);
 
 EOT,
-            phpSettings: ["highlight.string=foo\nauto_prepend_file=/tmp/evil.php"],
+            ["highlight.string=foo\nauto_prepend_file=/tmp/evil.php"],
         );
 
         $this->expectException(PhpProcessException::class);

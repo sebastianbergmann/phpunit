@@ -104,7 +104,7 @@ final class CountTest extends TestCase
     {
         $constraint = new Count($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -133,30 +133,30 @@ final class CountTest extends TestCase
         // test with 1st implementation of Iterator
         $it = new TestIterator([1, 2]);
 
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertSame(1, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertSame(2, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertFalse($it->valid());
 
         // test with 2nd implementation of Iterator
         $it = new TestIterator2([1, 2]);
 
         $countConstraint = new Count(2);
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertSame(1, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertSame(2, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($it, returnResult: true);
+        $countConstraint->evaluate($it, '', true);
         $this->assertFalse($it->valid());
 
         // test with IteratorAggregate
@@ -164,15 +164,15 @@ final class CountTest extends TestCase
         $ia = new TestIteratorAggregate($it);
 
         $countConstraint = new Count(2);
-        $countConstraint->evaluate($ia, returnResult: true);
+        $countConstraint->evaluate($ia, '', true);
         $this->assertSame(1, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($ia, returnResult: true);
+        $countConstraint->evaluate($ia, '', true);
         $this->assertSame(2, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($ia, returnResult: true);
+        $countConstraint->evaluate($ia, '', true);
         $this->assertFalse($it->valid());
 
         // test with nested IteratorAggregate
@@ -181,15 +181,15 @@ final class CountTest extends TestCase
         $ia2 = new TestIteratorAggregate2($ia);
 
         $countConstraint = new Count(2);
-        $countConstraint->evaluate($ia2, returnResult: true);
+        $countConstraint->evaluate($ia2, '', true);
         $this->assertSame(1, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($ia2, returnResult: true);
+        $countConstraint->evaluate($ia2, '', true);
         $this->assertSame(2, $it->current());
 
         $it->next();
-        $countConstraint->evaluate($ia2, returnResult: true);
+        $countConstraint->evaluate($ia2, '', true);
         $this->assertFalse($it->valid());
     }
 

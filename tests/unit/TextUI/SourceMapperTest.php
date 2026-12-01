@@ -187,9 +187,9 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
                 includeDirectories: FilterDirectoryCollection::fromArray(
                     [
                         new FilterDirectory(
-                            path: self::fixturePath(),
-                            prefix: 'PrefixExample',
-                            suffix: '.php',
+                            self::fixturePath(),
+                            'PrefixExample',
+                            '.php',
                         ),
                     ],
                 ),
@@ -204,9 +204,9 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
                 includeDirectories: FilterDirectoryCollection::fromArray(
                     [
                         new FilterDirectory(
-                            path: self::fixturePath(),
-                            prefix: '',
-                            suffix: 'ExampleSuffix.php',
+                            self::fixturePath(),
+                            '',
+                            'ExampleSuffix.php',
                         ),
                     ],
                 ),
@@ -231,9 +231,9 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
                 excludeDirectories: FilterDirectoryCollection::fromArray(
                     [
                         new FilterDirectory(
-                            path: self::fixturePath(),
-                            prefix: 'Prefix',
-                            suffix: '.php',
+                            self::fixturePath(),
+                            'Prefix',
+                            '.php',
                         ),
                     ],
                 ),
@@ -258,9 +258,9 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
                 excludeDirectories: FilterDirectoryCollection::fromArray(
                     [
                         new FilterDirectory(
-                            path: self::fixturePath(),
-                            prefix: '',
-                            suffix: 'Suffix.php',
+                            self::fixturePath(),
+                            '',
+                            'Suffix.php',
                         ),
                     ],
                 ),

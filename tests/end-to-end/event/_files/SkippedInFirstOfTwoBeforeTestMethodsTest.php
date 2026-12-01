@@ -14,13 +14,13 @@ use PHPUnit\Framework\TestCase;
 
 final class SkippedInFirstOfTwoBeforeTestMethodsTest extends TestCase
 {
-    #[Before(priority: 2)]
+    #[Before(2)]
     public function beforeTestOne(): void
     {
         $this->markTestSkipped('message');
     }
 
-    #[Before(priority: 1)]
+    #[Before(1)]
     public function beforeTestTwo(): void
     {
     }

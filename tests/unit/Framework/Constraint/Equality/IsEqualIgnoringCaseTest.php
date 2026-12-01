@@ -266,7 +266,7 @@ EOT,
     {
         $constraint = new IsEqualIgnoringCase($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

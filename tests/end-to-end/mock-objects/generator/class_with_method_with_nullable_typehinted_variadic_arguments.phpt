@@ -14,10 +14,10 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: 'ClassWithMethodWithNullableTypehintedVariadicArguments',
-    mockObject: true,
-    methods: [],
-    mockClassName: 'MockFoo',
+    'ClassWithMethodWithNullableTypehintedVariadicArguments',
+    true,
+    [],
+    'MockFoo',
 );
 
 print $mock->classCode();

@@ -42,7 +42,7 @@ final class FileExistsTest extends TestCase
     {
         $constraint = new FileExists;
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

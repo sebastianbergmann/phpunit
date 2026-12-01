@@ -21,8 +21,8 @@ final class CallbackTest extends TestCase
 {
     public function testCanBeEvaluated(): void
     {
-        $this->assertTrue($this->acceptingCallbackConstraint()->evaluate('actual', returnResult: true));
-        $this->assertFalse($this->rejectingCallbackConstraint()->evaluate('actual', returnResult: true));
+        $this->assertTrue($this->acceptingCallbackConstraint()->evaluate('actual', '', true));
+        $this->assertFalse($this->rejectingCallbackConstraint()->evaluate('actual', '', true));
 
         try {
             $this->rejectingCallbackConstraint()->evaluate('actual');

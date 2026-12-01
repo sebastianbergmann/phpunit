@@ -44,7 +44,7 @@ final class GreaterThanTest extends TestCase
     {
         $constraint = new GreaterThan($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

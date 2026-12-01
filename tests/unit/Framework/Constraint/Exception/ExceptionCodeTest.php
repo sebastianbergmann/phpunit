@@ -44,7 +44,7 @@ final class ExceptionCodeTest extends TestCase
     {
         $constraint = new ExceptionCode($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
