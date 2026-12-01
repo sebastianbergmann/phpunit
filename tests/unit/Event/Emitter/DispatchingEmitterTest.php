@@ -1968,6 +1968,43 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertSame($message, $event->message());
     }
 
+    #[TestDox('testExceededTimeLimit() emits Test\TimeLimitExceeded event')]
+    public function testTestExceededTimeLimitEmitsTestTimeLimitExceededEvent(): void
+    {
+        $subscriber = new class extends RecordingSubscriber implements Test\TimeLimitExceededSubscriber
+        {
+            public function notify(Test\TimeLimitExceeded $event): void
+            {
+                $this->record($event);
+            }
+        };
+
+        $dispatcher = $this->dispatcherWithRegisteredSubscriber(
+            Test\TimeLimitExceededSubscriber::class,
+            Test\TimeLimitExceeded::class,
+            $subscriber,
+        );
+
+        $telemetrySystem = $this->telemetrySystem();
+
+        $emitter = new DispatchingEmitter(
+            $dispatcher,
+            $telemetrySystem,
+        );
+
+        $test = $this->testValueObject();
+
+        $emitter->testExceededTimeLimit($test, 2);
+
+        $this->assertSame(1, $subscriber->recordedEventCount());
+        $this->assertInstanceOf(Test\TimeLimitExceeded::class, $subscriber->lastRecordedEvent());
+
+        $event = $subscriber->lastRecordedEvent();
+
+        $this->assertSame($test, $event->test());
+        $this->assertSame(2, $event->timeLimit());
+    }
+
     #[TestDox('testMarkedAsIncomplete() emits Test\MarkedIncomplete event')]
     public function testTestMarkedIncompleteEmitsTestMarkedIncompleteEvent(): void
     {

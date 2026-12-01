@@ -171,6 +171,11 @@ interface Emitter
      */
     public function testConsideredRisky(Code\Test $test, string $message): void;
 
+    /**
+     * @param positive-int $timeLimit
+     */
+    public function testExceededTimeLimit(Code\Test $test, int $timeLimit): void;
+
     public function testMarkedAsIncomplete(Code\Test $test, Throwable $throwable): void;
 
     /**

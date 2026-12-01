@@ -236,6 +236,7 @@ final class Facade
             Test\ComparatorRegistered::class,
             Test\CustomTestMethodInvocationUsed::class,
             Test\ConsideredRisky::class,
+            Test\TimeLimitExceeded::class,
             Test\AttemptErrored::class,
             Test\AttemptFailed::class,
             Test\DeprecationTriggered::class,
