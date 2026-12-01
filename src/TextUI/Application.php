@@ -509,6 +509,10 @@ final readonly class Application
     {
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
+        } catch (TestFileCannotBeLoadedException $e) {
+            print $e->getMessage() . PHP_EOL;
+
+            exit(Result::FAILURE);
         } catch (Exception $e) {
             $this->exitWithErrorMessage($e->getMessage());
         }
