@@ -25,14 +25,24 @@ final readonly class OutcomeBuilder
      * from, so that the receipt and the shell exit code cannot disagree about
      * what happened.
      *
-     * @param bool $started     whether the test runner got to the point at which it runs tests
-     * @param bool $interrupted whether a signal ended the test run
+     * @param bool           $started       whether the test runner got to the point at which it runs tests
+     * @param bool           $interrupted   whether a signal ended the test run
+     * @param ?StopCondition $stopCondition the stopOn* setting that was satisfied, if any
+     * @param float          $duration      the time it took to run the tests, in seconds
      */
-    public function build(TestResult $result, int $shellExitCode, bool $started, bool $interrupted): Outcome
+    public function build(TestResult $result, int $shellExitCode, bool $started, bool $interrupted, ?StopCondition $stopCondition, float $duration): Outcome
     {
+        $status = $this->status($result, $started, $interrupted);
+
+        // a stopOn* setting can be satisfied by a test run that ended for
+        // another reason, for instance because its time limit was exceeded
+        if ($status !== Status::Stopped) {
+            $stopCondition = null;
+        }
+
         return new Outcome(
             new DateTimeImmutable,
-            $this->status($result, $started, $interrupted),
+            $status,
             $shellExitCode,
             $result->numberOfTestsRun(),
             $result->numberOfAssertions(),
@@ -61,6 +71,8 @@ final readonly class OutcomeBuilder
                 $result->numberOfTestRunnerTriggeredNoticeEvents(),
                 $result->numberOfTestRunnerTriggeredWarningEvents(),
             ),
+            $stopCondition,
+            $duration,
         );
     }
 

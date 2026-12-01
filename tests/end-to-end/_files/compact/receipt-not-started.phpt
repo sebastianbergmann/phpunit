@@ -41,6 +41,7 @@ Bootstrap: (none)
 Extensions: (none)
 Started: %s
 Ended: %s (not-started)
+Duration: %s seconds
 Shell exit code: 0
 Tests: 0 run, 0 assertions
 Issues triggered by tests: (none)

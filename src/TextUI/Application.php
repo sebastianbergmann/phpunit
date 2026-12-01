@@ -417,6 +417,8 @@ final readonly class Application
                 $shellExitCode,
                 $started,
                 TestResultFacade::wasInterrupted(),
+                TestResultFacade::stopCondition(),
+                $duration->asSeconds(),
             );
 
             if ($otrLogger !== null) {

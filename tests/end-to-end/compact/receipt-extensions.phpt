@@ -29,6 +29,7 @@ Bootstrap: (none)
 Extensions: PHPUnit\TestFixture\MyExtension\MyExtensionBootstrap, %sphpunit-test-extension-1.0.0.phar
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 0
 Tests: 1 run, 1 assertion
 Issues triggered by tests: (none)

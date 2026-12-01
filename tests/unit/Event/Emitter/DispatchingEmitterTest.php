@@ -3896,6 +3896,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
             0,
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            null,
+            0.0,
         );
 
         $emitter->applicationFinished($outcome);

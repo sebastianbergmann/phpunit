@@ -34,6 +34,7 @@ Bootstrap: (none)
 Extensions: (none)
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 2
 Tests: 0 run, 0 assertions
 Issues triggered by tests: 1 PHPUnit error

@@ -23,7 +23,7 @@ validate_and_print($logfile);
 unlink($logfile);
 --EXPECTF--
 <?xml version="1.0"?>
-<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.4.0">
+<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.5.0">
  <infrastructure>
   <hostName>%s</hostName>
   <userName>%s</userName>
@@ -342,7 +342,7 @@ Failed asserting that false is true.
  </e:finished>
  <e:finished id="0" time="%s">
   <attachments>
-   <phpunit:outcome status="completed" shellExitCode="2" time="%s">
+   <phpunit:outcome status="completed" shellExitCode="2" time="%s" duration="%s">
     <phpunit:tests run="13" assertions="4" errored="2" failed="2" skipped="3" incomplete="2" risky="2"/>
     <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
     <phpunit:issuesTriggeredByTestRunner errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="2"/>

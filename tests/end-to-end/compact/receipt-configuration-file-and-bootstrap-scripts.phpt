@@ -28,6 +28,7 @@ Bootstrap: %sbootstrap.php, %sbootstrap_one.php, %sbootstrap_two.php
 Extensions: (none)
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 0
 Tests: 2 run, 2 assertions
 Issues triggered by tests: (none)

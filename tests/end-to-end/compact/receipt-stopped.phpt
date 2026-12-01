@@ -33,7 +33,8 @@ Configuration: (none)
 Bootstrap: (none)
 Extensions: (none)
 Started: %s
-Ended: %s (stopped)
+Ended: %s (stopped by --stop-on-failure)
+Duration: %s seconds
 Shell exit code: 1
 Tests: 2 run, 2 assertions, 1 failed
 Issues triggered by tests: (none)
