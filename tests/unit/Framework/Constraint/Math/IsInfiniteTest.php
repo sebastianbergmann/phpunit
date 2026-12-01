@@ -29,9 +29,9 @@ final class IsInfiniteTest extends TestCase
     {
         $constraint = new IsInfinite;
 
-        $this->assertTrue($constraint->evaluate(log(0), returnResult: true));
-        $this->assertFalse($constraint->evaluate(1, returnResult: true));
-        $this->assertFalse($constraint->evaluate(acos(2), returnResult: true));
+        $this->assertTrue($constraint->evaluate(log(0), '', true));
+        $this->assertFalse($constraint->evaluate(1, '', true));
+        $this->assertFalse($constraint->evaluate(acos(2), '', true));
     }
 
     public function testCanBeRepresentedAsString(): void

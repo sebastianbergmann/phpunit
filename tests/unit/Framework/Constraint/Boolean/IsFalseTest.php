@@ -25,8 +25,8 @@ final class IsFalseTest extends TestCase
 {
     public function testCanBeEvaluated(): void
     {
-        $this->assertTrue((new IsFalse)->evaluate(false, returnResult: true));
-        $this->assertFalse((new IsFalse)->evaluate(true, returnResult: true));
+        $this->assertTrue((new IsFalse)->evaluate(false, '', true));
+        $this->assertFalse((new IsFalse)->evaluate(true, '', true));
     }
 
     public function testCanBeRepresentedAsString(): void

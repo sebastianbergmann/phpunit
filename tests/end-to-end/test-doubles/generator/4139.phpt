@@ -11,8 +11,8 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: InterfaceWithConstructor::class,
-    mockObject: true,
+    InterfaceWithConstructor::class,
+    true,
 );
 
 print $mock->classCode();

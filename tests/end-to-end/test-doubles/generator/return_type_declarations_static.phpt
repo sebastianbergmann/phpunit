@@ -22,10 +22,10 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: 'ClassWithStaticReturnTypes',
-    mockObject: true,
-    methods: [],
-    mockClassName: 'MockClassWithStaticReturnTypes',
+    'ClassWithStaticReturnTypes',
+    true,
+    [],
+    'MockClassWithStaticReturnTypes',
 );
 
 print $mock->classCode();

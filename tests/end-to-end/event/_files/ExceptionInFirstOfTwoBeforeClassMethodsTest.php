@@ -15,13 +15,13 @@ use PHPUnit\Framework\TestCase;
 
 final class ExceptionInFirstOfTwoBeforeClassMethodsTest extends TestCase
 {
-    #[BeforeClass(priority: 2)]
+    #[BeforeClass(2)]
     public static function beforeClassOne(): void
     {
         throw new Exception;
     }
 
-    #[BeforeClass(priority: 1)]
+    #[BeforeClass(1)]
     public static function beforeClassTwo(): void
     {
     }

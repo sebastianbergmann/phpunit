@@ -23,12 +23,12 @@ final class BeforeTestMethodWithPrioritizedAttributeTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[Before(priority: 1)]
+    #[Before(1)]
     protected function beforeMethodWithHighPriority(): void
     {
     }
 
-    #[Before(priority: -1)]
+    #[Before(-1)]
     protected function beforeMethodWithLowPriority(): void
     {
     }

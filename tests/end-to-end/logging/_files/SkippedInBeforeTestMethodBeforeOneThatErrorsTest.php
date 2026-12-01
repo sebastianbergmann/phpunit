@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 final class SkippedInBeforeTestMethodBeforeOneThatErrorsTest extends TestCase
 {
-    #[Before(priority: 2)]
+    #[Before(2)]
     public function skipUnlessServiceIsAvailable(): void
     {
         if ($this->name() === 'testOne') {
@@ -23,7 +23,7 @@ final class SkippedInBeforeTestMethodBeforeOneThatErrorsTest extends TestCase
         }
     }
 
-    #[Before(priority: 1)]
+    #[Before(1)]
     public function connectToService(): void
     {
         if ($this->name() === 'testOne') {

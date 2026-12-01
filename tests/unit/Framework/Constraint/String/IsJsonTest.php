@@ -80,7 +80,7 @@ final class IsJsonTest extends TestCase
     {
         $constraint = new IsJson;
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

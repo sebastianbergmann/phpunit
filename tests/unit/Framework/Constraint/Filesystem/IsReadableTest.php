@@ -48,7 +48,7 @@ final class IsReadableTest extends TestCase
     {
         $constraint = new IsReadable;
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

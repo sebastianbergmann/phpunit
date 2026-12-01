@@ -19,10 +19,10 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: 'Bar',
-    mockObject: true,
-    methods: [],
-    mockClassName: 'MockBar',
+    'Bar',
+    true,
+    [],
+    'MockBar',
 );
 
 print $mock->classCode();

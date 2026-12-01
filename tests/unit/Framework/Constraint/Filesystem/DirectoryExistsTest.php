@@ -48,7 +48,7 @@ final class DirectoryExistsTest extends TestCase
     {
         $constraint = new DirectoryExists;
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

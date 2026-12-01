@@ -54,10 +54,10 @@ final class HookMethodCollectionTest extends TestCase
             ],
             [
                 HookMethodCollection::defaultBeforeClass()
-                    ->add(new HookMethod('methodWithHighPriority', priority: 1))
-                    ->add(new HookMethod('methodWithVeryLowPriority', priority: -10))
-                    ->add(new HookMethod('methodWithLowPriority', priority: -1))
-                    ->add(new HookMethod('methodWithVeryHighPriority', priority: 10))
+                    ->add(new HookMethod('methodWithHighPriority', 1))
+                    ->add(new HookMethod('methodWithVeryLowPriority', -10))
+                    ->add(new HookMethod('methodWithLowPriority', -1))
+                    ->add(new HookMethod('methodWithVeryHighPriority', 10))
                     ->add(new HookMethod('methodWithoutPriority', 0)),
                 [
                     'methodWithVeryHighPriority',

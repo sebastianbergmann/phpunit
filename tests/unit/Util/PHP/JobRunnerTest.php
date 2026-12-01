@@ -79,7 +79,11 @@ fwrite(STDERR, 'test');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         ];
 
@@ -92,7 +96,8 @@ print getenv('test');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                environmentVariables: ['test' => 'test'],
+                [],
+                ['test' => 'test'],
             ),
         ];
 
@@ -105,7 +110,9 @@ print $argv[1];
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                arguments: ['test'],
+                [],
+                [],
+                ['test'],
             ),
         ];
 
@@ -118,7 +125,10 @@ print file_get_contents('php://stdin');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                input: 'test',
+                [],
+                [],
+                [],
+                'test',
             ),
         ];
 
@@ -131,7 +141,9 @@ print $argv[1] . ' ' . $argv[2];
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                arguments: ['--option', '-o'],
+                [],
+                [],
+                ['--option', '-o'],
             ),
         ];
 
@@ -144,8 +156,10 @@ print $argv[1] . ' ' . $argv[2] . ' ' . file_get_contents('php://stdin');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                arguments: ['--option', '-o'],
-                input: 'test',
+                [],
+                [],
+                ['--option', '-o'],
+                'test',
             ),
         ];
 
@@ -160,7 +174,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string=' . $obfuscationRegex],
+                ['highlight.string=' . $obfuscationRegex],
             ),
         ];
 
@@ -173,7 +187,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string'],
+                ['highlight.string'],
             ),
         ];
 
@@ -189,7 +203,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string=' . $valueContainingEquals],
+                ['highlight.string=' . $valueContainingEquals],
             ),
         ];
 
@@ -204,7 +218,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string=' . $valueContainingTilde],
+                ['highlight.string=' . $valueContainingTilde],
             ),
         ];
 
@@ -219,7 +233,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string=' . $valueContainingParentheses],
+                ['highlight.string=' . $valueContainingParentheses],
             ),
         ];
 
@@ -232,7 +246,7 @@ print 'test';
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['xdebug.mode=off'],
+                ['xdebug.mode=off'],
             ),
         ];
 
@@ -247,7 +261,7 @@ print ini_get('highlight.string');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                phpSettings: ['highlight.string=' . $valueContainingConsecutiveBackslashes],
+                ['highlight.string=' . $valueContainingConsecutiveBackslashes],
             ),
         ];
     }
@@ -354,7 +368,8 @@ print getenv('PHPUNIT_JOB_RUNNER_TEST') . ' ' . getenv('test');
 
 EOT,
             ChildProcessReason::TestRequiringProcessIsolation,
-            environmentVariables: ['test' => 'configured'],
+            [],
+            ['test' => 'configured'],
         );
 
         $result = $jobRunner->run($job);
@@ -386,7 +401,8 @@ print getenv('test');
 
 EOT,
             ChildProcessReason::TestRequiringProcessIsolation,
-            environmentVariables: ['test' => 'configured'],
+            [],
+            ['test' => 'configured'],
         );
 
         $result = $jobRunner->run($job);
@@ -413,7 +429,7 @@ EOT,
 
 EOT,
             ChildProcessReason::TestRequiringProcessIsolation,
-            phpSettings: ["highlight.string=foo\nauto_prepend_file=/tmp/evil.php"],
+            ["highlight.string=foo\nauto_prepend_file=/tmp/evil.php"],
         );
 
         $this->expectException(PhpProcessException::class);

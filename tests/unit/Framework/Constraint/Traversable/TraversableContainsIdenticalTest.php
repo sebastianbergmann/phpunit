@@ -100,7 +100,7 @@ final class TraversableContainsIdenticalTest extends TestCase
     {
         $constraint = new TraversableContainsIdentical($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;

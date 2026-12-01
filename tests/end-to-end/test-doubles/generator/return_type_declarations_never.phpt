@@ -12,10 +12,10 @@ require_once __DIR__ . '/../../../../vendor/autoload.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: 'Foo',
-    mockObject: true,
-    methods: [],
-    mockClassName: 'MockFoo',
+    'Foo',
+    true,
+    [],
+    'MockFoo',
 );
 
 print $mock->classCode();
