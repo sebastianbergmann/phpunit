@@ -17,7 +17,7 @@ use stdClass;
 
 #[CoversClass(ExecutionOrderDependency::class)]
 #[Small]
-class ExecutionOrderDependencyTest extends TestCase
+final class ExecutionOrderDependencyTest extends TestCase
 {
     public function testCanBeInvalid(): void
     {
