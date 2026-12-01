@@ -148,7 +148,7 @@ final class TestSuiteBuilderTest extends TestCase
             ->seal();
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('BrokenByBuilderTest.php cannot be loaded');
+        $this->expectExceptionMessageIs('BrokenByBuilderTest.php cannot be loaded');
 
         new TestSuiteBuilder($this->createStub(Emitter::class), $skipper)->build($this->configurationFor($directory));
     }
@@ -160,7 +160,7 @@ final class TestSuiteBuilderTest extends TestCase
         file_put_contents($file, '<?php declare(strict_types=1);');
 
         $this->expectException(TestFileCannotBeLoadedException::class);
-        $this->expectExceptionMessage('Class DoesNotDeclareTestClassTest cannot be found in ' . $file);
+        $this->expectExceptionMessageIs('Class DoesNotDeclareTestClassTest cannot be found in ' . $file);
 
         new TestSuiteBuilder($this->createStub(Emitter::class))->build($this->configurationFor($file));
     }
