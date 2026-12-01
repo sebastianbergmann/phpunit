@@ -11,6 +11,7 @@ namespace PHPUnit\TextUI\CliArguments;
 
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnorePhpunitDeprecations;
 use PHPUnit\Framework\Attributes\Small;
@@ -27,6 +28,24 @@ use PHPUnit\Runner\TestSuiteSorter;
 #[Group('textui/configuration/cli')]
 final class BuilderTest extends TestCase
 {
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function optionsThatConflictWithJsonOutput(): array
+    {
+        return [
+            '--no-output'       => ['--no-output'],
+            '--no-progress'     => ['--no-progress'],
+            '--no-results'      => ['--no-results'],
+            '--stderr'          => ['--stderr'],
+            '--compact'         => ['--compact'],
+            '--teamcity'        => ['--teamcity'],
+            '--testdox'         => ['--testdox'],
+            '--testdox-summary' => ['--testdox-summary'],
+            '--debug'           => ['--debug'],
+        ];
+    }
+
     #[TestDox('argument')]
     public function testArguments(): void
     {
@@ -2405,6 +2424,43 @@ final class BuilderTest extends TestCase
         $this->expectException(Exception::class);
 
         $configuration->compactPrinter();
+    }
+
+    #[TestDox('--json')]
+    public function testJson(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--json']);
+
+        $this->assertTrue($configuration->hasJsonPrinter());
+        $this->assertTrue($configuration->jsonPrinter());
+    }
+
+    public function testJsonMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasJsonPrinter());
+
+        $this->expectException(Exception::class);
+
+        $configuration->jsonPrinter();
+    }
+
+    /**
+     * @param non-empty-string $option
+     */
+    #[DataProvider('optionsThatConflictWithJsonOutput')]
+    #[TestDox('--json cannot be used together with $option')]
+    public function testJsonCannotBeUsedTogetherWithOptionForOtherOutput(string $option): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with('Options --json and ' . $option . ' cannot be used together');
+
+        new Builder($emitter)->fromParameters(['--json', $option]);
     }
 
     #[TestDox('--teamcity')]
