@@ -12,11 +12,12 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $testDoubleClass = $generator->generate(
-    type: Foo::class,
-    mockObject: false,
-    methods: [],
-    mockClassName: 'TestStubFoo',
-    doubledProperties: ['bar'],
+    Foo::class,
+    false,
+    [],
+    'TestStubFoo',
+    true,
+    ['bar'],
 );
 
 print $testDoubleClass->classCode();

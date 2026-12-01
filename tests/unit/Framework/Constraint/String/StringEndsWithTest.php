@@ -94,7 +94,7 @@ final class StringEndsWithTest extends TestCase
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new StringEndsWith('suffix')->evaluate(123, returnResult: true));
+        $this->assertFalse(new StringEndsWith('suffix')->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

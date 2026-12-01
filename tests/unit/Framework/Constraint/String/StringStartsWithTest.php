@@ -94,7 +94,7 @@ final class StringStartsWithTest extends TestCase
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new StringStartsWith('prefix')->evaluate(123, returnResult: true));
+        $this->assertFalse(new StringStartsWith('prefix')->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

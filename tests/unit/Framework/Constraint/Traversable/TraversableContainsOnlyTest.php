@@ -145,7 +145,7 @@ EOT,
 
     public function testFailsForNonIterableActual(): void
     {
-        $this->assertFalse(TraversableContainsOnly::forNativeType(NativeType::Int)->evaluate('not iterable', returnResult: true));
+        $this->assertFalse(TraversableContainsOnly::forNativeType(NativeType::Int)->evaluate('not iterable', '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

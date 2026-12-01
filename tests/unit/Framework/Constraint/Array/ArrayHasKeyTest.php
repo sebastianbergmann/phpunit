@@ -125,7 +125,7 @@ final class ArrayHasKeyTest extends TestCase
     {
         $constraint = new ArrayHasKey(1.5);
 
-        $this->assertFalse($constraint->evaluate(['key' => 'value'], returnResult: true));
+        $this->assertFalse($constraint->evaluate(['key' => 'value'], '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

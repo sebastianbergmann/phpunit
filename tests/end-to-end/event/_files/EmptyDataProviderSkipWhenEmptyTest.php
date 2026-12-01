@@ -19,7 +19,7 @@ final class EmptyDataProviderSkipWhenEmptyTest extends TestCase
         return [];
     }
 
-    #[DataProvider('providerMethod', skipWhenEmpty: true)]
+    #[DataProvider('providerMethod', true, true)]
     public function testCase(): void
     {
     }

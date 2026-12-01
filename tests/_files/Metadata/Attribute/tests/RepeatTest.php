@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 final class RepeatTest extends TestCase
 {
-    #[Repeat(5, failureThreshold: 2)]
+    #[Repeat(5, 2)]
     public function testOne(): void
     {
     }

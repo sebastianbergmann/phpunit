@@ -19,7 +19,7 @@ final class ArgumentCountNoWarningDisabledTest extends TestCase
         return [[1, 2, 3]];
     }
 
-    #[DataProvider('values', validateArgumentCount: false)]
+    #[DataProvider('values', false)]
     public function testOne(int $a, int $b): void
     {
         $this->assertGreaterThan(0, $a + $b);

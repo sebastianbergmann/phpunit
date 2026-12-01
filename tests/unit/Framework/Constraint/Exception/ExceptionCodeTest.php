@@ -86,6 +86,6 @@ final class ExceptionCodeTest extends TestCase
 
     public function testMatchesReturnsFalseForNonStringNonInteger(): void
     {
-        $this->assertFalse(new ExceptionCode(1234)->evaluate(1.5, returnResult: true));
+        $this->assertFalse(new ExceptionCode(1234)->evaluate(1.5, '', true));
     }
 }

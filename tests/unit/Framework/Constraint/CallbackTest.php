@@ -94,8 +94,8 @@ final class CallbackTest extends TestCase
             }
         };
 
-        $this->assertTrue(new Callback($class)->evaluate(['a', 'b', 'c'], returnResult: true));
-        $this->assertFalse(new Callback($class)->evaluate(['x'], returnResult: true));
+        $this->assertTrue(new Callback($class)->evaluate(['a', 'b', 'c'], '', true));
+        $this->assertFalse(new Callback($class)->evaluate(['x'], '', true));
     }
 
     private function acceptingCallbackConstraint(): Callback

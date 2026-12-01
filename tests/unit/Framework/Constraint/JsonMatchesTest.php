@@ -436,7 +436,7 @@ EOT,
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new JsonMatches(json_encode(['key' => 'value']))->evaluate(123, returnResult: true));
+        $this->assertFalse(new JsonMatches(json_encode(['key' => 'value']))->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

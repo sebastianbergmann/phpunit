@@ -86,7 +86,7 @@ final class StringEqualsStringIgnoringLineEndingsTest extends TestCase
 
     public function testMatchesReturnsFalseForNonString(): void
     {
-        $this->assertFalse(new StringEqualsStringIgnoringLineEndings('string')->evaluate(123, returnResult: true));
+        $this->assertFalse(new StringEqualsStringIgnoringLineEndings('string')->evaluate(123, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

@@ -129,6 +129,6 @@ final class LogicalXorTest extends TestCase
     {
         $constraint = LogicalXor::fromConstraints();
 
-        $this->assertFalse($constraint->evaluate('anything', returnResult: true));
+        $this->assertFalse($constraint->evaluate('anything', '', true));
     }
 }
