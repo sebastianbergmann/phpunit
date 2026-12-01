@@ -4,6 +4,7 @@ on:
   pull_request:
     paths-ignore:
       - ".editorconfig"
+      - ".github/FUNDING.yml"
       - "LICENSE"
       - "**.md"
       - "**.png"
@@ -11,6 +12,7 @@ on:
   push:
     paths-ignore:
       - ".editorconfig"
+      - ".github/FUNDING.yml"
       - "LICENSE"
       - "**.md"
       - "**.png"
