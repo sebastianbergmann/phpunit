@@ -167,7 +167,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     ['className' => 'Vendor\Extension\Bootstrap'],
                 ],
             ],
-            $this->document()['invocation'],
+            $this->section('invocation'),
         );
     }
 
@@ -192,7 +192,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $invocation = $this->document()['invocation'];
+        $invocation = $this->section('invocation');
 
         $this->assertSame(['path' => '/path/to/phpunit.phar'], $invocation['phar']);
         $this->assertSame(['path' => '/path/to/project/phpunit.xml'], $invocation['configurationFile']);
@@ -207,7 +207,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $this->assertSame('failure', $this->document()['outcome']['stoppedBy']);
+        $this->assertSame('failure', $this->section('outcome')['stoppedBy']);
     }
 
     public function testDoesNotNameSettingThatStoppedTheTestRunWhenTheTestRunWasNotStopped(): void
@@ -219,7 +219,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $this->assertArrayNotHasKey('stoppedBy', $this->document()['outcome']);
+        $this->assertArrayNotHasKey('stoppedBy', $this->section('outcome'));
     }
 
     public function testEmptyTestSuiteFailsTestRunWhenConfigured(): void
@@ -239,7 +239,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'failsRun' => true,
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -260,7 +260,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'failsRun' => false,
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -273,7 +273,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $this->assertSame([], $this->document()['observations']);
+        $this->assertSame([], $this->observations());
     }
 
     public function testExceededTimeLimitForTestRunAlwaysFailsTestRun(): void
@@ -293,7 +293,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 'limit'    => 60,
                 'failsRun' => true,
             ],
-            $this->document()['observations'][0],
+            $this->observations()[0],
         );
     }
 
@@ -306,11 +306,11 @@ final class JsonLoggerTest extends AbstractEventTestCase
             'bootstrap',
         );
 
-        $document = $this->document();
+        $outcome = $this->section('outcome');
 
-        $this->assertSame('not-started', $document['outcome']['status']);
-        $this->assertSame(2, $document['outcome']['shellExitCode']);
-        $this->assertSame(0, $document['tests']['selected']);
+        $this->assertSame('not-started', $outcome['status']);
+        $this->assertSame(2, $outcome['shellExitCode']);
+        $this->assertSame(0, $this->section('tests')['selected']);
 
         $this->assertSame(
             [
@@ -322,7 +322,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message'  => 'Cannot open bootstrap script "bootstrap.php"',
                 ],
             ],
-            $document['observations'],
+            $this->observations(),
         );
     }
 
@@ -335,7 +335,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             null,
         );
 
-        $this->assertArrayNotHasKey('phase', $this->document()['observations'][0]);
+        $this->assertArrayNotHasKey('phase', $this->observations()[0]);
     }
 
     public function testWritesIssuesTriggeredByTests(): void
@@ -440,7 +440,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message' => 'PHPUnit notice',
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -469,7 +469,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $observations = $this->document()['observations'];
+        $observations = $this->observations();
 
         $this->assertSame(
             [
@@ -608,7 +608,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        $observations = $this->document()['observations'];
+        $observations = $this->observations();
 
         $this->assertSame(['skipped', 'error'], array_column($observations, 'kind'));
         $this->assertArrayNotHasKey('childProcess', $observations[0]);
@@ -652,7 +652,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 'usableResult' => false,
                 'stderr'       => false,
             ],
-            $this->document()['observations'][0]['childProcess'],
+            $this->observations()[0]['childProcess'],
         );
     }
 
@@ -692,7 +692,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     ],
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -725,7 +725,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     ],
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -741,7 +741,16 @@ final class JsonLoggerTest extends AbstractEventTestCase
             false,
         );
 
-        return array_column($this->document()['observations'], 'kind');
+        $kinds = [];
+
+        foreach ($this->observations() as $observation) {
+            $this->assertArrayHasKey('kind', $observation);
+            $this->assertIsString($observation['kind']);
+
+            $kinds[] = $observation['kind'];
+        }
+
+        return $kinds;
     }
 
     /**
@@ -780,11 +789,43 @@ final class JsonLoggerTest extends AbstractEventTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     private function document(): array
     {
-        return json_decode(substr($this->output, 0, -1), true, 512, JSON_THROW_ON_ERROR);
+        $document = json_decode(substr($this->output, 0, -1), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertIsArray($document);
+
+        return $document;
+    }
+
+    /**
+     * @param non-empty-string $name
+     *
+     * @return array<mixed>
+     */
+    private function section(string $name): array
+    {
+        $document = $this->document();
+
+        $this->assertArrayHasKey($name, $document);
+        $this->assertIsArray($document[$name]);
+
+        return $document[$name];
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function observations(): array
+    {
+        $observations = $this->section('observations');
+
+        $this->assertIsList($observations);
+        $this->assertContainsOnlyArray($observations);
+
+        return $observations;
     }
 
     private function outcome(Status $status, int $shellExitCode, ?StopCondition $stopCondition = null, float $duration = 0.0): Outcome
