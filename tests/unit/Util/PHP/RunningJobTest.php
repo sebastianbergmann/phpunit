@@ -232,7 +232,11 @@ fwrite(STDERR, 'err');
 
 EOT,
                 ChildProcessReason::ParallelWorker,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 
@@ -258,7 +262,11 @@ fwrite(STDERR, 'err');
 
 EOT,
                 ChildProcessReason::ParallelWorker,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 
@@ -319,7 +327,11 @@ fwrite(STDERR, 'err');
 
 EOT,
                 ChildProcessReason::ParallelWorker,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 

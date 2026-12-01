@@ -80,7 +80,7 @@ final class SameClassDependsTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[DataProvider('emptyProvider', skipWhenEmpty: true)]
+    #[DataProvider('emptyProvider', true, true)]
     public function testWithDataProviderThatProvidesNoData(int $value): void
     {
         $this->assertGreaterThan(0, $value);
