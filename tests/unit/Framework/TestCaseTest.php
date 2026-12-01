@@ -22,7 +22,7 @@ use ReflectionProperty;
 #[CoversClass(TestCase::class)]
 #[ExcludeGlobalVariableFromBackup('i')]
 #[ExcludeGlobalVariableFromBackup('singleton')]
-class TestCaseTest extends TestCase
+final class TestCaseTest extends TestCase
 {
     protected static int $testStatic = 456;
 
@@ -82,7 +82,7 @@ class TestCaseTest extends TestCase
         $this->assertInstanceOf(Reorderable::class, $this);
 
         $this->assertEquals(
-            [new ExecutionOrderDependency(static::class, 'testCaseDefaultExecutionOrderDependencies')],
+            [new ExecutionOrderDependency(self::class, 'testCaseDefaultExecutionOrderDependencies')],
             $this->provides(),
         );
 

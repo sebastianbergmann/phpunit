@@ -22,7 +22,7 @@ use PHPUnit\TestFixture\BankAccountTest;
 #[Small]
 #[Group('test-runner')]
 #[Group('test-runner/filter')]
-class ExcludeNameFilterIteratorTest extends TestCase
+final class ExcludeNameFilterIteratorTest extends TestCase
 {
     /**
      * @throws Exception
