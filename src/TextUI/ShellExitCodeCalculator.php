@@ -26,137 +26,7 @@ final readonly class ShellExitCodeCalculator
 
     public function calculate(Configuration $configuration, TestResult $result): int
     {
-        $failOnDeprecation        = false;
-        $failOnPhpunitDeprecation = false;
-        $failOnPhpunitNotice      = false;
-        $failOnPhpunitWarning     = false;
-        $failOnEmptyTestSuite     = false;
-        $failOnIncomplete         = false;
-        $failOnNotice             = false;
-        $failOnRisky              = false;
-        $failOnSkipped            = false;
-        $failOnWarning            = false;
-
-        if ($configuration->failOnAllIssues()) {
-            $failOnDeprecation        = true;
-            $failOnPhpunitDeprecation = true;
-            $failOnPhpunitNotice      = true;
-            $failOnPhpunitWarning     = true;
-            $failOnEmptyTestSuite     = true;
-            $failOnIncomplete         = true;
-            $failOnNotice             = true;
-            $failOnRisky              = true;
-            $failOnSkipped            = true;
-            $failOnWarning            = true;
-        }
-
-        if ($configuration->failOnDeprecation()) {
-            $failOnDeprecation = true;
-        }
-
-        if ($configuration->doNotFailOnDeprecation()) {
-            $failOnDeprecation = false;
-        }
-
-        $failOnSelfDeprecation     = $failOnDeprecation;
-        $failOnDirectDeprecation   = $failOnDeprecation;
-        $failOnIndirectDeprecation = $failOnDeprecation;
-
-        if ($configuration->failOnSelfDeprecation()) {
-            $failOnSelfDeprecation = true;
-        }
-
-        if ($configuration->doNotFailOnSelfDeprecation()) {
-            $failOnSelfDeprecation = false;
-        }
-
-        if ($configuration->failOnDirectDeprecation()) {
-            $failOnDirectDeprecation = true;
-        }
-
-        if ($configuration->doNotFailOnDirectDeprecation()) {
-            $failOnDirectDeprecation = false;
-        }
-
-        if ($configuration->failOnIndirectDeprecation()) {
-            $failOnIndirectDeprecation = true;
-        }
-
-        if ($configuration->doNotFailOnIndirectDeprecation()) {
-            $failOnIndirectDeprecation = false;
-        }
-
-        if ($configuration->failOnPhpunitDeprecation()) {
-            $failOnPhpunitDeprecation = true;
-        }
-
-        if ($configuration->doNotFailOnPhpunitDeprecation()) {
-            $failOnPhpunitDeprecation = false;
-        }
-
-        if ($configuration->failOnPhpunitNotice()) {
-            $failOnPhpunitNotice = true;
-        }
-
-        if ($configuration->doNotFailOnPhpunitNotice()) {
-            $failOnPhpunitNotice = false;
-        }
-
-        if ($configuration->failOnPhpunitWarning()) {
-            $failOnPhpunitWarning = true;
-        }
-
-        if ($configuration->doNotFailOnPhpunitWarning()) {
-            $failOnPhpunitWarning = false;
-        }
-
-        if ($configuration->failOnEmptyTestSuite()) {
-            $failOnEmptyTestSuite = true;
-        }
-
-        if ($configuration->doNotFailOnEmptyTestSuite()) {
-            $failOnEmptyTestSuite = false;
-        }
-
-        if ($configuration->failOnIncomplete()) {
-            $failOnIncomplete = true;
-        }
-
-        if ($configuration->doNotFailOnIncomplete()) {
-            $failOnIncomplete = false;
-        }
-
-        if ($configuration->failOnNotice()) {
-            $failOnNotice = true;
-        }
-
-        if ($configuration->doNotFailOnNotice()) {
-            $failOnNotice = false;
-        }
-
-        if ($configuration->failOnRisky()) {
-            $failOnRisky = true;
-        }
-
-        if ($configuration->doNotFailOnRisky()) {
-            $failOnRisky = false;
-        }
-
-        if ($configuration->failOnSkipped()) {
-            $failOnSkipped = true;
-        }
-
-        if ($configuration->doNotFailOnSkipped()) {
-            $failOnSkipped = false;
-        }
-
-        if ($configuration->failOnWarning()) {
-            $failOnWarning = true;
-        }
-
-        if ($configuration->doNotFailOnWarning()) {
-            $failOnWarning = false;
-        }
+        $policy = FailurePolicy::from($configuration);
 
         $returnCode = self::FAILURE_EXIT;
 
@@ -164,55 +34,55 @@ final readonly class ShellExitCodeCalculator
             $returnCode = self::SUCCESS_EXIT;
         }
 
-        if ($failOnEmptyTestSuite && !$result->hasTests()) {
+        if ($policy->failOnEmptyTestSuite() && !$result->hasTests()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnSelfDeprecation && $result->hasSelfDeprecations()) {
+        if ($policy->failOnSelfDeprecation() && $result->hasSelfDeprecations()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnDirectDeprecation && $result->hasDirectDeprecations()) {
+        if ($policy->failOnDirectDeprecation() && $result->hasDirectDeprecations()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnIndirectDeprecation && $result->hasIndirectDeprecations()) {
+        if ($policy->failOnIndirectDeprecation() && $result->hasIndirectDeprecations()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnDeprecation && $result->hasDeprecationsWithUnknownTrigger()) {
+        if ($policy->failOnDeprecationWithUnknownTrigger() && $result->hasDeprecationsWithUnknownTrigger()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnPhpunitDeprecation && $result->hasPhpunitDeprecations()) {
+        if ($policy->failOnPhpunitDeprecation() && $result->hasPhpunitDeprecations()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnPhpunitNotice && $result->hasPhpunitNotices()) {
+        if ($policy->failOnPhpunitNotice() && $result->hasPhpunitNotices()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnPhpunitWarning && $result->hasPhpunitWarnings()) {
+        if ($policy->failOnPhpunitWarning() && $result->hasPhpunitWarnings()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnIncomplete && $result->hasIncompleteTests()) {
+        if ($policy->failOnIncomplete() && $result->hasIncompleteTests()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnNotice && $result->hasNotices()) {
+        if ($policy->failOnNotice() && $result->hasNotices()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnRisky && $result->hasRiskyTests()) {
+        if ($policy->failOnRisky() && $result->hasRiskyTests()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnSkipped && $result->hasSkippedTests()) {
+        if ($policy->failOnSkipped() && $result->hasSkippedTests()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
-        if ($failOnWarning && $result->hasWarnings()) {
+        if ($policy->failOnWarning() && $result->hasWarnings()) {
             $returnCode = self::FAILURE_EXIT;
         }
 
