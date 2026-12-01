@@ -21,23 +21,23 @@
     "security": "https://github.com/ergebnis/version/blob/main/.github/SECURITY.md"
   },
   "require": {
-    "php": "~7.4.0 || ~8.0.0 || ~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0"
+    "php": "~7.4.0 || ~8.0.0 || ~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0 || ~8.7.0"
   },
   "require-dev": {
     "ext-bcmath": "*",
-    "ergebnis/composer-normalize": "^2.54.0",
-    "ergebnis/data-provider": "^3.7.0",
-    "ergebnis/license": "^2.8.0",
-    "ergebnis/php-cs-fixer-config": "^6.64.1",
+    "ergebnis/composer-normalize": "^2.57.0",
+    "ergebnis/data-provider": "^3.7.1",
+    "ergebnis/license": "^2.9.0",
+    "ergebnis/php-cs-fixer-config": "^6.65.0",
     "ergebnis/phpunit-slow-test-detector": "^2.27.0",
-    "ergebnis/rector-rules": "^1.18.5",
+    "ergebnis/rector-rules": "^1.19.0",
     "fakerphp/faker": "^1.24.1",
     "infection/infection": "~0.26.6",
     "phpstan/extension-installer": "^1.4.3",
-    "phpstan/phpstan": "^2.2.14",
-    "phpstan/phpstan-deprecation-rules": "^2.0.5",
-    "phpstan/phpstan-phpunit": "^2.1.1",
-    "phpstan/phpstan-strict-rules": "^2.1.0",
+    "phpstan/phpstan": "^2.3.2",
+    "phpstan/phpstan-deprecation-rules": "^2.0.6",
+    "phpstan/phpstan-phpunit": "^2.1.3",
+    "phpstan/phpstan-strict-rules": "^2.1.2",
     "phpunit/phpunit": "^9.6.33",
     "rector/rector": "^2.7.0"
   },
@@ -72,7 +72,7 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-main": "1.5-dev"
+      "dev-main": "1.8-dev"
     },
     "composer-normalize": {
       "indent-size": 2,

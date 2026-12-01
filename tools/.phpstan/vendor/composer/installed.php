@@ -29,9 +29,9 @@
             'dev_requirement' => true,
         ),
         'ergebnis/version' => array(
-            'pretty_version' => '1.5.0',
-            'version' => '1.5.0.0',
-            'reference' => 'd24af41aa88e24c24e705816e428668de2b7391a',
+            'pretty_version' => '1.8.0',
+            'version' => '1.8.0.0',
+            'reference' => '50248d5807da66eabd856ba1ac829c0c93bc5eaf',
             'type' => 'library',
             'install_path' => __DIR__ . '/../ergebnis/version',
             'aliases' => array(),

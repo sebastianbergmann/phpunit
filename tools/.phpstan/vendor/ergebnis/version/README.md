@@ -144,10 +144,10 @@ $one->compare($two); // -1
 $one->compare($one); // 0
 $three->compare($one); // 1
 
-$one->isSmallerThan($one); // false
-$one->isSmallerThan($two); // true
-$one->isSmallerThan($three); // true
-$one->isSmallerThan($four); // true
+$one->isLessThan($one); // false
+$one->isLessThan($two); // true
+$one->isLessThan($three); // true
+$one->isLessThan($four); // true
 
 $one->equals($two); // false
 $one->equals($one); // true
@@ -222,8 +222,8 @@ $one->compare($two); // -1
 $one->compare($one); // 0
 $two->compare($one); // 1
 
-$one->isSmallerThan($one); // false
-$one->isSmallerThan($two); // true
+$one->isLessThan($one); // false
+$one->isLessThan($two); // true
 
 $one->equals($two); // false
 $one->equals($one); // true
@@ -294,8 +294,8 @@ $one->compare($two); // -1
 $one->compare($one); // 0
 $two->compare($one); // 1
 
-$one->isSmallerThan($one); // false
-$one->isSmallerThan($two); // true
+$one->isLessThan($one); // false
+$one->isLessThan($two); // true
 
 $one->equals($two); // false
 $one->equals($one); // true
@@ -366,8 +366,8 @@ $one->compare($two); // -1
 $one->compare($one); // 0
 $two->compare($one); // 1
 
-$one->isSmallerThan($one); // false
-$one->isSmallerThan($two); // true
+$one->isLessThan($one); // false
+$one->isLessThan($two); // true
 
 $one->equals($two); // false
 $one->equals($one); // true
@@ -422,8 +422,8 @@ $one->compare($two); // -1
 $one->compare($one); // 0
 $two->compare($one); // 1
 
-$one->isSmallerThan($one); // false
-$one->isSmallerThan($two); // true
+$one->isLessThan($one); // false
+$one->isLessThan($two); // true
 
 $one->equals($two); // false
 $one->equals($one); // true
@@ -505,6 +505,9 @@ This project currently supports the following PHP versions:
 - [PHP 8.3](https://www.php.net/releases/#8.3.0)
 - [PHP 8.4](https://www.php.net/releases/#8.4.0)
 - [PHP 8.5](https://www.php.net/releases/#8.5.0)
+- [PHP 8.6](https://www.php.net/releases/#8.6.0)
+
+The maintainers of this project _may_ allow installation on a PHP version as soon as they become aware of it, but do not support it before its initial release.
 
 The maintainers of this project add support for a PHP version following its initial release and _may_ drop support for a PHP version when it has reached its [end of life](https://www.php.net/supported-versions.php).
 
