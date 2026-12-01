@@ -13,6 +13,7 @@ use const DIRECTORY_SEPARATOR;
 use function array_diff_assoc;
 use function array_intersect;
 use function array_unique;
+use function assert;
 use function extension_loaded;
 use function realpath;
 use function rtrim;
@@ -365,6 +366,15 @@ final class TestRunner
         try {
             (new Invoker)->invoke($test->runLifecycle(...), [], $_timeout);
         } catch (TimeoutException) {
+            assert($_timeout > 0);
+
+            // tells consumers why the test is considered risky without them
+            // having to interpret the message of the event that follows
+            $this->emitter->testExceededTimeLimit(
+                $test->valueObjectForEvents(),
+                $_timeout,
+            );
+
             $this->emitter->testConsideredRisky(
                 $test->valueObjectForEvents(),
                 sprintf(
