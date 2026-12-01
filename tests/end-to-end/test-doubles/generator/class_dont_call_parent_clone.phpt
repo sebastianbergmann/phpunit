@@ -14,11 +14,11 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->generate(
-    type: 'Foo',
-    mockObject: true,
-    methods: [],
-    mockClassName: 'MockFoo',
-    callOriginalClone: false
+    'Foo',
+    true,
+    [],
+    'MockFoo',
+    false
 );
 
 print $mock->classCode();

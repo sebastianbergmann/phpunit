@@ -29,9 +29,9 @@ final class ObjectHasPropertyTest extends TestCase
         $objectWithProperty              = new stdClass;
         $objectWithProperty->theProperty = 'value';
 
-        $this->assertTrue($constraint->evaluate($objectWithProperty, returnResult: true));
-        $this->assertFalse($constraint->evaluate(new stdClass, returnResult: true));
-        $this->assertFalse($constraint->evaluate(null, returnResult: true));
+        $this->assertTrue($constraint->evaluate($objectWithProperty, '', true));
+        $this->assertFalse($constraint->evaluate(new stdClass, '', true));
+        $this->assertFalse($constraint->evaluate(null, '', true));
 
         $this->expectException(ExpectationFailedException::class);
         $this->expectExceptionMessageIs('Failed asserting that object of class "stdClass" has property "theProperty".');

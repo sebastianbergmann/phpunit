@@ -37,23 +37,23 @@ final class MethodNameConstraintTest extends TestCase
     {
         $constraint = new MethodNameConstraint('foo');
 
-        $this->assertTrue($constraint->evaluate('foo', returnResult: true));
-        $this->assertTrue($constraint->evaluate('FOO', returnResult: true));
-        $this->assertTrue($constraint->evaluate('Foo', returnResult: true));
-        $this->assertTrue($constraint->evaluate('fOo', returnResult: true));
+        $this->assertTrue($constraint->evaluate('foo', '', true));
+        $this->assertTrue($constraint->evaluate('FOO', '', true));
+        $this->assertTrue($constraint->evaluate('Foo', '', true));
+        $this->assertTrue($constraint->evaluate('fOo', '', true));
     }
 
     public function testDoesNotMatchDifferentMethodName(): void
     {
         $constraint = new MethodNameConstraint('foo');
 
-        $this->assertFalse($constraint->evaluate('bar', returnResult: true));
+        $this->assertFalse($constraint->evaluate('bar', '', true));
     }
 
     public function testDoesNotMatchValueThatIsNotString(): void
     {
         $constraint = new MethodNameConstraint('foo');
 
-        $this->assertFalse($constraint->evaluate(1, returnResult: true));
+        $this->assertFalse($constraint->evaluate(1, '', true));
     }
 }

@@ -88,7 +88,11 @@ fwrite(STDERR, 'err');
 
 EOT,
                 ChildProcessReason::TestRequiringProcessIsolation,
-                redirectErrors: true,
+                [],
+                [],
+                [],
+                null,
+                true,
             ),
         );
 

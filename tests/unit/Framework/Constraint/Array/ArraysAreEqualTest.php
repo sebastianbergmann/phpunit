@@ -157,7 +157,7 @@ final class ArraysAreEqualTest extends TestCase
     {
         $constraint = new ArraysAreEqual($expected, $keysMatter, $orderMatters);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -173,7 +173,7 @@ final class ArraysAreEqualTest extends TestCase
     {
         $constraint = new ArraysAreEqual([], false, false);
 
-        $this->assertFalse($constraint->evaluate('string', returnResult: true));
+        $this->assertFalse($constraint->evaluate('string', '', true));
     }
 
     public function testCanBeRepresentedAsString(): void

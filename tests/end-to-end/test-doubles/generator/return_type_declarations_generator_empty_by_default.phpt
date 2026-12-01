@@ -18,8 +18,8 @@ require_once __DIR__ . '/../../../bootstrap.php';
 $generator = new \PHPUnit\Framework\MockObject\Generator\Generator;
 
 $mock = $generator->testDouble(
-    type: 'Foo',
-    mockObject: false,
+    'Foo',
+    false,
 );
 
 var_dump(iterator_to_array($mock->forTraversable()));

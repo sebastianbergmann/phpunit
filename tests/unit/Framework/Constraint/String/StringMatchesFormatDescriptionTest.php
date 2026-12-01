@@ -510,7 +510,7 @@ EOD
     {
         $constraint = new StringMatchesFormatDescription('string');
 
-        $this->assertFalse($constraint->evaluate(123, returnResult: true));
+        $this->assertFalse($constraint->evaluate(123, '', true));
 
         $this->expectException(ExpectationFailedException::class);
         $this->expectExceptionMessageIsOrContains('Failed asserting that string matches format description.');

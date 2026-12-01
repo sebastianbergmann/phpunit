@@ -248,7 +248,7 @@ final class DependencyResolverTest extends TestCase
 
         $result = (new DependencyResolver)->resolve(
             $test,
-            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', shallowClone: true)],
+            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', false, true)],
             $emitter,
         );
 
@@ -276,7 +276,7 @@ final class DependencyResolverTest extends TestCase
 
         $result = (new DependencyResolver)->resolve(
             $test,
-            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', deepClone: true)],
+            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', true)],
             $emitter,
         );
 

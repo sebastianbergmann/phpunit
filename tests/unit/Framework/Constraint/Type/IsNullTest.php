@@ -27,8 +27,8 @@ final class IsNullTest extends TestCase
     {
         $constraint = new IsNull;
 
-        $this->assertTrue($constraint->evaluate(null, returnResult: true));
-        $this->assertFalse($constraint->evaluate(false, returnResult: true));
+        $this->assertTrue($constraint->evaluate(null, '', true));
+        $this->assertFalse($constraint->evaluate(false, '', true));
     }
 
     public function testCanBeRepresentedAsString(): void

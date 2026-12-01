@@ -228,7 +228,7 @@ final class StringContainsTest extends TestCase
     {
         $constraint = new StringContains($needle, $ignoreCase, $ignoreLineEndings);
 
-        $this->assertSame($result, $constraint->evaluate($haystack, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($haystack, '', true));
 
         if ($result) {
             return;

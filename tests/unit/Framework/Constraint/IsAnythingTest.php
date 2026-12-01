@@ -24,7 +24,7 @@ final class IsAnythingTest extends TestCase
 {
     public function testCanBeEvaluated(): void
     {
-        $this->assertTrue((new IsAnything)->evaluate(true, returnResult: true));
+        $this->assertTrue((new IsAnything)->evaluate(true, '', true));
     }
 
     public function testCanBeRepresentedAsString(): void

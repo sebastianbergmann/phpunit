@@ -84,7 +84,7 @@ EOT,
     {
         $constraint = TraversableContainsOnly::forNativeType($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -104,7 +104,7 @@ EOT,
     {
         $constraint = TraversableContainsOnly::forClassOrInterface($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -145,7 +145,7 @@ EOT,
 
     public function testFailsForNonIterableActual(): void
     {
-        $this->assertFalse(TraversableContainsOnly::forNativeType(NativeType::Int)->evaluate('not iterable', returnResult: true));
+        $this->assertFalse(TraversableContainsOnly::forNativeType(NativeType::Int)->evaluate('not iterable', '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

@@ -37,7 +37,7 @@ final class HookMethodsOrderTest extends HookMethodsOrderTestCase
     {
     }
 
-    #[Before(priority: 1)]
+    #[Before(1)]
     protected function beforeWithPriority(): void
     {
     }
@@ -52,7 +52,7 @@ final class HookMethodsOrderTest extends HookMethodsOrderTestCase
     {
     }
 
-    #[After(priority: 1)]
+    #[After(1)]
     protected function afterWithPriority(): void
     {
     }

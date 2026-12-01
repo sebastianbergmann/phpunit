@@ -50,7 +50,7 @@ final class ExceptionCodeTest extends TestCase
     {
         $constraint = new ExceptionCode($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -86,6 +86,6 @@ final class ExceptionCodeTest extends TestCase
 
     public function testMatchesReturnsFalseForNonStringNonInteger(): void
     {
-        $this->assertFalse(new ExceptionCode(1234)->evaluate(1.5, returnResult: true));
+        $this->assertFalse(new ExceptionCode(1234)->evaluate(1.5, '', true));
     }
 }

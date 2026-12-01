@@ -122,7 +122,7 @@ final class TraversableContainsEqualTest extends TestCase
     {
         $constraint = new TraversableContainsEqual($expected);
 
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -158,12 +158,12 @@ final class TraversableContainsEqualTest extends TestCase
 
     public function testReturnsFalseForNonIterableActual(): void
     {
-        $this->assertFalse(new TraversableContainsEqual('value')->evaluate('not iterable', returnResult: true));
+        $this->assertFalse(new TraversableContainsEqual('value')->evaluate('not iterable', '', true));
     }
 
     public function testReturnsFalseForSplObjectStorageWithNonObjectValue(): void
     {
-        $this->assertFalse(new TraversableContainsEqual('not-object')->evaluate(new SplObjectStorage, returnResult: true));
+        $this->assertFalse(new TraversableContainsEqual('not-object')->evaluate(new SplObjectStorage, '', true));
     }
 
     public function testReturnsAffirmativeStringInNonLogicalNotContext(): void

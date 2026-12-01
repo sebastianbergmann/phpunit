@@ -97,7 +97,7 @@ final class LogicalXorTest extends TestCase
     #[DataProvider('provider')]
     public function testCanBeEvaluated(bool $result, string $constraintAsString, string $failureDescription, LogicalXor $constraint, mixed $actual): void
     {
-        $this->assertSame($result, $constraint->evaluate($actual, returnResult: true));
+        $this->assertSame($result, $constraint->evaluate($actual, '', true));
 
         if ($result) {
             return;
@@ -129,6 +129,6 @@ final class LogicalXorTest extends TestCase
     {
         $constraint = LogicalXor::fromConstraints();
 
-        $this->assertFalse($constraint->evaluate('anything', returnResult: true));
+        $this->assertFalse($constraint->evaluate('anything', '', true));
     }
 }

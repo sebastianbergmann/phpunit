@@ -15,13 +15,13 @@ use PHPUnit\Framework\TestCase;
 
 final class ExceptionInBeforeClassMethodBeforeTestSuiteIsSkippedTest extends TestCase
 {
-    #[BeforeClass(priority: 2)]
+    #[BeforeClass(2)]
     public static function beforeClassOne(): void
     {
         throw new Exception('message');
     }
 
-    #[BeforeClass(priority: 1)]
+    #[BeforeClass(1)]
     public static function beforeClassTwo(): void
     {
         self::markTestSkipped('message');
