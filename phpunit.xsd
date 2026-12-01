@@ -354,6 +354,7 @@
     </xs:group>
     <xs:group name="loggingGroup">
         <xs:all>
+            <xs:element name="json" type="logToFileType" minOccurs="0" />
             <xs:element name="junit" type="logToFileType" minOccurs="0" />
             <xs:element name="otr" type="otrType" minOccurs="0" />
             <xs:element name="teamcity" type="logToFileType" minOccurs="0" />

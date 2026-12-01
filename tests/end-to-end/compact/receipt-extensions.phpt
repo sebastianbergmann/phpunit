@@ -30,6 +30,7 @@ Bootstrap: %sautoload.php
 Extensions: PHPUnit\TestFixture\Event\MyExtension\MyExtensionBootstrap
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 0
 Tests: 1 run, 1 assertion
 Issues triggered by tests: (none)

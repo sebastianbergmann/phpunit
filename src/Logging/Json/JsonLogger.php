@@ -1,0 +1,1121 @@
+<?php declare(strict_types=1);
+/*
+ * This file is part of PHPUnit.
+ *
+ * (c) Sebastian Bergmann <sebastian@phpunit.de>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+namespace PHPUnit\Logging\Json;
+
+use const JSON_INVALID_UTF8_SUBSTITUTE;
+use const JSON_PRESERVE_ZERO_FRACTION;
+use const JSON_THROW_ON_ERROR;
+use const JSON_UNESCAPED_SLASHES;
+use const PHP_EOL;
+use function array_keys;
+use function array_sum;
+use function count;
+use function explode;
+use function is_numeric;
+use function json_encode;
+use function round;
+use function strrpos;
+use function substr;
+use DateTimeImmutable;
+use DateTimeZone;
+use PHPUnit\Event\Code\ClassMethod;
+use PHPUnit\Event\Code\ComparisonFailure;
+use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
+use PHPUnit\Event\Code\Test;
+use PHPUnit\Event\Code\TestMethod;
+use PHPUnit\Event\Code\Throwable;
+use PHPUnit\Event\EventFacadeIsSealedException;
+use PHPUnit\Event\Facade;
+use PHPUnit\Event\Test\AfterLastTestMethodErrored;
+use PHPUnit\Event\Test\AfterLastTestMethodFailed;
+use PHPUnit\Event\Test\AfterTestMethodErrored;
+use PHPUnit\Event\Test\AfterTestMethodFailed;
+use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
+use PHPUnit\Event\Test\BeforeFirstTestMethodFailed;
+use PHPUnit\Event\Test\BeforeTestMethodErrored;
+use PHPUnit\Event\Test\BeforeTestMethodFailed;
+use PHPUnit\Event\Test\ConsideredRisky;
+use PHPUnit\Event\Test\Errored;
+use PHPUnit\Event\Test\Failed;
+use PHPUnit\Event\Test\MarkedIncomplete;
+use PHPUnit\Event\Test\PhpunitDeprecationTriggered;
+use PHPUnit\Event\Test\PhpunitErrorTriggered;
+use PHPUnit\Event\Test\PhpunitNoticeTriggered;
+use PHPUnit\Event\Test\PhpunitWarningTriggered;
+use PHPUnit\Event\Test\PostConditionErrored;
+use PHPUnit\Event\Test\PostConditionFailed;
+use PHPUnit\Event\Test\PreConditionErrored;
+use PHPUnit\Event\Test\PreConditionFailed;
+use PHPUnit\Event\Test\PreparationStarted;
+use PHPUnit\Event\Test\Skipped;
+use PHPUnit\Event\Test\TimeLimitExceeded;
+use PHPUnit\Event\TestRunner\ChildProcessErrored;
+use PHPUnit\Event\TestRunner\ChildProcessFinished;
+use PHPUnit\Event\TestRunner\ChildProcessReason;
+use PHPUnit\Event\TestRunner\DeprecationTriggered as TestRunnerIssueDeprecationTriggered;
+use PHPUnit\Event\TestRunner\ErrorTriggered as TestRunnerIssueErrorTriggered;
+use PHPUnit\Event\TestRunner\ExecutionStarted;
+use PHPUnit\Event\TestRunner\NoticeTriggered as TestRunnerIssueNoticeTriggered;
+use PHPUnit\Event\TestRunner\PhpDeprecationTriggered as TestRunnerIssuePhpDeprecationTriggered;
+use PHPUnit\Event\TestRunner\PhpNoticeTriggered as TestRunnerIssuePhpNoticeTriggered;
+use PHPUnit\Event\TestRunner\PhpunitDeprecationTriggered as TestRunnerDeprecationTriggered;
+use PHPUnit\Event\TestRunner\PhpunitNoticeTriggered as TestRunnerNoticeTriggered;
+use PHPUnit\Event\TestRunner\PhpunitWarningTriggered as TestRunnerWarningTriggered;
+use PHPUnit\Event\TestRunner\PhpWarningTriggered as TestRunnerIssuePhpWarningTriggered;
+use PHPUnit\Event\TestRunner\WarningTriggered as TestRunnerIssueWarningTriggered;
+use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
+use PHPUnit\Event\UnknownSubscriberTypeException;
+use PHPUnit\Runner\ErrorException;
+use PHPUnit\Runner\Receipt\Invocation;
+use PHPUnit\Runner\Receipt\Outcome;
+use PHPUnit\Runner\Receipt\Status;
+use PHPUnit\TestRunner\TestResult\Issues\Issue;
+use PHPUnit\TestRunner\TestResult\TestResult;
+use PHPUnit\TextUI\FailurePolicy;
+use PHPUnit\TextUI\Output\Printer;
+
+/**
+ * Writes the result of a test run as a single JSON document on a single line.
+ *
+ * The document is the receipt of the test run (what was run and how the test
+ * run ended) followed by one observation for everything that is not a test
+ * that simply passed. Tests that passed are counted and not listed, so that
+ * the size of the document does not depend on the size of the test suite
+ * when nothing went wrong.
+ *
+ * Everything a consumer is meant to make a decision on is an enumerated
+ * string: no decision requires the text of a message to be interpreted.
+ *
+ * @phpstan-type Observation array<non-empty-string, mixed>
+ *
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
+ *
+ * @internal This class is not covered by the backward compatibility promise for PHPUnit
+ */
+final class JsonLogger
+{
+    /**
+     * Incremented only when a change to the format breaks a consumer that
+     * relies on this version. Adding an optional key does not break one.
+     */
+    private const int SCHEMA_VERSION = 1;
+
+    /**
+     * @var non-empty-list<Printer>
+     */
+    private readonly array $printers;
+    private readonly FailurePolicy $failurePolicy;
+    private int $numberOfSelectedTests = 0;
+    private int $numberOfPassedTests   = 0;
+
+    /**
+     * @var list<Observation>
+     */
+    private array $observations = [];
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $currentTestId = null;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $phase = null;
+
+    /**
+     * The observation that was recorded for a hook method of the current
+     * test: the event for the outcome of the test that follows it reports
+     * the same throwable and must not be recorded again.
+     *
+     * @var ?array{index: non-negative-int, signature: string}
+     */
+    private ?array $hookObservation = null;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $testThatExceededTimeLimit = null;
+    private ?Test $currentTest                 = null;
+
+    /**
+     * @var non-negative-int
+     */
+    private int $currentTestStartedAt = 0;
+
+    /**
+     * How the child process that ran the current test ended, when it did not
+     * end the way it should. The events for the child process are emitted
+     * before the events for the outcome of the test, so this is kept until
+     * the test is finished.
+     *
+     * @var ?array{exitCode: ?int, signal: ?int, usableResult: bool, stderr: bool}
+     */
+    private ?array $childProcess = null;
+    private bool $finished       = false;
+
+    /**
+     * @param non-empty-list<Printer> $printers the document is written to each of these
+     *
+     * @throws EventFacadeIsSealedException
+     * @throws UnknownSubscriberTypeException
+     */
+    public function __construct(Facade $facade, array $printers, FailurePolicy $failurePolicy)
+    {
+        $this->printers      = $printers;
+        $this->failurePolicy = $failurePolicy;
+
+        $this->registerSubscribers($facade);
+    }
+
+    /**
+     * Writes the document for a test run that got to the point at which the
+     * shell exit code is calculated from the result of the test run.
+     *
+     * @param bool $noTestCanBeAffectedByWhatChanged whether test impact analysis selected no test at all
+     */
+    public function finish(Invocation $invocation, Outcome $outcome, TestResult $result, bool $noTestCanBeAffectedByWhatChanged): void
+    {
+        if ($this->finished) {
+            return;
+        }
+
+        $this->reportHowChildProcessEnded();
+        $this->collectObservationsFromResult($result, $outcome, $noTestCanBeAffectedByWhatChanged);
+
+        $outcomeAsArray = [
+            'status' => $outcome->status()->value,
+        ];
+
+        if ($outcome->hasStopCondition()) {
+            $outcomeAsArray['stoppedBy'] = $outcome->stopCondition()->value;
+        }
+
+        $outcomeAsArray['shellExitCode'] = $outcome->shellExitCode();
+        $outcomeAsArray['time']          = $this->format($outcome->endTime());
+        $outcomeAsArray['duration']      = round($outcome->duration(), 3);
+
+        $this->write(
+            [
+                'schemaVersion' => self::SCHEMA_VERSION,
+                'invocation'    => $this->invocation($invocation),
+                'outcome'       => $outcomeAsArray,
+                'tests'         => [
+                    'selected'   => $this->numberOfSelectedTests,
+                    'run'        => $outcome->numberOfTestsRun(),
+                    'passed'     => $this->numberOfPassedTests,
+                    'failed'     => $outcome->numberOfFailedTests(),
+                    'errored'    => $outcome->numberOfErroredTests(),
+                    'skipped'    => $outcome->numberOfSkippedTests(),
+                    'incomplete' => $outcome->numberOfIncompleteTests(),
+                    'risky'      => $outcome->numberOfRiskyTests(),
+                    'assertions' => $outcome->numberOfAssertions(),
+                ],
+                'observations' => $this->observations,
+            ],
+        );
+    }
+
+    /**
+     * Writes the document for a test run that ended before a test could be
+     * run and before a result exists, for instance because a bootstrap script
+     * could not be loaded.
+     *
+     * @param ?non-empty-string $phase
+     */
+    public function finishForTestRunThatWasNotStarted(Invocation $invocation, int $shellExitCode, string $message, ?string $phase): void
+    {
+        if ($this->finished) {
+            return;
+        }
+
+        $observation = [
+            'kind'   => 'error',
+            'origin' => 'test-runner',
+        ];
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
+        }
+
+        $observation['failsRun'] = true;
+        $observation['message']  = $message;
+
+        $this->write(
+            [
+                'schemaVersion' => self::SCHEMA_VERSION,
+                'invocation'    => $this->invocation($invocation),
+                'outcome'       => [
+                    'status'        => Status::NotStarted->value,
+                    'shellExitCode' => $shellExitCode,
+                    'time'          => $this->format(new DateTimeImmutable),
+                    'duration'      => 0.0,
+                ],
+                'tests' => [
+                    'selected'   => 0,
+                    'run'        => 0,
+                    'passed'     => 0,
+                    'failed'     => 0,
+                    'errored'    => 0,
+                    'skipped'    => 0,
+                    'incomplete' => 0,
+                    'risky'      => 0,
+                    'assertions' => 0,
+                ],
+                'observations' => [$observation],
+            ],
+        );
+    }
+
+    public function executionStarted(ExecutionStarted $event): void
+    {
+        $this->numberOfSelectedTests = $event->testSuite()->count();
+    }
+
+    public function testPreparationStarted(PreparationStarted $event): void
+    {
+        $this->reportHowChildProcessEnded();
+
+        $this->currentTestId        = $event->test()->id();
+        $this->currentTest          = $event->test();
+        $this->currentTestStartedAt = count($this->observations);
+        $this->phase                = null;
+        $this->hookObservation      = null;
+    }
+
+    public function testPrepared(): void
+    {
+        $this->phase = 'test';
+    }
+
+    public function testFinished(): void
+    {
+        $this->reportHowChildProcessEnded();
+
+        $this->currentTestId        = null;
+        $this->currentTest          = null;
+        $this->currentTestStartedAt = count($this->observations);
+        $this->phase                = null;
+        $this->hookObservation      = null;
+    }
+
+    public function testPassed(): void
+    {
+        $this->numberOfPassedTests++;
+    }
+
+    /**
+     * @param non-empty-string $phase
+     */
+    public function hookMethodCalled(string $phase): void
+    {
+        $this->phase = $phase;
+    }
+
+    public function testFailed(Failed $event): void
+    {
+        $comparisonFailure = null;
+
+        if ($event->hasComparisonFailure()) {
+            $comparisonFailure = $event->comparisonFailure();
+        }
+
+        $this->testFailedOrErrored('failure', $event->test(), $event->throwable(), $comparisonFailure);
+    }
+
+    public function testErrored(Errored $event): void
+    {
+        $this->testFailedOrErrored('error', $event->test(), $event->throwable(), null);
+    }
+
+    /**
+     * @param non-empty-string $phase
+     */
+    public function hookMethodForTestFailedOrErrored(string $phase, AfterTestMethodErrored|AfterTestMethodFailed|BeforeTestMethodErrored|BeforeTestMethodFailed|PostConditionErrored|PostConditionFailed|PreConditionErrored|PreConditionFailed $event): void
+    {
+        $kind = 'error';
+
+        if ($event instanceof AfterTestMethodFailed ||
+            $event instanceof BeforeTestMethodFailed ||
+            $event instanceof PostConditionFailed ||
+            $event instanceof PreConditionFailed) {
+            $kind = 'failure';
+        }
+
+        $observation = [
+            'kind'       => $kind,
+            'origin'     => 'test',
+            'phase'      => $phase,
+            'hookMethod' => $this->classMethod($event->calledMethod()),
+            'failsRun'   => true,
+            'test'       => $this->test($event->test()),
+        ];
+
+        $this->hookObservation = [
+            'index'     => count($this->observations),
+            'signature' => $this->signature($event->throwable()),
+        ];
+
+        $this->observations[] = $this->withThrowable($observation, $kind, $event->throwable(), null);
+    }
+
+    /**
+     * @param non-empty-string $phase
+     */
+    public function hookMethodForTestClassFailedOrErrored(string $phase, AfterLastTestMethodErrored|AfterLastTestMethodFailed|BeforeFirstTestMethodErrored|BeforeFirstTestMethodFailed $event): void
+    {
+        $kind = 'error';
+
+        if ($event instanceof AfterLastTestMethodFailed ||
+            $event instanceof BeforeFirstTestMethodFailed) {
+            $kind = 'failure';
+        }
+
+        $observation = [
+            'kind'       => $kind,
+            'origin'     => 'test',
+            'phase'      => $phase,
+            'hookMethod' => $this->classMethod($event->calledMethod()),
+            'failsRun'   => true,
+            'testClass'  => $event->testClassName(),
+        ];
+
+        $this->observations[] = $this->withThrowable($observation, $kind, $event->throwable(), null);
+    }
+
+    public function testSkipped(Skipped $event): void
+    {
+        $observation = [
+            'kind'   => 'skipped',
+            'origin' => 'test',
+        ];
+
+        $phase = $this->phaseFor($event->test());
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
+        }
+
+        $observation['failsRun'] = $this->failurePolicy->failOnSkipped();
+        $observation['test']     = $this->test($event->test());
+        $observation['message']  = $event->message();
+
+        $this->observations[] = $observation;
+    }
+
+    public function testSuiteSkipped(TestSuiteSkipped $event): void
+    {
+        if (!$event->testSuite()->isForTestClass()) {
+            return;
+        }
+
+        $this->observations[] = [
+            'kind'          => 'skipped',
+            'origin'        => 'test',
+            'failsRun'      => $this->failurePolicy->failOnSkipped(),
+            'testClass'     => $event->testSuite()->name(),
+            'numberOfTests' => $event->testSuite()->count(),
+            'message'       => $event->message(),
+        ];
+    }
+
+    public function testMarkedIncomplete(MarkedIncomplete $event): void
+    {
+        $observation = [
+            'kind'   => 'incomplete',
+            'origin' => 'test',
+        ];
+
+        $phase = $this->phaseFor($event->test());
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
+        }
+
+        $observation['failsRun'] = $this->failurePolicy->failOnIncomplete();
+        $observation['test']     = $this->test($event->test());
+        $observation['message']  = $event->throwable()->message();
+
+        $this->observations[] = $this->withLocation($observation, $event->throwable());
+    }
+
+    public function testExceededTimeLimit(TimeLimitExceeded $event): void
+    {
+        $this->testThatExceededTimeLimit = $event->test()->id();
+
+        $this->observations[] = [
+            'kind'     => 'time-limit-exceeded',
+            'origin'   => 'test',
+            'scope'    => 'test',
+            'limit'    => $event->timeLimit(),
+            'failsRun' => $this->failurePolicy->failOnRisky(),
+            'test'     => $this->test($event->test()),
+        ];
+    }
+
+    public function testConsideredRisky(ConsideredRisky $event): void
+    {
+        if ($this->testThatExceededTimeLimit === $event->test()->id()) {
+            // the reason why the test is considered risky was recorded as
+            // an observation of its own
+            $this->testThatExceededTimeLimit = null;
+
+            return;
+        }
+
+        $this->observations[] = [
+            'kind'     => 'risky',
+            'origin'   => 'test',
+            'failsRun' => $this->failurePolicy->failOnRisky(),
+            'test'     => $this->test($event->test()),
+            'message'  => $event->message(),
+        ];
+    }
+
+    /**
+     * The child process that ran a test did not return a result that can be
+     * used.
+     */
+    public function childProcessErrored(ChildProcessErrored $event): void
+    {
+        if ($event->reason() !== ChildProcessReason::TestRequiringProcessIsolation) {
+            return;
+        }
+
+        if ($this->childProcess === null) {
+            $this->childProcess = [
+                'exitCode'     => $event->exitCode(),
+                'signal'       => $event->signal(),
+                'usableResult' => false,
+                'stderr'       => false,
+            ];
+
+            return;
+        }
+
+        $this->childProcess['usableResult'] = false;
+    }
+
+    public function childProcessFinished(ChildProcessFinished $event): void
+    {
+        if ($event->reason() !== ChildProcessReason::TestRequiringProcessIsolation) {
+            return;
+        }
+
+        $usableResult = true;
+
+        if ($this->childProcess !== null) {
+            $usableResult = $this->childProcess['usableResult'];
+        }
+
+        $wroteToStderr      = $event->stderr() !== '';
+        $terminatedBySignal = $event->signal() !== null;
+        $exitedWithFailure  = $event->exitCode() !== null && $event->exitCode() !== 0;
+
+        if ($usableResult && !$wroteToStderr && !$terminatedBySignal && !$exitedWithFailure) {
+            return;
+        }
+
+        $this->childProcess = [
+            'exitCode'     => $event->exitCode(),
+            'signal'       => $event->signal(),
+            'usableResult' => $usableResult,
+            'stderr'       => $wroteToStderr,
+        ];
+    }
+
+    /**
+     * When the child process that ran a test did not end the way it should,
+     * what is known about how it ended is attached to what was observed for
+     * the test: the error that is reported for the test is then not evidence
+     * that the code under test was rejected by the test.
+     *
+     * A child process can also return a result that can be used and then not
+     * end the way it should, for instance because a shutdown function ends it
+     * with an exit code that signals failure. This does not change the outcome
+     * of the test, and nothing would show it, so it is an observation of its
+     * own that does not make the test run unsuccessful.
+     */
+    private function reportHowChildProcessEnded(): void
+    {
+        if ($this->childProcess === null) {
+            return;
+        }
+
+        $childProcess = $this->childProcess;
+
+        $this->childProcess = null;
+
+        $attached = false;
+
+        foreach ($this->observations as $index => $observation) {
+            if ($index < $this->currentTestStartedAt) {
+                continue;
+            }
+
+            $kind = $observation['kind'] ?? null;
+
+            if ($kind !== 'error' && $kind !== 'failure') {
+                continue;
+            }
+
+            $this->observations[$index]['childProcess'] = $childProcess;
+
+            $attached = true;
+        }
+
+        if ($attached) {
+            return;
+        }
+
+        $observation = [
+            'kind'     => 'child-process-ended-abnormally',
+            'origin'   => 'test',
+            'failsRun' => false,
+        ];
+
+        if ($this->currentTest !== null) {
+            $observation['test'] = $this->test($this->currentTest);
+        }
+
+        $observation['childProcess'] = $childProcess;
+
+        $this->observations[] = $observation;
+    }
+
+    /**
+     * @param 'error'|'failure' $kind
+     */
+    private function testFailedOrErrored(string $kind, Test $test, Throwable $throwable, ?ComparisonFailure $comparisonFailure): void
+    {
+        if ($this->hookObservation !== null &&
+            $this->currentTestId === $test->id() &&
+            $this->hookObservation['signature'] === $this->signature($throwable)) {
+            // this is the throwable of a hook method, which was already
+            // recorded together with the phase in which it was thrown
+            if ($comparisonFailure !== null) {
+                $this->observations[$this->hookObservation['index']]['diff'] = $comparisonFailure->diff();
+            }
+
+            $this->hookObservation = null;
+
+            return;
+        }
+
+        $observation = [
+            'kind'   => $kind,
+            'origin' => 'test',
+        ];
+
+        $phase = $this->phaseFor($test);
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
+        }
+
+        $observation['failsRun'] = true;
+        $observation['test']     = $this->test($test);
+
+        $this->observations[] = $this->withThrowable($observation, $kind, $throwable, $comparisonFailure);
+    }
+
+    /**
+     * The phase is only known for an event that is emitted between the
+     * events for the start and the end of the test it is emitted for.
+     *
+     * @return ?non-empty-string
+     */
+    private function phaseFor(Test $test): ?string
+    {
+        if ($this->currentTestId !== $test->id()) {
+            return null;
+        }
+
+        return $this->phase;
+    }
+
+    private function collectObservationsFromResult(TestResult $result, Outcome $outcome, bool $noTestCanBeAffectedByWhatChanged): void
+    {
+        if ($result->wasTimeLimitExceeded()) {
+            $this->observations[] = [
+                'kind'     => 'time-limit-exceeded',
+                'origin'   => 'test-runner',
+                'scope'    => 'test-run',
+                'limit'    => $result->timeLimitExceededEvent()->timeLimit(),
+                'failsRun' => true,
+            ];
+        }
+
+        if ($outcome->status() !== Status::NotStarted && !$result->hasTests()) {
+            $failsRun = $this->failurePolicy->failOnEmptyTestSuite();
+
+            // a test run for which test impact analysis found that no test
+            // can be affected by what changed is not unsuccessful because
+            // of that, just as it is for the shell exit code
+            if ($noTestCanBeAffectedByWhatChanged) {
+                $failsRun = false;
+            }
+
+            $this->observations[] = [
+                'kind'     => 'no-tests',
+                'origin'   => 'test-runner',
+                'failsRun' => $failsRun,
+            ];
+        }
+
+        foreach ($result->errors() as $issue) {
+            $this->observations[] = $this->issue('triggered-error', $issue, true, false);
+        }
+
+        foreach ($result->deprecations() as $issue) {
+            $this->observations[] = $this->issue('deprecation', $issue, $this->failsOnDeprecation($issue), true);
+        }
+
+        foreach ($result->phpDeprecations() as $issue) {
+            $this->observations[] = $this->issue('php-deprecation', $issue, $this->failsOnDeprecation($issue), true);
+        }
+
+        foreach ($result->notices() as $issue) {
+            $this->observations[] = $this->issue('notice', $issue, $this->failurePolicy->failOnNotice(), false);
+        }
+
+        foreach ($result->phpNotices() as $issue) {
+            $this->observations[] = $this->issue('php-notice', $issue, $this->failurePolicy->failOnNotice(), false);
+        }
+
+        foreach ($result->warnings() as $issue) {
+            $this->observations[] = $this->issue('warning', $issue, $this->failurePolicy->failOnWarning(), false);
+        }
+
+        foreach ($result->phpWarnings() as $issue) {
+            $this->observations[] = $this->issue('php-warning', $issue, $this->failurePolicy->failOnWarning(), false);
+        }
+
+        $this->issuesTriggeredByPhpunitForTests('phpunit-error', $result->testTriggeredPhpunitErrorEvents(), true);
+        $this->issuesTriggeredByPhpunitForTests('phpunit-deprecation', $result->testTriggeredPhpunitDeprecationEvents(), $this->failurePolicy->failOnPhpunitDeprecation());
+        $this->issuesTriggeredByPhpunitForTests('phpunit-notice', $result->testTriggeredPhpunitNoticeEvents(), $this->failurePolicy->failOnPhpunitNotice());
+        $this->issuesTriggeredByPhpunitForTests('phpunit-warning', $result->testTriggeredPhpunitWarningEvents(), $this->failurePolicy->failOnPhpunitWarning());
+
+        $this->issuesTriggeredByPhpunitForTestRunner('phpunit-deprecation', $result->testRunnerTriggeredDeprecationEvents(), $this->failurePolicy->failOnPhpunitDeprecation());
+        $this->issuesTriggeredByPhpunitForTestRunner('phpunit-notice', $result->testRunnerTriggeredNoticeEvents(), $this->failurePolicy->failOnPhpunitNotice());
+        $this->issuesTriggeredByPhpunitForTestRunner('phpunit-warning', $result->testRunnerTriggeredWarningEvents(), $this->failurePolicy->failOnPhpunitWarning());
+
+        foreach ($result->testRunnerTriggeredIssueErrorEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('triggered-error', $event, true);
+        }
+
+        foreach ($result->testRunnerTriggeredIssueDeprecationEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('deprecation', $event, $this->failsOnDeprecationTriggeredBy($event->trigger()));
+        }
+
+        foreach ($result->testRunnerTriggeredIssuePhpDeprecationEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('php-deprecation', $event, $this->failsOnDeprecationTriggeredBy($event->trigger()));
+        }
+
+        foreach ($result->testRunnerTriggeredIssueNoticeEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('notice', $event, $this->failurePolicy->failOnNotice());
+        }
+
+        foreach ($result->testRunnerTriggeredIssuePhpNoticeEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('php-notice', $event, $this->failurePolicy->failOnNotice());
+        }
+
+        foreach ($result->testRunnerTriggeredIssueWarningEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('warning', $event, $this->failurePolicy->failOnWarning());
+        }
+
+        foreach ($result->testRunnerTriggeredIssuePhpWarningEvents() as $event) {
+            $this->observations[] = $this->issueTriggeredOutsideOfTest('php-warning', $event, $this->failurePolicy->failOnWarning());
+        }
+    }
+
+    /**
+     * @param non-empty-string $kind
+     *
+     * @return Observation
+     */
+    private function issue(string $kind, Issue $issue, bool $failsRun, bool $withTriggers): array
+    {
+        $observation = [
+            'kind'     => $kind,
+            'origin'   => 'test',
+            'failsRun' => $failsRun,
+        ];
+
+        if ($withTriggers) {
+            $observation['triggers'] = $this->triggers($issue);
+        }
+
+        $observation['count']   = $issue->numberOfTimesTriggered();
+        $observation['tests']   = array_keys($issue->triggeringTests());
+        $observation['message'] = $issue->description();
+        $observation['file']    = $issue->file();
+        $observation['line']    = $issue->line();
+
+        return $observation;
+    }
+
+    /**
+     * @param non-empty-string                                                                                                      $kind
+     * @param array<string, list<PhpunitDeprecationTriggered|PhpunitErrorTriggered|PhpunitNoticeTriggered|PhpunitWarningTriggered>> $eventsByTest
+     */
+    private function issuesTriggeredByPhpunitForTests(string $kind, array $eventsByTest, bool $failsRun): void
+    {
+        foreach ($eventsByTest as $events) {
+            foreach ($events as $event) {
+                $this->observations[] = [
+                    'kind'     => $kind,
+                    'origin'   => 'test',
+                    'failsRun' => $failsRun,
+                    'test'     => $this->test($event->test()),
+                    'message'  => $event->message(),
+                ];
+            }
+        }
+    }
+
+    /**
+     * @param non-empty-string                                                                          $kind
+     * @param list<TestRunnerDeprecationTriggered|TestRunnerNoticeTriggered|TestRunnerWarningTriggered> $events
+     */
+    private function issuesTriggeredByPhpunitForTestRunner(string $kind, array $events, bool $failsRun): void
+    {
+        foreach ($events as $event) {
+            $this->observations[] = [
+                'kind'     => $kind,
+                'origin'   => 'test-runner',
+                'failsRun' => $failsRun,
+                'message'  => $event->message(),
+            ];
+        }
+    }
+
+    /**
+     * @param non-empty-string $kind
+     *
+     * @return Observation
+     */
+    private function issueTriggeredOutsideOfTest(string $kind, TestRunnerIssueDeprecationTriggered|TestRunnerIssueErrorTriggered|TestRunnerIssueNoticeTriggered|TestRunnerIssuePhpDeprecationTriggered|TestRunnerIssuePhpNoticeTriggered|TestRunnerIssuePhpWarningTriggered|TestRunnerIssueWarningTriggered $event, bool $failsRun): array
+    {
+        $observation = [
+            'kind'     => $kind,
+            'origin'   => 'test-runner',
+            'failsRun' => $failsRun,
+        ];
+
+        if ($event instanceof TestRunnerIssueDeprecationTriggered ||
+            $event instanceof TestRunnerIssuePhpDeprecationTriggered) {
+            $observation['triggers'] = [$this->trigger($event->trigger())];
+        }
+
+        $observation['message'] = $event->message();
+        $observation['file']    = $event->file();
+        $observation['line']    = $event->line();
+
+        return $observation;
+    }
+
+    private function failsOnDeprecation(Issue $issue): bool
+    {
+        foreach ($this->triggers($issue) as $trigger) {
+            if ($this->failsOnDeprecationWithTrigger($trigger)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function failsOnDeprecationTriggeredBy(IssueTrigger $trigger): bool
+    {
+        return $this->failsOnDeprecationWithTrigger($this->trigger($trigger));
+    }
+
+    /**
+     * @param 'direct'|'indirect'|'self'|'unknown' $trigger
+     */
+    private function failsOnDeprecationWithTrigger(string $trigger): bool
+    {
+        if ($trigger === 'self') {
+            return $this->failurePolicy->failOnSelfDeprecation();
+        }
+
+        if ($trigger === 'direct') {
+            return $this->failurePolicy->failOnDirectDeprecation();
+        }
+
+        if ($trigger === 'indirect') {
+            return $this->failurePolicy->failOnIndirectDeprecation();
+        }
+
+        return $this->failurePolicy->failOnDeprecationWithUnknownTrigger();
+    }
+
+    /**
+     * @return list<'direct'|'indirect'|'self'|'unknown'>
+     */
+    private function triggers(Issue $issue): array
+    {
+        $triggerTypes = $issue->triggerTypes();
+        $triggers     = array_keys($triggerTypes);
+
+        if (array_sum($triggerTypes) < $issue->numberOfTimesTriggered()) {
+            $triggers[] = 'unknown';
+        }
+
+        return $triggers;
+    }
+
+    /**
+     * @return 'direct'|'indirect'|'self'|'unknown'
+     */
+    private function trigger(IssueTrigger $trigger): string
+    {
+        if ($trigger->isSelf()) {
+            return 'self';
+        }
+
+        if ($trigger->isDirect()) {
+            return 'direct';
+        }
+
+        if ($trigger->isIndirect()) {
+            return 'indirect';
+        }
+
+        return 'unknown';
+    }
+
+    /**
+     * @param Observation       $observation
+     * @param 'error'|'failure' $kind
+     *
+     * @return Observation
+     */
+    private function withThrowable(array $observation, string $kind, Throwable $throwable, ?ComparisonFailure $comparisonFailure): array
+    {
+        $type = 'assertion';
+
+        if ($kind === 'error') {
+            $type = 'exception';
+
+            if ($throwable->isError()) {
+                $type = 'error';
+            }
+
+            // PHPUnit ends a test that triggers E_USER_ERROR with a throwable
+            // of its own: this is not an error that PHP raised
+            if ($throwable->className() === ErrorException::class) {
+                $type = 'triggered-error';
+            }
+        }
+
+        $observation['throwable'] = [
+            'class' => $throwable->className(),
+            'type'  => $type,
+        ];
+
+        $previous = [];
+        $current  = $throwable;
+
+        while ($current->hasPrevious()) {
+            $current = $current->previous();
+
+            $previous[] = [
+                'class'   => $current->className(),
+                'message' => $current->message(),
+            ];
+        }
+
+        if ($previous !== []) {
+            $observation['throwable']['previous'] = $previous;
+        }
+
+        $observation['message'] = $throwable->message();
+
+        if ($comparisonFailure !== null) {
+            $observation['diff'] = $comparisonFailure->diff();
+        }
+
+        return $this->withLocation($observation, $throwable);
+    }
+
+    /**
+     * @param Observation $observation
+     *
+     * @return Observation
+     */
+    private function withLocation(array $observation, Throwable $throwable): array
+    {
+        $trace = [];
+
+        foreach (explode("\n", $throwable->stackTrace()) as $frame) {
+            if ($frame === '') {
+                continue;
+            }
+
+            $trace[] = $frame;
+        }
+
+        if ($trace === []) {
+            return $observation;
+        }
+
+        $separator = strrpos($trace[0], ':');
+
+        if ($separator !== false && is_numeric(substr($trace[0], $separator + 1))) {
+            $observation['file'] = substr($trace[0], 0, $separator);
+            $observation['line'] = (int) substr($trace[0], $separator + 1);
+        }
+
+        $observation['trace'] = $trace;
+
+        return $observation;
+    }
+
+    /**
+     * @return array{id: non-empty-string, file: string, line?: non-negative-int}
+     */
+    private function test(Test $test): array
+    {
+        $result = [
+            'id'   => $test->id(),
+            'file' => $test->file(),
+        ];
+
+        if ($test instanceof TestMethod) {
+            $result['line'] = $test->line();
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function classMethod(ClassMethod $method): string
+    {
+        return $method->className() . '::' . $method->methodName();
+    }
+
+    private function signature(Throwable $throwable): string
+    {
+        return $throwable->className() . "\0" . $throwable->message() . "\0" . $throwable->stackTrace();
+    }
+
+    /**
+     * @return array<non-empty-string, mixed>
+     */
+    private function invocation(Invocation $invocation): array
+    {
+        $result = [
+            'version'          => $invocation->phpunitVersion(),
+            'php'              => $invocation->phpVersion(),
+            'workingDirectory' => $invocation->workingDirectory(),
+            'time'             => $this->format($invocation->startTime()),
+        ];
+
+        if ($invocation->hasPhar()) {
+            $result['phar'] = ['path' => $invocation->phar()];
+
+            if ($invocation->hasPharChecksum()) {
+                $result['phar']['sha256'] = $invocation->pharChecksum();
+            }
+        }
+
+        $result['arguments'] = $invocation->arguments();
+
+        if ($invocation->hasConfigurationFile()) {
+            $result['configurationFile'] = ['path' => $invocation->configurationFile()];
+
+            if ($invocation->hasConfigurationFileChecksum()) {
+                $result['configurationFile']['sha256'] = $invocation->configurationFileChecksum();
+            }
+        }
+
+        $result['bootstrap'] = $invocation->bootstrapScripts();
+
+        $extensions = [];
+
+        foreach ($invocation->extensionClasses() as $className) {
+            $extensions[] = ['className' => $className];
+        }
+
+        $result['extensions'] = $extensions;
+
+        return $result;
+    }
+
+    /**
+     * The document is a single line, so that a consumer that reads it from a
+     * stream that also carries other output can find it as the last line.
+     *
+     * @param array<non-empty-string, mixed> $document
+     */
+    private function write(array $document): void
+    {
+        $this->finished = true;
+
+        $line = json_encode(
+            $document,
+            JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+        ) . PHP_EOL;
+
+        foreach ($this->printers as $printer) {
+            $printer->print($line);
+            $printer->flush();
+        }
+    }
+
+    private function format(DateTimeImmutable $time): string
+    {
+        return $time->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z');
+    }
+
+    /**
+     * @throws EventFacadeIsSealedException
+     * @throws UnknownSubscriberTypeException
+     */
+    private function registerSubscribers(Facade $facade): void
+    {
+        $facade->registerSubscribers(
+            new ExecutionStartedSubscriber($this),
+            new TestPreparationStartedSubscriber($this),
+            new TestPreparedSubscriber($this),
+            new TestFinishedSubscriber($this),
+            new TestPassedSubscriber($this),
+            new TestFailedSubscriber($this),
+            new TestErroredSubscriber($this),
+            new TestSkippedSubscriber($this),
+            new TestSuiteSkippedSubscriber($this),
+            new TestMarkedIncompleteSubscriber($this),
+            new TestConsideredRiskySubscriber($this),
+            new TestTimeLimitExceededSubscriber($this),
+            new BeforeFirstTestMethodErroredSubscriber($this),
+            new BeforeFirstTestMethodFailedSubscriber($this),
+            new AfterLastTestMethodErroredSubscriber($this),
+            new AfterLastTestMethodFailedSubscriber($this),
+            new BeforeTestMethodCalledSubscriber($this),
+            new BeforeTestMethodErroredSubscriber($this),
+            new BeforeTestMethodFailedSubscriber($this),
+            new PreConditionCalledSubscriber($this),
+            new PreConditionErroredSubscriber($this),
+            new PreConditionFailedSubscriber($this),
+            new PostConditionCalledSubscriber($this),
+            new PostConditionErroredSubscriber($this),
+            new PostConditionFailedSubscriber($this),
+            new AfterTestMethodCalledSubscriber($this),
+            new AfterTestMethodErroredSubscriber($this),
+            new AfterTestMethodFailedSubscriber($this),
+            new ChildProcessErroredSubscriber($this),
+            new ChildProcessFinishedSubscriber($this),
+        );
+    }
+}

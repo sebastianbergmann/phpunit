@@ -41,6 +41,7 @@ Bootstrap: (none)
 Extensions: (none)
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 0
 Tests: 8 run, 8 assertions
 Issues triggered by tests: 2 deprecations

@@ -12,6 +12,7 @@ namespace PHPUnit\TextUI\CliArguments;
 use Fidry\CpuCoreCounter\CpuCoreCounter;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -27,6 +28,24 @@ use PHPUnit\Runner\ExecutionOrder\Order;
 #[Group('textui/configuration/cli')]
 final class BuilderTest extends TestCase
 {
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function optionsThatConflictWithJsonOutput(): array
+    {
+        return [
+            '--no-output'       => ['--no-output'],
+            '--no-progress'     => ['--no-progress'],
+            '--no-results'      => ['--no-results'],
+            '--stderr'          => ['--stderr'],
+            '--compact'         => ['--compact'],
+            '--teamcity'        => ['--teamcity'],
+            '--testdox'         => ['--testdox'],
+            '--testdox-summary' => ['--testdox-summary'],
+            '--debug'           => ['--debug'],
+        ];
+    }
+
     #[TestDox('argument')]
     public function testArguments(): void
     {
@@ -1283,6 +1302,26 @@ final class BuilderTest extends TestCase
         $configuration->logEventsText();
     }
 
+    #[TestDox('--log-json file')]
+    public function testLogJson(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--log-json', 'file']);
+
+        $this->assertTrue($configuration->hasJsonLogfile());
+        $this->assertSame('file', $configuration->jsonLogfile());
+    }
+
+    public function testLogJsonMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasJsonLogfile());
+
+        $this->expectException(Exception::class);
+
+        $configuration->jsonLogfile();
+    }
+
     #[TestDox('--log-junit file')]
     public function testLogJunit(): void
     {
@@ -2409,6 +2448,43 @@ final class BuilderTest extends TestCase
         $this->expectException(Exception::class);
 
         $configuration->compactPrinter();
+    }
+
+    #[TestDox('--json')]
+    public function testJson(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--json']);
+
+        $this->assertTrue($configuration->hasJsonPrinter());
+        $this->assertTrue($configuration->jsonPrinter());
+    }
+
+    public function testJsonMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasJsonPrinter());
+
+        $this->expectException(Exception::class);
+
+        $configuration->jsonPrinter();
+    }
+
+    /**
+     * @param non-empty-string $option
+     */
+    #[DataProvider('optionsThatConflictWithJsonOutput')]
+    #[TestDox('--json cannot be used together with $option')]
+    public function testJsonCannotBeUsedTogetherWithOptionForOtherOutput(string $option): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with('Options --json and ' . $option . ' cannot be used together');
+
+        new Builder($emitter)->fromParameters(['--json', $option]);
     }
 
     #[TestDox('--teamcity')]

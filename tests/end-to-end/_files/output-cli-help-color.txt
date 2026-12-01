@@ -275,6 +275,8 @@
 
   [32m--compact                           [0m Replace default progress and result
                                        output with compact format
+  [32m--json                              [0m Replace all output with the result of
+                                       the test run as a single JSON document
   [32m--teamcity                          [0m Replace default progress and result
                                        output with TeamCity format
   [32m--testdox                           [0m Replace default result output with
@@ -289,6 +291,8 @@
 
 [33mLogging:[0m
 
+  [32m--log-json [36m<file>[0m                   [0m Write result of the test run as a single
+                                       JSON document to file
   [32m--log-junit [36m<file>[0m                  [0m Write test results in JUnit XML format
                                        to file
   [32m--log-otr [36m<file>[0m                    [0m Write test results in Open Test

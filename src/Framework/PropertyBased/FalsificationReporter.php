@@ -486,6 +486,7 @@ final class FalsificationReporter
             $flaky->description(),
             $flaky->stackTrace(),
             $originalFailure,
+            $flaky->isError(),
         );
     }
 

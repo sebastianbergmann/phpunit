@@ -871,6 +871,23 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param positive-int $timeLimit
+     *
+     * @throws InvalidArgumentException
+     * @throws UnknownEventTypeException
+     */
+    public function testExceededTimeLimit(Code\Test $test, int $timeLimit): void
+    {
+        $this->dispatcher->dispatch(
+            new Test\TimeLimitExceeded(
+                $this->telemetryInfo(),
+                $test,
+                $timeLimit,
+            ),
+        );
+    }
+
+    /**
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */

@@ -26,6 +26,7 @@ use PHPUnit\Event\TestRunner\TimeLimitExceeded;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\TestRunner\TestResult\TestResult;
@@ -35,6 +36,7 @@ use PHPUnit\TextUI\Configuration\Merger;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 
 #[CoversClass(ShellExitCodeCalculator::class)]
+#[UsesClass(FailurePolicy::class)]
 #[Medium]
 #[Group('textui')]
 final class ShellExitCodeCalculatorTest extends TestCase

@@ -22,19 +22,38 @@ use PHPUnit\TextUI\XmlConfiguration\Logging\TestDox\Text as TestDoxText;
  */
 final readonly class Logging
 {
+    private ?Json $json;
     private ?Junit $junit;
     private ?Otr $otr;
     private ?TeamCity $teamCity;
     private ?TestDoxHtml $testDoxHtml;
     private ?TestDoxText $testDoxText;
 
-    public function __construct(?Junit $junit, ?Otr $otr, ?TeamCity $teamCity, ?TestDoxHtml $testDoxHtml, ?TestDoxText $testDoxText)
+    public function __construct(?Json $json, ?Junit $junit, ?Otr $otr, ?TeamCity $teamCity, ?TestDoxHtml $testDoxHtml, ?TestDoxText $testDoxText)
     {
+        $this->json        = $json;
         $this->junit       = $junit;
         $this->otr         = $otr;
         $this->teamCity    = $teamCity;
         $this->testDoxHtml = $testDoxHtml;
         $this->testDoxText = $testDoxText;
+    }
+
+    public function hasJson(): bool
+    {
+        return $this->json !== null;
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function json(): Json
+    {
+        if ($this->json === null) {
+            throw new Exception('Logger "JSON" is not configured');
+        }
+
+        return $this->json;
     }
 
     public function hasJunit(): bool

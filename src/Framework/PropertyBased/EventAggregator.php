@@ -502,6 +502,7 @@ final class EventAggregator
             $throwable->description() . "\n" . $falsified,
             $throwable->stackTrace(),
             $previous,
+            $throwable->isError(),
         );
     }
 }

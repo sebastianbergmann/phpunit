@@ -58,6 +58,11 @@ final class Facade
             return $printer;
         }
 
+        // the result of the test run in JSON format is the only output
+        if ($configuration->outputIsJson()) {
+            return $printer;
+        }
+
         if ($configuration->outputIsCompact()) {
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
@@ -172,6 +177,12 @@ final class Facade
 
     private static function createPrinter(Configuration $configuration): void
     {
+        if ($configuration->outputIsJson()) {
+            self::$printer = new NullPrinter;
+
+            return;
+        }
+
         $printerNeeded = false;
 
         if ($configuration->debug()) {

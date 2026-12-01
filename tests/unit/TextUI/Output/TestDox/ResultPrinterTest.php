@@ -135,6 +135,7 @@ final class ResultPrinterTest extends TestCase
                             '',
                             '/path/to/FooTest.php:1' . PHP_EOL . '/path/to/BarTest.php:2',
                             null,
+                            false,
                         ),
                     ),
                 ]),
@@ -214,6 +215,7 @@ final class ResultPrinterTest extends TestCase
             'RuntimeException: message',
             '/path/to/FooTest.php:1',
             null,
+            false,
         );
     }
 

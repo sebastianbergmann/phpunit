@@ -41,6 +41,7 @@ Bootstrap: (none)
 Extensions: (none)
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 1
 Tests: 1 run, 2 assertions, 1 failed
 Issues triggered by tests: (none)

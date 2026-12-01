@@ -21,6 +21,7 @@ use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\Runner\Receipt\Status;
+use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TextUI\Output\Printer;
 
 #[CoversClass(ReceiptPrinter::class)]
@@ -51,6 +52,7 @@ final class ReceiptPrinterTest extends TestCase
                     'Extensions: (none)',
                     'Started: 2026-12-04T10:00:00+00:00',
                     'Ended: 2026-12-04T10:00:02+00:00 (completed)',
+                    'Duration: 0.000 seconds',
                     'Shell exit code: 0',
                     'Tests: 0 run, 0 assertions',
                     'Issues triggered by tests: (none)',
@@ -81,7 +83,8 @@ final class ReceiptPrinterTest extends TestCase
                     'Bootstrap: /path/to/project/tests/bootstrap.php, /path/to/project/tests/unit/bootstrap.php',
                     'Extensions: Vendor\Extension\Bootstrap, Vendor\AnotherExtension\Bootstrap',
                     'Started: 2026-12-04T10:00:00+00:00',
-                    'Ended: 2026-12-04T10:00:02+00:00 (stopped)',
+                    'Ended: 2026-12-04T10:00:02+00:00 (stopped by --stop-on-failure)',
+                    'Duration: 1.500 seconds',
                     'Shell exit code: 2',
                     'Tests: 12 run, 30 assertions, 2 errored, 3 failed, 4 skipped, 5 incomplete, 6 risky',
                     'Issues triggered by tests: 2 errors, 3 deprecations, 4 notices, 5 warnings, 6 PHPUnit errors, 7 PHPUnit deprecations, 8 PHPUnit notices, 9 PHPUnit warnings',
@@ -112,6 +115,8 @@ final class ReceiptPrinterTest extends TestCase
                     6,
                     new IssueCounts(2, 3, 4, 5, 6, 7, 8, 9),
                     new IssueCounts(1, 1, 1, 1, 1, 1, 1, 1),
+                    StopCondition::Failure,
+                    1.5,
                 ),
             ),
         );
@@ -136,6 +141,8 @@ final class ReceiptPrinterTest extends TestCase
                     0,
                     new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
                     new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+                    null,
+                    0.0,
                 ),
             ),
         );
@@ -266,6 +273,8 @@ final class ReceiptPrinterTest extends TestCase
             0,
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            null,
+            0.0,
         );
     }
 }

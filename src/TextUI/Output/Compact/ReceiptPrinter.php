@@ -52,7 +52,8 @@ final readonly class ReceiptPrinter
         $this->renderer->printLabelledLine('Bootstrap', $this->listOrNone($invocation->bootstrapScripts(), ', '));
         $this->renderer->printLabelledLine('Extensions', $this->listOrNone($invocation->extensionClasses(), ', '));
         $this->renderer->printLabelledLine('Started', $this->time($invocation->startTime()));
-        $this->renderer->printLabelledLine('Ended', $this->time($outcome->endTime()) . ' (' . $outcome->status()->value . ')');
+        $this->renderer->printLabelledLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
+        $this->renderer->printLabelledLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
         $this->renderer->printLabelledLine('Shell exit code', (string) $outcome->shellExitCode());
         $this->renderer->printLabelledLine('Tests', $this->tests($outcome));
         $this->renderer->printLabelledLine('Issues triggered by tests', $this->issues($outcome->issuesTriggeredByTests()));
@@ -79,6 +80,18 @@ final readonly class ReceiptPrinter
             $invocation->phar(),
             $invocation->pharChecksum(),
         );
+    }
+
+    /**
+     * A test run that was stopped names the option that stopped it.
+     */
+    private function status(Outcome $outcome): string
+    {
+        if (!$outcome->hasStopCondition()) {
+            return $outcome->status()->value;
+        }
+
+        return 'stopped by --stop-on-' . $outcome->stopCondition()->value;
     }
 
     private function configuration(Invocation $invocation): string

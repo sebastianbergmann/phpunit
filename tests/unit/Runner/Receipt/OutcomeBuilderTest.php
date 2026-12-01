@@ -81,14 +81,39 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
             0,
             $started,
             $interrupted,
+            null,
+            0.0,
         );
 
         $this->assertSame($expected, $outcome->status());
     }
 
+    public function testRecordsStopConditionOfTestRunThatWasStopped(): void
+    {
+        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(true, false), 1, true, false, StopCondition::Failure, 0.0);
+
+        $this->assertTrue($outcome->hasStopCondition());
+        $this->assertSame(StopCondition::Failure, $outcome->stopCondition());
+    }
+
+    public function testDoesNotRecordStopConditionOfTestRunThatEndedForAnotherReason(): void
+    {
+        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(true, true), 124, true, false, StopCondition::Failure, 0.0);
+
+        $this->assertSame(Status::TimeLimitExceeded, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+    }
+
+    public function testRecordsTheTimeItTookToRunTheTests(): void
+    {
+        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 0, true, false, null, 1.25);
+
+        $this->assertSame(1.25, $outcome->duration());
+    }
+
     public function testRecordsTheShellExitCode(): void
     {
-        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 124, true, false);
+        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 124, true, false, null, 0.0);
 
         $this->assertSame(124, $outcome->shellExitCode());
     }
@@ -96,7 +121,7 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
     public function testRecordsTheTimeAtWhichItIsBuilt(): void
     {
         $before  = new DateTimeImmutable;
-        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 0, true, false);
+        $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 0, true, false, null, 0.0);
         $after   = new DateTimeImmutable;
 
         $this->assertGreaterThanOrEqual($before, $outcome->endTime());
@@ -105,7 +130,7 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
 
     public function testCountsTests(): void
     {
-        $outcome = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false);
+        $outcome = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false, null, 0.0);
 
         $this->assertSame(50, $outcome->numberOfTestsRun());
         $this->assertSame(60, $outcome->numberOfAssertions());
@@ -118,7 +143,7 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
 
     public function testCountsIssuesTriggeredByTests(): void
     {
-        $issues = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false)->issuesTriggeredByTests();
+        $issues = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false, null, 0.0)->issuesTriggeredByTests();
 
         $this->assertSame(8, $issues->errors());
         $this->assertSame(19, $issues->deprecations());
@@ -132,7 +157,7 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
 
     public function testCountsIssuesTriggeredByTestRunner(): void
     {
-        $issues = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false)->issuesTriggeredByTestRunner();
+        $issues = (new OutcomeBuilder)->build($this->testResultWithDistinctNumbers(), 0, true, false, null, 0.0)->issuesTriggeredByTestRunner();
 
         $this->assertSame(20, $issues->errors());
         $this->assertSame(43, $issues->deprecations());

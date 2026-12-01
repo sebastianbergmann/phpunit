@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\TextUI\Configuration;
 
-use const PHP_EOL;
 use function assert;
 use function count;
 use function is_dir;
@@ -23,6 +22,7 @@ use PHPUnit\Runner\TestIndex\TestFileSkipper;
 use PHPUnit\Runner\TestSuiteLoader;
 use PHPUnit\TextUI\RuntimeException;
 use PHPUnit\TextUI\TestDirectoryNotFoundException;
+use PHPUnit\TextUI\TestFileCannotBeLoadedException;
 use PHPUnit\TextUI\TestFileNotFoundException;
 use PHPUnit\TextUI\XmlConfiguration\TestSuiteMapper;
 
@@ -171,9 +171,7 @@ final readonly class TestSuiteBuilder
                 try {
                     $testClass = (new TestSuiteLoader)->load($path);
                 } catch (Exception $e) {
-                    print $e->getMessage() . PHP_EOL;
-
-                    exit(1);
+                    throw new TestFileCannotBeLoadedException($e->getMessage());
                 }
 
                 if ($suite === null) {

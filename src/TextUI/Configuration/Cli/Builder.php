@@ -121,6 +121,7 @@ final class Builder
         'list-test-ids',
         'list-tests',
         'list-tests-xml=',
+        'log-json=',
         'log-junit=',
         'log-otr=',
         'include-git-information',
@@ -195,6 +196,7 @@ final class Builder
         'disable-coverage-targeting',
         'strict-global-state',
         'compact',
+        'json',
         'teamcity',
         'testdox',
         'testdox-summary',
@@ -255,6 +257,15 @@ final class Builder
         ['--compact', '--testdox'],
         ['--compact', '--testdox-summary'],
         ['--compact', '--debug'],
+        ['--json', '--no-output'],
+        ['--json', '--no-progress'],
+        ['--json', '--no-results'],
+        ['--json', '--stderr'],
+        ['--json', '--compact'],
+        ['--json', '--teamcity'],
+        ['--json', '--testdox'],
+        ['--json', '--testdox-summary'],
+        ['--json', '--debug'],
     ];
 
     /**
@@ -422,6 +433,7 @@ final class Builder
         $help                                     = false;
         $includePath                              = null;
         $iniSettings                              = [];
+        $jsonLogfile                              = null;
         $junitLogfile                             = null;
         $otrLogfile                               = null;
         $includeGitInformation                    = null;
@@ -467,6 +479,7 @@ final class Builder
         $version                                  = false;
         $logEventsText                            = null;
         $printerCompact                           = null;
+        $printerJson                              = null;
         $printerTeamCity                          = null;
         $printerTestDox                           = null;
         $printerTestDoxSummary                    = null;
@@ -888,6 +901,11 @@ final class Builder
 
                     break;
 
+                case '--log-json':
+                    $jsonLogfile = $option[1];
+
+                    break;
+
                 case '--log-junit':
                     $junitLogfile = $option[1];
 
@@ -1174,6 +1192,11 @@ final class Builder
 
                 case '--compact':
                     $printerCompact = true;
+
+                    break;
+
+                case '--json':
+                    $printerJson = true;
 
                     break;
 
@@ -1716,6 +1739,7 @@ final class Builder
             $help,
             $includePath,
             $iniSettings,
+            $jsonLogfile,
             $junitLogfile,
             $otrLogfile,
             $includeGitInformation,
@@ -1767,6 +1791,7 @@ final class Builder
             $coverageFilter,
             $logEventsText,
             $printerCompact,
+            $printerJson,
             $printerTeamCity,
             $printerTestDox,
             $printerTestDoxSummary,

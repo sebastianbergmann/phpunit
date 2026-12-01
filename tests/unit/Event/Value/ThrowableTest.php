@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Util\Filter;
+use TypeError;
 
 #[CoversClass(Throwable::class)]
 #[CoversClass(ThrowableBuilder::class)]
@@ -38,6 +39,16 @@ final class ThrowableTest extends TestCase
         $this->expectException(NoPreviousThrowableException::class);
 
         $t->previous();
+    }
+
+    public function testExceptionIsNotAnError(): void
+    {
+        $this->assertFalse(ThrowableBuilder::from(new Exception('message'))->isError());
+    }
+
+    public function testInstanceOfErrorIsAnError(): void
+    {
+        $this->assertTrue(ThrowableBuilder::from(new TypeError('message'))->isError());
     }
 
     public function testCanBeCreatedForThrowableWithPrevious(): void

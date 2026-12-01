@@ -24,6 +24,7 @@
         </report>
     </coverage>
     <logging>
+        <json outputFile="result.json"/>
         <junit outputFile="junit.xml"/>
         <otr outputFile="otr.xml" includeGitInformation="true"/>
         <teamcity outputFile="teamcity.txt"/>

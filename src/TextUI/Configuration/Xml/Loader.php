@@ -74,6 +74,7 @@ use PHPUnit\TextUI\XmlConfiguration\CodeCoverage\Report\OpenClover;
 use PHPUnit\TextUI\XmlConfiguration\CodeCoverage\Report\Php as CodeCoveragePhp;
 use PHPUnit\TextUI\XmlConfiguration\CodeCoverage\Report\Text as CodeCoverageText;
 use PHPUnit\TextUI\XmlConfiguration\CodeCoverage\Report\Xml as CodeCoverageXml;
+use PHPUnit\TextUI\XmlConfiguration\Logging\Json;
 use PHPUnit\TextUI\XmlConfiguration\Logging\Junit;
 use PHPUnit\TextUI\XmlConfiguration\Logging\Logging;
 use PHPUnit\TextUI\XmlConfiguration\Logging\Otr;
@@ -177,6 +178,20 @@ final readonly class Loader
 
     private function logging(string $filename, DOMXPath $xpath): Logging
     {
+        $json    = null;
+        $element = $this->element($xpath, 'logging/json');
+
+        if ($element !== null) {
+            $json = new Json(
+                new File(
+                    $this->toAbsolutePath(
+                        $filename,
+                        (string) $this->parseStringAttribute($element, 'outputFile'),
+                    ),
+                ),
+            );
+        }
+
         $junit   = null;
         $element = $this->element($xpath, 'logging/junit');
 
@@ -249,6 +264,7 @@ final readonly class Loader
         }
 
         return new Logging(
+            $json,
             $junit,
             $otr,
             $teamCity,

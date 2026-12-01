@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Receipt;
 
+use function assert;
 use DateTimeImmutable;
 
 /**
@@ -35,11 +36,13 @@ final readonly class Outcome
     private int $numberOfRiskyTests;
     private IssueCounts $issuesTriggeredByTests;
     private IssueCounts $issuesTriggeredByTestRunner;
+    private ?StopCondition $stopCondition;
+    private float $duration;
 
     /**
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
-    public function __construct(DateTimeImmutable $endTime, Status $status, int $shellExitCode, int $numberOfTestsRun, int $numberOfAssertions, int $numberOfErroredTests, int $numberOfFailedTests, int $numberOfSkippedTests, int $numberOfIncompleteTests, int $numberOfRiskyTests, IssueCounts $issuesTriggeredByTests, IssueCounts $issuesTriggeredByTestRunner)
+    public function __construct(DateTimeImmutable $endTime, Status $status, int $shellExitCode, int $numberOfTestsRun, int $numberOfAssertions, int $numberOfErroredTests, int $numberOfFailedTests, int $numberOfSkippedTests, int $numberOfIncompleteTests, int $numberOfRiskyTests, IssueCounts $issuesTriggeredByTests, IssueCounts $issuesTriggeredByTestRunner, ?StopCondition $stopCondition, float $duration)
     {
         $this->endTime                     = $endTime;
         $this->status                      = $status;
@@ -53,6 +56,8 @@ final readonly class Outcome
         $this->numberOfRiskyTests          = $numberOfRiskyTests;
         $this->issuesTriggeredByTests      = $issuesTriggeredByTests;
         $this->issuesTriggeredByTestRunner = $issuesTriggeredByTestRunner;
+        $this->stopCondition               = $stopCondition;
+        $this->duration                    = $duration;
     }
 
     public function endTime(): DateTimeImmutable
@@ -65,9 +70,41 @@ final readonly class Outcome
         return $this->status;
     }
 
+    /**
+     * Returns true when a stopOn* setting ended the test run before every
+     * selected test was run.
+     *
+     * @phpstan-assert-if-true !null $this->stopCondition
+     */
+    public function hasStopCondition(): bool
+    {
+        return $this->stopCondition !== null;
+    }
+
+    /**
+     * The stopOn* setting that ended the test run.
+     */
+    public function stopCondition(): StopCondition
+    {
+        assert($this->stopCondition !== null);
+
+        return $this->stopCondition;
+    }
+
     public function shellExitCode(): int
     {
         return $this->shellExitCode;
+    }
+
+    /**
+     * The time it took to run the tests, in seconds.
+     *
+     * This does not include the time it took to load the bootstrap script and
+     * the test suite, or to generate code coverage reports.
+     */
+    public function duration(): float
+    {
+        return $this->duration;
     }
 
     public function numberOfTestsRun(): int

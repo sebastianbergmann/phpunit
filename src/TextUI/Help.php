@@ -334,6 +334,7 @@ final class Help
                 ['spacer' => ''],
 
                 ['arg' => '--compact', 'desc' => 'Replace default progress and result output with compact format'],
+                ['arg' => '--json', 'desc' => 'Replace all output with the result of the test run as a single JSON document'],
                 ['arg' => '--teamcity', 'desc' => 'Replace default progress and result output with TeamCity format'],
                 ['arg' => '--testdox', 'desc' => 'Replace default result output with TestDox format'],
                 ['arg' => '--testdox-summary', 'desc' => 'Repeat TestDox output for tests with errors, failures, or issues'],
@@ -344,6 +345,7 @@ final class Help
             ],
 
             'Logging' => [
+                ['arg' => '--log-json <file>', 'desc' => 'Write result of the test run as a single JSON document to file'],
                 ['arg' => '--log-junit <file>', 'desc' => 'Write test results in JUnit XML format to file'],
                 ['arg' => '--log-otr <file>', 'desc' => 'Write test results in Open Test Reporting XML format to file'],
                 ['arg' => '--log-teamcity <file>', 'desc' => 'Write test results in TeamCity format to file'],

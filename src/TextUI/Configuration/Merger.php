@@ -952,6 +952,7 @@ final readonly class Merger
         }
 
         $logfileTeamcity             = null;
+        $logfileJson                 = null;
         $logfileJunit                = null;
         $logfileOtr                  = null;
         $logfileTestdoxHtml          = null;
@@ -966,6 +967,12 @@ final readonly class Merger
             $logfileTeamcity = $cliConfiguration->teamcityLogfile();
         } elseif ($loggingFromXmlConfiguration && $xmlConfiguration->logging()->hasTeamCity()) {
             $logfileTeamcity = $xmlConfiguration->logging()->teamCity()->target()->path();
+        }
+
+        if ($cliConfiguration->hasJsonLogfile()) {
+            $logfileJson = $cliConfiguration->jsonLogfile();
+        } elseif ($loggingFromXmlConfiguration && $xmlConfiguration->logging()->hasJson()) {
+            $logfileJson = $xmlConfiguration->logging()->json()->target()->path();
         }
 
         if ($cliConfiguration->hasJunitLogfile()) {
@@ -1014,6 +1021,12 @@ final readonly class Merger
             $compactOutput = true;
         } elseif (getenv('PHPUNIT_COMPACT_OUTPUT') === '1') {
             $compactOutput = true;
+        }
+
+        $jsonOutput = false;
+
+        if ($cliConfiguration->hasJsonPrinter() && $cliConfiguration->jsonPrinter()) {
+            $jsonOutput = true;
         }
 
         $teamCityOutput = false;
@@ -1378,6 +1391,7 @@ final readonly class Merger
         $stopOnSkipped                      = $this->clampNonNegativeInt($stopOnSkipped);
         $stopOnWarning                      = $this->clampNonNegativeInt($stopOnWarning);
         $defaultTimeLimit                   = $this->clampNonNegativeInt($defaultTimeLimit);
+        $logfileJson                        = $this->nullableNonEmptyString($logfileJson);
         $logfileOtr                         = $this->nullableNonEmptyString($logfileOtr);
         $logEventsText                      = $this->nullableNonEmptyString($logEventsText);
         $testIdFilterFile                   = $this->nullableNonEmptyString($testIdFilterFile);
@@ -1566,6 +1580,7 @@ final readonly class Merger
             $executionOrder,
             $resolveDependencies,
             $logfileTeamcity,
+            $logfileJson,
             $logfileJunit,
             $logfileOtr,
             $includeGitInformation,
@@ -1574,6 +1589,7 @@ final readonly class Merger
             $logfileTestdoxText,
             $logEventsText,
             $compactOutput,
+            $jsonOutput,
             $teamCityOutput,
             $testDoxOutput,
             $testDoxOutputSummary,

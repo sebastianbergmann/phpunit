@@ -266,6 +266,9 @@ final class MergerTest extends TestCase
         $this->assertTrue($mergedConfig->hasLogfileTeamcity());
         $this->assertStringEndsWith('teamcity.txt', $mergedConfig->logfileTeamcity());
 
+        $this->assertTrue($mergedConfig->hasLogfileJson());
+        $this->assertStringEndsWith('result.json', $mergedConfig->logfileJson());
+
         $this->assertTrue($mergedConfig->hasLogfileJunit());
         $this->assertStringEndsWith('junit.xml', $mergedConfig->logfileJunit());
 
@@ -397,6 +400,25 @@ final class MergerTest extends TestCase
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge($fromCli, $fromFile);
 
         $this->assertTrue($mergedConfig->seedRandomNumberGenerators());
+    }
+
+    public function testResultInJsonFormatIsTheOnlyOutputWhenRequested(): void
+    {
+        $merger = new Merger($this->createStub(Emitter::class));
+
+        $this->assertTrue(
+            $merger->merge(
+                new Builder($this->createStub(Emitter::class))->fromParameters(['--json']),
+                DefaultConfiguration::create(),
+            )->outputIsJson(),
+        );
+
+        $this->assertFalse(
+            $merger->merge(
+                new Builder($this->createStub(Emitter::class))->fromParameters([]),
+                DefaultConfiguration::create(),
+            )->outputIsJson(),
+        );
     }
 
     public function testRandomNumberGeneratorsAreSeededWithRandomSeedFromCliConfigurationWhenTestsAreNotRunInRandomOrder(): void

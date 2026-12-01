@@ -41,6 +41,7 @@ Bootstrap: (none)
 Extensions: (none)
 Started: %s
 Ended: %s (time-limit-exceeded)
+Duration: %s seconds
 Shell exit code: 124
 Tests: 1 run, 0 assertions, 1 errored
 Issues triggered by tests: (none)

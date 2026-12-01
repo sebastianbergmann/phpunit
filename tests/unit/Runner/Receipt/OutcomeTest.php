@@ -35,6 +35,26 @@ final class OutcomeTest extends TestCase
         $this->assertSame(Status::Stopped, $this->outcome()->status());
     }
 
+    public function testHasStopConditionWhenTestRunWasStopped(): void
+    {
+        $outcome = $this->outcome();
+
+        $this->assertTrue($outcome->hasStopCondition());
+        $this->assertSame(StopCondition::Risky, $outcome->stopCondition());
+    }
+
+    public function testDoesNotHaveStopConditionWhenTestRunWasNotStopped(): void
+    {
+        $outcome = new Outcome(new DateTimeImmutable, Status::Completed, 0, 0, 0, 0, 0, 0, 0, 0, new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0), new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0), null, 0.0);
+
+        $this->assertFalse($outcome->hasStopCondition());
+    }
+
+    public function testHasDuration(): void
+    {
+        $this->assertSame(9.5, $this->outcome()->duration());
+    }
+
     public function testHasShellExitCode(): void
     {
         $this->assertSame(1, $this->outcome()->shellExitCode());
@@ -79,7 +99,7 @@ final class OutcomeTest extends TestCase
     {
         $issueCounts = new IssueCounts(1, 2, 3, 4, 5, 6, 7, 8);
 
-        $outcome = new Outcome(new DateTimeImmutable, Status::Completed, 0, 0, 0, 0, 0, 0, 0, 0, $issueCounts, new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0));
+        $outcome = new Outcome(new DateTimeImmutable, Status::Completed, 0, 0, 0, 0, 0, 0, 0, 0, $issueCounts, new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0), null, 0.0);
 
         $this->assertSame($issueCounts, $outcome->issuesTriggeredByTests());
     }
@@ -88,7 +108,7 @@ final class OutcomeTest extends TestCase
     {
         $issueCounts = new IssueCounts(1, 2, 3, 4, 5, 6, 7, 8);
 
-        $outcome = new Outcome(new DateTimeImmutable, Status::Completed, 0, 0, 0, 0, 0, 0, 0, 0, new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0), $issueCounts);
+        $outcome = new Outcome(new DateTimeImmutable, Status::Completed, 0, 0, 0, 0, 0, 0, 0, 0, new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0), $issueCounts, null, 0.0);
 
         $this->assertSame($issueCounts, $outcome->issuesTriggeredByTestRunner());
     }
@@ -108,6 +128,8 @@ final class OutcomeTest extends TestCase
             8,
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            StopCondition::Risky,
+            9.5,
         );
     }
 }
