@@ -31,8 +31,6 @@ parameters:
         -
             identifier: method.impossibleType
         -
-            identifier: ergebnis.final
-        -
             identifier: argument.type
         -
             identifier: offsetAccess.notFound
