@@ -18,7 +18,7 @@ use PHPUnit\TestFixture\BankAccountTest;
 
 #[CoversClass(ExcludeNameFilterIterator::class)]
 #[Small]
-class ExcludeNameFilterIteratorTest extends TestCase
+final class ExcludeNameFilterIteratorTest extends TestCase
 {
     /**
      * @throws Exception

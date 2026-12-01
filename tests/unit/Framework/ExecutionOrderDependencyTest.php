@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(ExecutionOrderDependency::class)]
-class ExecutionOrderDependencyTest extends TestCase
+final class ExecutionOrderDependencyTest extends TestCase
 {
     public static function createFromParametersProvider(): array
     {
