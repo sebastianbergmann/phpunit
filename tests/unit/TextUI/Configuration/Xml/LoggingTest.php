@@ -22,6 +22,18 @@ use PHPUnit\TextUI\XmlConfiguration\Exception;
 #[Group('textui/configuration/xml')]
 final class LoggingTest extends TestCase
 {
+    public function testMayNotHaveJsonLogger(): void
+    {
+        $logging = $this->logging();
+
+        $this->assertFalse($logging->hasJson());
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Logger "JSON" is not configured');
+
+        $logging->json();
+    }
+
     public function testMayNotHaveJunitLogger(): void
     {
         $logging = $this->logging();
@@ -84,6 +96,6 @@ final class LoggingTest extends TestCase
 
     private function logging(): Logging
     {
-        return new Logging(null, null, null, null, null);
+        return new Logging(null, null, null, null, null, null);
     }
 }

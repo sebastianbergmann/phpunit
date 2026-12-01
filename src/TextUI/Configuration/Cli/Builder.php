@@ -110,6 +110,7 @@ final class Builder
         'list-test-ids',
         'list-tests',
         'list-tests-xml=',
+        'log-json=',
         'log-junit=',
         'log-otr=',
         'include-git-information',
@@ -397,6 +398,7 @@ final class Builder
         $help                                     = false;
         $includePath                              = null;
         $iniSettings                              = [];
+        $jsonLogfile                              = null;
         $junitLogfile                             = null;
         $otrLogfile                               = null;
         $includeGitInformation                    = null;
@@ -823,6 +825,11 @@ final class Builder
 
                 case '--list-tests-xml':
                     $listTestsXml = $option[1];
+
+                    break;
+
+                case '--log-json':
+                    $jsonLogfile = $option[1];
 
                     break;
 
@@ -1576,6 +1583,7 @@ final class Builder
             $help,
             $includePath,
             $iniSettings,
+            $jsonLogfile,
             $junitLogfile,
             $otrLogfile,
             $includeGitInformation,

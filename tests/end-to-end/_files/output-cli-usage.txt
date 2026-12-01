@@ -152,6 +152,7 @@ Reporting:
 
 Logging:
 
+  --log-json <file>                    Write result of the test run as a single JSON document to file
   --log-junit <file>                   Write test results in JUnit XML format to file
   --log-otr <file>                     Write test results in Open Test Reporting XML format to file
   --log-teamcity <file>                Write test results in TeamCity format to file

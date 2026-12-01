@@ -328,6 +328,7 @@ final class Help
             ],
 
             'Logging' => [
+                ['arg' => '--log-json <file>', 'desc' => 'Write result of the test run as a single JSON document to file'],
                 ['arg' => '--log-junit <file>', 'desc' => 'Write test results in JUnit XML format to file'],
                 ['arg' => '--log-otr <file>', 'desc' => 'Write test results in Open Test Reporting XML format to file'],
                 ['arg' => '--log-teamcity <file>', 'desc' => 'Write test results in TeamCity format to file'],

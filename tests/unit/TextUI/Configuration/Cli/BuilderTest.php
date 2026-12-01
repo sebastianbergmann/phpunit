@@ -1168,6 +1168,26 @@ final class BuilderTest extends TestCase
         $configuration->logEventsVerboseText();
     }
 
+    #[TestDox('--log-json file')]
+    public function testLogJson(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--log-json', 'file']);
+
+        $this->assertTrue($configuration->hasJsonLogfile());
+        $this->assertSame('file', $configuration->jsonLogfile());
+    }
+
+    public function testLogJsonMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasJsonLogfile());
+
+        $this->expectException(Exception::class);
+
+        $configuration->jsonLogfile();
+    }
+
     #[TestDox('--log-junit file')]
     public function testLogJunit(): void
     {
