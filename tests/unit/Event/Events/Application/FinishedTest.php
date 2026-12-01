@@ -67,6 +67,8 @@ final class FinishedTest extends AbstractEventTestCase
             0,
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            null,
+            0.0,
         );
     }
 }

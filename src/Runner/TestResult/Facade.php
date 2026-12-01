@@ -14,6 +14,7 @@ use function count;
 use function str_contains;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollectorFacade;
+use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TestRunner\IssueFilter;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
@@ -25,8 +26,9 @@ use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
  */
 final class Facade
 {
-    private static ?Collector $collector = null;
-    private static bool $interrupted     = false;
+    private static ?Collector $collector         = null;
+    private static bool $interrupted             = false;
+    private static ?StopCondition $stopCondition = null;
 
     public static function init(): void
     {
@@ -61,6 +63,28 @@ final class Facade
             return true;
         }
 
+        $stopCondition = self::stopConditionThatIsMet($configuration, $collector);
+
+        if ($stopCondition === null) {
+            return false;
+        }
+
+        self::$stopCondition = $stopCondition;
+
+        return true;
+    }
+
+    /**
+     * The stopOn* setting that made shouldStop() return true, or null when
+     * no such setting ended the test run.
+     */
+    public static function stopCondition(): ?StopCondition
+    {
+        return self::$stopCondition;
+    }
+
+    private static function stopConditionThatIsMet(Configuration $configuration, Collector $collector): ?StopCondition
+    {
         $numberOfErrors   = $collector->numberOfErroredTests();
         $numberOfFailures = $collector->numberOfFailedTests();
         $numberOfWarnings = $collector->numberOfWarnings();
@@ -69,56 +93,56 @@ final class Facade
         $stopOnDefect = $configuration->stopOnDefectThreshold();
 
         if ($stopOnDefect > 0 && ($numberOfErrors + $numberOfFailures + $numberOfWarnings + $numberOfRisky) >= $stopOnDefect) {
-            return true;
+            return StopCondition::Defect;
         }
 
         $stopOnError = $configuration->stopOnErrorThreshold();
 
         if ($stopOnError > 0 && $numberOfErrors >= $stopOnError) {
-            return true;
+            return StopCondition::Error;
         }
 
         $stopOnFailure = $configuration->stopOnFailureThreshold();
 
         if ($stopOnFailure > 0 && $numberOfFailures >= $stopOnFailure) {
-            return true;
+            return StopCondition::Failure;
         }
 
         $stopOnWarning = $configuration->stopOnWarningThreshold();
 
         if ($stopOnWarning > 0 && $numberOfWarnings >= $stopOnWarning) {
-            return true;
+            return StopCondition::Warning;
         }
 
         $stopOnRisky = $configuration->stopOnRiskyThreshold();
 
         if ($stopOnRisky > 0 && $numberOfRisky >= $stopOnRisky) {
-            return true;
+            return StopCondition::Risky;
         }
 
         if (self::stopOnDeprecation($configuration)) {
-            return true;
+            return StopCondition::Deprecation;
         }
 
         $stopOnNotice = $configuration->stopOnNoticeThreshold();
 
         if ($stopOnNotice > 0 && $collector->numberOfNotices() >= $stopOnNotice) {
-            return true;
+            return StopCondition::Notice;
         }
 
         $stopOnIncomplete = $configuration->stopOnIncompleteThreshold();
 
         if ($stopOnIncomplete > 0 && $collector->numberOfIncompleteTests() >= $stopOnIncomplete) {
-            return true;
+            return StopCondition::Incomplete;
         }
 
         $stopOnSkipped = $configuration->stopOnSkippedThreshold();
 
         if ($stopOnSkipped > 0 && $collector->numberOfSkippedTests() >= $stopOnSkipped) {
-            return true;
+            return StopCondition::Skipped;
         }
 
-        return false;
+        return null;
     }
 
     private static function collector(): Collector

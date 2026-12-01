@@ -29,6 +29,7 @@ Bootstrap: %sautoload.php
 Extensions: PHPUnit\TestFixture\Event\ReplaceProgressOutputCompact\MyExtensionBootstrap
 Started: %s
 Ended: %s (completed)
+Duration: %s seconds
 Shell exit code: 1
 Tests: 1 run, 1 assertion, 1 failed
 Issues triggered by tests: (none)
