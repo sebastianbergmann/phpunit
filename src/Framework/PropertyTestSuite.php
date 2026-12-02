@@ -267,7 +267,7 @@ final class PropertyTestSuite extends IterativeTestSuite
             // the PHP process can also end between the examples of the
             // property, while the arguments of an example are generated, for
             // instance
-            ShutdownHandler::setMessage(TestRunner::messageForPrematureEndOfProcess($tests[0]));
+            ShutdownHandler::setMessage(TestRunner::messageForPrematureEndOfProcess($tests[0]), null, $tests[0]->valueObjectForEvents());
 
             try {
                 $this->check($tests[0], $emitter);

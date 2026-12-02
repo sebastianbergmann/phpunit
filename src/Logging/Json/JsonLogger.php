@@ -227,11 +227,16 @@ final class JsonLogger
      * test that was run. It is what the observation of the premature end is
      * about.
      *
+     * The events of a property are only emitted once it has been checked:
+     * when the PHP process ends while a property is checked, no event has
+     * named it, and it is only known because the test runner names it.
+     *
      * @param ?TestResult       $result  null when the PHP process ended before the test runner was prepared to run tests
      * @param non-empty-string  $message
      * @param ?non-empty-string $phase   the phase of the test run when no test was running, when it is known
+     * @param ?Test             $test    the test that was running according to the test runner, which is used when no event named it
      */
-    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, ?TestResult $result, string $message, ?string $phase): void
+    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, ?TestResult $result, string $message, ?string $phase, ?Test $test): void
     {
         if ($this->finished) {
             return;
@@ -245,9 +250,14 @@ final class JsonLogger
         ];
 
         if ($this->currentTest !== null) {
-            $observation['origin'] = 'test';
-
+            $test  = $this->currentTest;
             $phase = $this->phase;
+        } elseif ($test !== null) {
+            $phase = 'test';
+        }
+
+        if ($test !== null) {
+            $observation['origin'] = 'test';
         }
 
         if ($phase !== null) {
@@ -256,8 +266,8 @@ final class JsonLogger
 
         $observation['failsRun'] = true;
 
-        if ($this->currentTest !== null) {
-            $observation['test'] = $this->test($this->currentTest);
+        if ($test !== null) {
+            $observation['test'] = $this->test($test);
         }
 
         $observation['message'] = $message;

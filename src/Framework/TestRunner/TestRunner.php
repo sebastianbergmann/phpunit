@@ -130,7 +130,7 @@ final class TestRunner
         }
 
         try {
-            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($test));
+            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($test), null, $test->valueObjectForEvents());
 
             $this->runInProcess($test, false, true);
         } finally {
@@ -174,11 +174,11 @@ final class TestRunner
         }
 
         try {
-            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($example), $describe);
+            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($example), $describe, $example->valueObjectForEvents());
 
             $contributedToCodeCoverage = $this->runInProcess($example, true, $collectCodeCoverage, $timeLimit);
         } finally {
-            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($example));
+            ShutdownHandler::setMessage(self::messageForPrematureEndOfProcess($example), null, $example->valueObjectForEvents());
 
             if (!$collectCodeCoverage) {
                 CodeCoverage::instance()->resumeRecordingWhatIsExecutedOutsideOfTests();

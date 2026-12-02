@@ -1413,6 +1413,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->testResult(numberOfTests: 1),
             'Fatal error: Premature end of PHP process when running FooTest::testBar.',
             null,
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
@@ -1440,6 +1441,66 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testWritesDocumentForTestRunThatEndedPrematurelyWhileTestWasRunningThatNoEventNamed(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+            null,
+            $this->testValueObject(),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test',
+                    'phase'    => 'test',
+                    'failsRun' => true,
+                    'test'     => [
+                        'id'   => 'FooTest::testBar',
+                        'file' => 'FooTest.php',
+                        'line' => 1,
+                    ],
+                    'message' => 'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testNamesTestThatEventNamedForTestRunThatEndedPrematurely(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $this->testValueObject()));
+        $logger->hookMethodCalled('before-test-method');
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+            null,
+            $this->testMethodWithDataSet('testBaz', 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('before-test-method', $observation['phase']);
+        $this->assertSame('FooTest::testBar', $observation['test']['id']);
+    }
+
     public function testWritesDocumentForTestRunThatEndedPrematurelyWhileNoTestWasRunning(): void
     {
         $output = $this->bufferingPrinter();
@@ -1454,6 +1515,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->outcome(Status::EndedPrematurely, 2),
             $this->testResult(numberOfTests: 1),
             'Fatal error: Premature end of PHP process.',
+            null,
             null,
         );
 
@@ -1484,6 +1546,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             null,
             'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
             'bootstrap',
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
@@ -1519,6 +1582,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->testResult(),
             'Fatal error: Premature end of PHP process while the test suite was loaded.',
             'test-suite-loading',
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
@@ -1634,6 +1698,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->outcome(Status::EndedPrematurely, 2),
             $this->testResult(),
             'Fatal error: Premature end of PHP process.',
+            null,
             null,
         );
 

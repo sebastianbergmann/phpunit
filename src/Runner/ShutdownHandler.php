@@ -15,6 +15,7 @@ use function register_shutdown_function;
 use function rtrim;
 use function str_repeat;
 use Closure;
+use PHPUnit\Event\Code\Test;
 use PHPUnit\Runner\Receipt\Status;
 use Throwable;
 
@@ -32,9 +33,10 @@ final class ShutdownHandler
     private const int RESERVED_MEMORY_IN_BYTES = 1048576;
     private static bool $registered            = false;
     private static string $message             = '';
+    private static ?Test $test                 = null;
 
     /**
-     * @var ?Closure(Status, non-empty-string, ?Throwable): void
+     * @var ?Closure(Status, non-empty-string, ?Throwable, ?Test): void
      */
     private static ?Closure $report = null;
 
@@ -45,19 +47,22 @@ final class ShutdownHandler
 
     /**
      * @param ?Closure(): iterable<string> $details returns what is printed after the message, which is only worked out when the PHP process ends prematurely, in parts: each part is printed, after an empty line, before the next one is worked out, so that it is printed even when working out the next one ends the process
+     * @param ?Test                        $test    the test that is running, when the message is about one: the events of a property are only emitted once it has been checked, so this is the only thing that names it when the PHP process ends while it is checked
      */
-    public static function setMessage(string $message, ?Closure $details = null): void
+    public static function setMessage(string $message, ?Closure $details = null, ?Test $test = null): void
     {
         self::register();
 
         self::$message = $message;
         self::$details = $details;
+        self::$test    = $test;
     }
 
     public static function resetMessage(): void
     {
         self::$message = '';
         self::$details = null;
+        self::$test    = null;
     }
 
     /**
@@ -67,11 +72,12 @@ final class ShutdownHandler
      * after the last test of a test class is running, for instance.
      *
      * The callable is passed how the test run ended, the message that
-     * describes this, and the throwable that made the test runner crash, if
-     * that is how the test run ended. It prints the message and writes what
-     * records how the test run ended.
+     * describes this, the throwable that made the test runner crash, if
+     * that is how the test run ended, and the test that was running, if the
+     * message is about one. It prints the message and writes what records
+     * how the test run ended.
      *
-     * @param Closure(Status, non-empty-string, ?Throwable): void $report
+     * @param Closure(Status, non-empty-string, ?Throwable, ?Test): void $report
      */
     public static function reportPrematureEndUsing(Closure $report): void
     {
@@ -111,7 +117,7 @@ final class ShutdownHandler
             return false;
         }
 
-        $report($status, $message, $throwable);
+        $report($status, $message, $throwable, null);
 
         return true;
     }
@@ -154,7 +160,7 @@ final class ShutdownHandler
                     // the report must not be made again should it end the process
                     self::$report = null;
 
-                    $report(Status::EndedPrematurely, $message, null);
+                    $report(Status::EndedPrematurely, $message, null, self::$test);
                 } else {
                     print $message . PHP_EOL;
                 }

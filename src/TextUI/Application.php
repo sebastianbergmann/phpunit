@@ -41,6 +41,7 @@ use function strlen;
 use function substr;
 use function trim;
 use function unlink;
+use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\EventFacadeIsSealedException;
 use PHPUnit\Event\Facade as EventFacade;
@@ -2191,9 +2192,9 @@ final readonly class Application
             /**
              * @param non-empty-string $message
              */
-            function (Status $status, string $message, ?Throwable $throwable) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger): void
+            function (Status $status, string $message, ?Throwable $throwable, ?Test $test) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger): void
             {
-                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger);
+                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $test, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger);
             },
         );
     }
@@ -2208,11 +2209,12 @@ final readonly class Application
      *
      * @param non-empty-string  $message
      * @param ?Throwable        $throwable what made the test runner crash, when it crashed
+     * @param ?Test             $test      the test that was running when the PHP process ended, when the message is about one
      * @param ?non-empty-string $phase
      *
      * @codeCoverageIgnore
      */
-    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
+    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?Test $test, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
     {
         // what was printed and not yet reported is printed before what is
         // printed here, and not after it when the process ends
@@ -2333,7 +2335,7 @@ final readonly class Application
             return;
         }
 
-        $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $message, $phase);
+        $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $message, $phase, $test);
     }
 
     private function exitWithCrashMessage(Throwable $t): never
