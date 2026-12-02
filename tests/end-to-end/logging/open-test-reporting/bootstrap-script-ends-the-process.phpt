@@ -1,5 +1,5 @@
 --TEST--
-The logfile of a test run that a bootstrap script ends says what was run, but not how the test run ended
+The logfile of a test run that a bootstrap script ends says what was run, but not how the test run ended, which the test runner reports as a premature end
 --FILE--
 <?php declare(strict_types=1);
 $logfile = tempnam(sys_get_temp_dir(), __FILE__);
@@ -48,3 +48,6 @@ register_shutdown_function(
   </phpunit:invocation>
  </infrastructure>
  <e:started id="0" name="PHPUnit" time="%s"/>
+PHPUnit %s by Sebastian Bergmann and contributors.
+
+Fatal error: Premature end of PHP process while the bootstrap script was loaded.

@@ -69,6 +69,7 @@ use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
+use PHPUnit\Runner\Receipt\OutcomeBuilder;
 use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
@@ -85,6 +86,7 @@ use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 #[UsesClass(DetailsLimit::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
+#[UsesClass(OutcomeBuilder::class)]
 #[UsesClass(IssueCounts::class)]
 #[Medium]
 #[Group('logging')]
@@ -1287,6 +1289,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             ),
             $this->testResult(numberOfTests: 1),
             'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
@@ -1328,6 +1331,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->outcome(Status::EndedPrematurely, 2),
             $this->testResult(numberOfTests: 1),
             'Fatal error: Premature end of PHP process.',
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
@@ -1346,6 +1350,61 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testWritesDocumentForTestRunThatEndedPrematurelyBeforeItHadResult(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            (new OutcomeBuilder)->buildForTestRunThatEndedPrematurelyBeforeItHadResult(2),
+            null,
+            'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
+            'bootstrap',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('ended-prematurely', $document['outcome']['status']);
+        $this->assertSame(2, $document['outcome']['shellExitCode']);
+        $this->assertSame(0, $document['tests']['selected']);
+        $this->assertSame(0, $document['tests']['run']);
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test-runner',
+                    'phase'    => 'bootstrap',
+                    'failsRun' => true,
+                    'message'  => 'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testDoesNotObserveEmptyTestSuiteForTestRunThatEndedPrematurelyWhileTheTestSuiteWasLoaded(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(),
+            'Fatal error: Premature end of PHP process while the test suite was loaded.',
+            'test-suite-loading',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['premature-end'], array_column($observations, 'kind'));
+        $this->assertSame('test-suite-loading', $observations[0]['phase']);
+    }
+
     public function testWritesDocumentForTestRunThatEndedPrematurelyOnlyOnce(): void
     {
         $output = $this->bufferingPrinter();
@@ -1362,6 +1421,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->outcome(Status::EndedPrematurely, 2),
             $this->testResult(),
             'Fatal error: Premature end of PHP process.',
+            null,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */

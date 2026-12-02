@@ -47,7 +47,6 @@ final class Facade
     private static ?TestDoxResultPrinter $testDoxResultPrinter = null;
     private static ?SummaryPrinter $summaryPrinter             = null;
     private static bool $defaultProgressPrinter                = false;
-    private static ?DetailsLimit $detailsLimit                 = null;
 
     public static function init(Configuration $configuration, ExtensionCapabilities $extensionCapabilities): Printer
     {
@@ -72,8 +71,6 @@ final class Facade
             if ($configuration->hasDetailsLimit()) {
                 $detailsLimit = new DetailsLimit($configuration->detailsLimit());
             }
-
-            self::$detailsLimit = $detailsLimit;
 
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
@@ -155,24 +152,44 @@ final class Facade
     }
 
     /**
-     * A test run that did not reach its end because the PHP process ended
-     * while tests were executed has no result that can be printed. The compact
-     * output prints what is known about it as records.
+     * A test run that did not reach its end because the PHP process ended has
+     * no result that can be printed. The compact output prints what is known
+     * about it as records, followed by the receipt of the test run.
+     *
+     * This also works before init() was called: the PHP process can end while
+     * the bootstrap script is loaded.
      *
      * @param string           $output  what was printed and not yet reported when the PHP process ended
      * @param non-empty-string $message
      *
      * @return bool false when the output is not the compact output and nothing was printed
+     *
+     * @codeCoverageIgnore This is called while PHP shuts down, after code coverage data was collected; it is covered by end-to-end tests
      */
-    public static function printPrematureEnd(string $output, string $message): bool
+    public static function printPrematureEnd(Configuration $configuration, string $output, string $message, Invocation $invocation, Outcome $outcome): bool
     {
-        if (self::$compactResultPrinter === null) {
+        if (!$configuration->outputIsCompact()) {
             return false;
         }
 
-        assert(self::$printer !== null);
+        $printer = self::$printer;
 
-        new CompactPrematureEndPrinter(self::$printer, self::$detailsLimit)->print($output, $message);
+        if ($printer === null) {
+            if ($configuration->outputToStandardErrorStream()) {
+                $printer = DefaultPrinter::standardError();
+            } else {
+                $printer = DefaultPrinter::standardOutput();
+            }
+        }
+
+        $detailsLimit = null;
+
+        if ($configuration->hasDetailsLimit()) {
+            $detailsLimit = new DetailsLimit($configuration->detailsLimit());
+        }
+
+        new CompactPrematureEndPrinter($printer, $detailsLimit)->print($output, $message);
+        new CompactReceiptPrinter($printer)->print($invocation, $outcome);
 
         return true;
     }

@@ -82,6 +82,31 @@ final readonly class OutcomeBuilder
         return Status::Completed;
     }
 
+    /**
+     * There is no result to take numbers from when the PHP process ends before
+     * the test runner is prepared to run tests, for instance while the
+     * bootstrap script is loaded.
+     */
+    public function buildForTestRunThatEndedPrematurelyBeforeItHadResult(int $shellExitCode): Outcome
+    {
+        return new Outcome(
+            new DateTimeImmutable,
+            Status::EndedPrematurely,
+            $shellExitCode,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            null,
+            0.0,
+        );
+    }
+
     private function outcome(TestResult $result, Status $status, int $shellExitCode, ?StopCondition $stopCondition, float $duration): Outcome
     {
         return new Outcome(

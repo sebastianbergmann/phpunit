@@ -207,51 +207,24 @@ final class JsonLogger
 
         $this->collectObservationsFromResult($result, $outcome);
 
-        $outcomeAsArray = [
-            'status' => $outcome->status()->value,
-        ];
-
-        if ($outcome->hasStopCondition()) {
-            $outcomeAsArray['stoppedBy'] = $outcome->stopCondition()->value;
-        }
-
-        $outcomeAsArray['shellExitCode'] = $outcome->shellExitCode();
-        $outcomeAsArray['time']          = $this->format($outcome->endTime());
-        $outcomeAsArray['duration']      = round($outcome->duration(), 3);
-
-        $this->write(
-            [
-                'schemaVersion' => self::SCHEMA_VERSION,
-                'invocation'    => $this->invocation($invocation),
-                'outcome'       => $outcomeAsArray,
-                'tests'         => [
-                    'selected'   => $this->numberOfSelectedTests,
-                    'run'        => $outcome->numberOfTestsRun(),
-                    'passed'     => $this->numberOfPassedTests,
-                    'failed'     => $outcome->numberOfFailedTests(),
-                    'errored'    => $outcome->numberOfErroredTests(),
-                    'skipped'    => $outcome->numberOfSkippedTests(),
-                    'incomplete' => $outcome->numberOfIncompleteTests(),
-                    'risky'      => $outcome->numberOfRiskyTests(),
-                    'assertions' => $outcome->numberOfAssertions(),
-                ],
-                'observations' => $this->grouped($this->observations),
-            ],
-        );
+        $this->writeDocument($invocation, $outcome);
     }
 
     /**
      * Writes the document for a test run that did not reach its end because
-     * the PHP process ended while tests were executed: a test called exit(),
-     * for instance, or PHP raised an error that ends the process.
+     * the PHP process ended and it was not the test runner that ended it: a
+     * bootstrap script, a data provider, or a test called exit(), for
+     * instance, or PHP raised an error that ends the process.
      *
      * The test that was running, when there was one, is not counted as a
      * test that was run. It is what the observation of the premature end is
      * about.
      *
-     * @param non-empty-string $message
+     * @param ?TestResult       $result  null when the PHP process ended before the test runner was prepared to run tests
+     * @param non-empty-string  $message
+     * @param ?non-empty-string $phase   the phase of the test run when no test was running, when it is known
      */
-    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, TestResult $result, string $message): void
+    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, ?TestResult $result, string $message, ?string $phase): void
     {
         if ($this->finished) {
             return;
@@ -265,9 +238,11 @@ final class JsonLogger
         if ($this->currentTest !== null) {
             $observation['origin'] = 'test';
 
-            if ($this->phase !== null) {
-                $observation['phase'] = $this->phase;
-            }
+            $phase = $this->phase;
+        }
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
         }
 
         $observation['failsRun'] = true;
@@ -280,7 +255,11 @@ final class JsonLogger
 
         $this->observations[] = $observation;
 
-        $this->finish($invocation, $outcome, $result);
+        if ($result !== null) {
+            $this->collectObservationsFromResult($result, $outcome);
+        }
+
+        $this->writeDocument($invocation, $outcome);
     }
 
     /**
@@ -640,6 +619,41 @@ final class JsonLogger
         $this->observations[] = $observation;
     }
 
+    private function writeDocument(Invocation $invocation, Outcome $outcome): void
+    {
+        $outcomeAsArray = [
+            'status' => $outcome->status()->value,
+        ];
+
+        if ($outcome->hasStopCondition()) {
+            $outcomeAsArray['stoppedBy'] = $outcome->stopCondition()->value;
+        }
+
+        $outcomeAsArray['shellExitCode'] = $outcome->shellExitCode();
+        $outcomeAsArray['time']          = $this->format($outcome->endTime());
+        $outcomeAsArray['duration']      = round($outcome->duration(), 3);
+
+        $this->write(
+            [
+                'schemaVersion' => self::SCHEMA_VERSION,
+                'invocation'    => $this->invocation($invocation),
+                'outcome'       => $outcomeAsArray,
+                'tests'         => [
+                    'selected'   => $this->numberOfSelectedTests,
+                    'run'        => $outcome->numberOfTestsRun(),
+                    'passed'     => $this->numberOfPassedTests,
+                    'failed'     => $outcome->numberOfFailedTests(),
+                    'errored'    => $outcome->numberOfErroredTests(),
+                    'skipped'    => $outcome->numberOfSkippedTests(),
+                    'incomplete' => $outcome->numberOfIncompleteTests(),
+                    'risky'      => $outcome->numberOfRiskyTests(),
+                    'assertions' => $outcome->numberOfAssertions(),
+                ],
+                'observations' => $this->grouped($this->observations),
+            ],
+        );
+    }
+
     /**
      * @param 'error'|'failure' $kind
      */
@@ -703,7 +717,11 @@ final class JsonLogger
             ];
         }
 
-        if ($outcome->status() !== Status::NotStarted && !$result->hasTests()) {
+        // whether tests were selected is not known for a test run that was
+        // not started or that ended before its tests were loaded
+        if ($outcome->status() !== Status::NotStarted &&
+            $outcome->status() !== Status::EndedPrematurely &&
+            !$result->hasTests()) {
             $this->observations[] = [
                 'kind'     => 'no-tests',
                 'origin'   => 'test-runner',
