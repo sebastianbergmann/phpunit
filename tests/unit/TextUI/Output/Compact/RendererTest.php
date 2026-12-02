@@ -24,9 +24,11 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 
 #[CoversClass(Renderer::class)]
 #[UsesClass(DetailsLimit::class)]
+#[UsesClass(Filesystem::class)]
 #[Small]
 #[Group('textui')]
 final class RendererTest extends TestCase
@@ -284,6 +286,54 @@ final class RendererTest extends TestCase
             '  [truncated by --details-limit: 1 more character]' . "\n" .
             '  more than s' . PHP_EOL .
             '[truncated by --details-limit: 15 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testLocationInsideWorkingDirectoryIsRelativeToIt(): void
+    {
+        $renderer = new Renderer($this->printer(), null, '/path/to/project');
+
+        $this->assertSame('src/Foo.php:2', $renderer->location('/path/to/project/src/Foo.php', 2));
+    }
+
+    public function testLocationOutsideOfWorkingDirectoryIsNotChanged(): void
+    {
+        $renderer = new Renderer($this->printer(), null, '/path/to/project');
+
+        $this->assertSame('/path/to/project-two/src/Foo.php:2', $renderer->location('/path/to/project-two/src/Foo.php', 2));
+    }
+
+    public function testLocationIsNotChangedWhenWorkingDirectoryIsNotKnown(): void
+    {
+        $renderer = new Renderer($this->printer());
+
+        $this->assertSame('/path/to/project/src/Foo.php:2', $renderer->location('/path/to/project/src/Foo.php', 2));
+    }
+
+    public function testPrintsFramesOfStackTraceInsideWorkingDirectoryRelativeToIt(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, null, '/path/to/project')->printStackTrace("/path/to/project/src/Foo.php:2\n/path/to/library/src/Bar.php:3\n/path/to/project/tests/FooTest.php:1\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . "  src/Foo.php:2\n  /path/to/library/src/Bar.php:3\n  tests/FooTest.php:1" . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDetailsLimitAppliesToFramesOfStackTraceAsTheyArePrinted(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(35), '/path/to/project')->printStackTrace("/path/to/project/src/Foo.php:2\n/path/to/project/tests/FooTest.php:1\n/path/to/library/src/Bar.php:3\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . "  src/Foo.php:2\n  tests/FooTest.php:1" . PHP_EOL .
+            '[truncated by --details-limit: 1 more frame]' . PHP_EOL,
             $printer->buffer(),
         );
     }

@@ -1,0 +1,12 @@
+OK (1 test, 1 assertion, 1 warning, 2 notices)
+
+--- PHP WARNING: tests/bootstrap.php:2
+  message
+
+--- NOTICE: src/Foo.php:3
+  message
+  Triggered by: FooTest::testBar (tests/FooTest.php:1)
+
+--- NOTICE: /path/to/project-two/src/Bar.php:4
+  message
+  Triggered by: FooTest::testBar (tests/FooTest.php:1)

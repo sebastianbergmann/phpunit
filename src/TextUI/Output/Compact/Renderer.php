@@ -23,6 +23,7 @@ use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\Throwable;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 use PHPUnit\Util\Sanitizer;
 
 /**
@@ -47,11 +48,29 @@ final readonly class Renderer
     private const string INDENTATION = '  ';
     private Printer $printer;
     private ?DetailsLimit $detailsLimit;
+    private string $workingDirectory;
 
-    public function __construct(Printer $printer, ?DetailsLimit $detailsLimit = null)
+    public function __construct(Printer $printer, ?DetailsLimit $detailsLimit = null, string $workingDirectory = '')
     {
-        $this->printer      = $printer;
-        $this->detailsLimit = $detailsLimit;
+        $this->printer          = $printer;
+        $this->detailsLimit     = $detailsLimit;
+        $this->workingDirectory = $workingDirectory;
+    }
+
+    /**
+     * Returns where something is declared, or where something happened, as
+     * the path of a file and a line in that file.
+     *
+     * The path of a file inside the working directory is relative to the
+     * working directory, which the receipt of the test run names. The path
+     * to a project is otherwise repeated in the header of each record for an
+     * issue and in each frame of each stack trace. The path of any other file
+     * is returned as it is, which makes a file outside the working directory
+     * stand out.
+     */
+    public function location(string $file, int $line): string
+    {
+        return Filesystem::pathRelativeToDirectory($file, $this->workingDirectory) . ':' . $line;
     }
 
     public function nameOfTest(Test $test): string
@@ -142,13 +161,19 @@ final readonly class Renderer
 
         $this->printer->print(PHP_EOL);
 
+        $frames = [];
+
+        foreach (explode("\n", $stackTrace) as $frame) {
+            // a frame is the path of a file that is followed by a line number
+            $frames[] = Filesystem::pathRelativeToDirectory($frame, $this->workingDirectory);
+        }
+
         if ($this->detailsLimit === null) {
-            $this->print($stackTrace);
+            $this->print(implode("\n", $frames));
 
             return;
         }
 
-        $frames  = explode("\n", $stackTrace);
         $printed = $this->detailsLimit->lines($frames);
 
         $this->print(implode("\n", $printed));

@@ -107,7 +107,7 @@ final class FacadeTest extends TestCase
         $property->setValue(null, new EventFacade);
 
         try {
-            return Facade::init($configuration, ExtensionCapabilities::none());
+            return Facade::init($configuration, ExtensionCapabilities::none(), '/path/to/project');
         } finally {
             $property->setValue(null, $facade);
         }

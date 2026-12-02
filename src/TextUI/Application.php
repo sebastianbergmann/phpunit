@@ -282,6 +282,7 @@ final readonly class Application
             $printer = OutputFacade::init(
                 $configuration,
                 $extensionCapabilities,
+                $invocation->workingDirectory(),
             );
 
             if ($configuration->debug()) {

@@ -48,7 +48,12 @@ final class Facade
     private static ?SummaryPrinter $summaryPrinter             = null;
     private static bool $defaultProgressPrinter                = false;
 
-    public static function init(Configuration $configuration, ExtensionCapabilities $extensionCapabilities): Printer
+    /**
+     * The working directory is the one that the receipt of the test run
+     * names: the compact output prints the path of a file inside of it
+     * relative to it.
+     */
+    public static function init(Configuration $configuration, ExtensionCapabilities $extensionCapabilities, string $workingDirectory): Printer
     {
         self::createPrinter($configuration);
 
@@ -84,6 +89,7 @@ final class Facade
                 $configuration->displayDetailsOnPhpunitNotices() || $configuration->displayDetailsOnAllIssues(),
                 $configuration->triggeringTestsLimit(),
                 $detailsLimit,
+                $workingDirectory,
             );
 
             if (!$extensionCapabilities->replacesProgressOutput()) {
@@ -92,6 +98,7 @@ final class Facade
                     EventFacade::instance(),
                     !$configuration->disallowTestOutput(),
                     $detailsLimit,
+                    $workingDirectory,
                 );
             }
         } else {

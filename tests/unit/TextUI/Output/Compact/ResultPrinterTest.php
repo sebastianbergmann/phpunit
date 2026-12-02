@@ -1123,6 +1123,7 @@ final class ResultPrinterTest extends TestCase
             $displayDetailsOnPhpunitNotices,
             $triggeringTestsLimit,
             null,
+            '',
         );
 
         $resultPrinter->print($result, Status::Completed);
@@ -1139,7 +1140,7 @@ final class ResultPrinterTest extends TestCase
     {
         $printer = $this->printer();
 
-        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null, '')->print(
             self::createTestResult(),
             $status,
         );
@@ -1153,7 +1154,7 @@ final class ResultPrinterTest extends TestCase
     {
         $printer = $this->printer();
 
-        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null, '')->print(
             self::createTestResult(testFailedEvents: [self::failedTest()]),
             $status,
         );
@@ -1166,13 +1167,56 @@ final class ResultPrinterTest extends TestCase
     {
         $printer = $this->printer();
 
-        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null, '')->print(
             self::createTestResult(numberOfTestsRun: 0),
             Status::Stopped,
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame('No tests executed!' . PHP_EOL, $printer->buffer());
+    }
+
+    public function testPrintsLocationsInsideWorkingDirectoryRelativeToIt(): void
+    {
+        $printer = $this->printer();
+
+        $test = new TestMethod(
+            'FooTest',
+            'testBar',
+            '/path/to/project/tests/FooTest.php',
+            1,
+            TestDoxBuilder::fromClassNameAndMethodName('Foo', 'bar'),
+            MetadataCollection::fromArray([]),
+            TestDataCollection::fromArray([]),
+        );
+
+        $result = self::createTestResult(
+            testRunnerTriggeredIssuePhpWarningEvents: [
+                new TestRunnerIssuePhpWarningTriggered(
+                    self::telemetryInfo(),
+                    'message',
+                    '/path/to/project/tests/bootstrap.php',
+                    2,
+                    false,
+                    false,
+                ),
+            ],
+            notices: [
+                Issue::from('/path/to/project/src/Foo.php', 3, 'message', $test),
+                Issue::from('/path/to/project-two/src/Bar.php', 4, 'message', $test),
+            ],
+        );
+
+        new ResultPrinter($printer, false, false, false, false, true, true, false, false, 0, null, '/path/to/project')->print(
+            $result,
+            Status::Completed,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertStringMatchesFormatFile(
+            __DIR__ . '/expectations/result/locations_inside_working_directory.txt',
+            $printer->buffer(),
+        );
     }
 
     private function printer(): Printer

@@ -44,10 +44,10 @@ final class ProgressPrinter
     private ?Test $currentTest      = null;
     private bool $hasPrintedRecords = false;
 
-    public function __construct(Printer $printer, Facade $facade, bool $displayUnexpectedOutput, ?DetailsLimit $detailsLimit)
+    public function __construct(Printer $printer, Facade $facade, bool $displayUnexpectedOutput, ?DetailsLimit $detailsLimit, string $workingDirectory)
     {
         $this->printer                 = $printer;
-        $this->renderer                = new Renderer($printer, $detailsLimit);
+        $this->renderer                = new Renderer($printer, $detailsLimit, $workingDirectory);
         $this->displayUnexpectedOutput = $displayUnexpectedOutput;
 
         $this->registerSubscribers($facade);
