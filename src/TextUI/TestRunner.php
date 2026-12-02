@@ -15,6 +15,7 @@ use PHPUnit\Runner\ExecutionOrder\ReorderPipeline;
 use PHPUnit\Runner\RandomNumberGeneratorSeeder;
 use PHPUnit\Runner\TestRunHistory\TestRunHistory;
 use PHPUnit\Runner\TestSuiteSorter;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TextUI\Configuration\Configuration;
 use Throwable;
 
@@ -69,6 +70,10 @@ final class TestRunner
             );
 
             $suite->run();
+
+            // the time limit may have been exceeded without a test having
+            // been started or finished after that
+            TimeLimitHandler::check();
 
             $this->emitter->testRunnerExecutionFinished();
             $this->emitter->testRunnerFinished();

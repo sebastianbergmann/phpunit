@@ -15,6 +15,7 @@ use function str_contains;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollectorFacade;
 use PHPUnit\Runner\Receipt\StopCondition;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\IssueFilter;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
@@ -58,6 +59,10 @@ final class Facade
 
         $configuration = ConfigurationRegistry::get();
         $collector     = self::collector();
+
+        // the time limit is not only exceeded by tests: it can also be
+        // exceeded by code that is run between two tests
+        TimeLimitHandler::check();
 
         if ($collector->wasTimeLimitExceeded()) {
             return true;

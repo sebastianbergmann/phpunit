@@ -43,6 +43,7 @@ use PHPUnit\Runner\Filter\Factory;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 use PHPUnit\Runner\RandomNumberGeneratorSeeder;
 use PHPUnit\Runner\TestSuiteLoader;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\Filter;
@@ -885,7 +886,13 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 /** @var callable $callback */
                 $callback = [$this->name, $method];
 
-                call_user_func($callback);
+                try {
+                    TimeLimitHandler::enterHookMethod();
+
+                    call_user_func($callback);
+                } finally {
+                    TimeLimitHandler::leave();
+                }
             } catch (Throwable $t) {
             }
 
@@ -1025,7 +1032,13 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 /** @var callable $callback */
                 $callback = [$this->name, $method];
 
-                call_user_func($callback);
+                try {
+                    TimeLimitHandler::enterHookMethod();
+
+                    call_user_func($callback);
+                } finally {
+                    TimeLimitHandler::leave();
+                }
             } catch (IncompleteTest|SkippedTest $e) {
                 // the tests of the test class have already been run, so they
                 // can no longer be marked as incomplete or skipped

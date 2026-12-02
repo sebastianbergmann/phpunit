@@ -152,7 +152,7 @@ final class TestRunner
         }
 
         try {
-            TimeLimitHandler::armAlarm();
+            TimeLimitHandler::enterTest();
 
             if ($this->canTimeLimitBeEnforced() &&
                 $this->shouldTimeLimitBeEnforced($test)) {
@@ -175,7 +175,7 @@ final class TestRunner
         } catch (Throwable) {
             $error = true;
         } finally {
-            TimeLimitHandler::disarmAlarm();
+            TimeLimitHandler::leave();
         }
 
         // TestCase::runLifecycle() does not pass on an exception of a registered failure type
@@ -336,6 +336,13 @@ final class TestRunner
             return false;
         }
 
+        // The time limit for a test is enforced using the same alarm as the
+        // time limit for the test run: when the latter is exceeded first then
+        // it is the one that has to be enforced
+        if (TimeLimitHandler::isExceededWithin($this->timeLimitFor($test))) {
+            return false;
+        }
+
         if (extension_loaded('xdebug') && xdebug_is_debugger_active()) {
             // a debugging session cannot be active while the tests for PHPUnit
             // itself are run
@@ -352,16 +359,7 @@ final class TestRunner
      */
     private function runTestWithTimeout(TestCase $test): bool
     {
-        $_timeout = $this->configuration->defaultTimeLimit();
-        $testSize = $test->size();
-
-        if ($testSize->isSmall()) {
-            $_timeout = $this->configuration->timeoutForSmallTests();
-        } elseif ($testSize->isMedium()) {
-            $_timeout = $this->configuration->timeoutForMediumTests();
-        } elseif ($testSize->isLarge()) {
-            $_timeout = $this->configuration->timeoutForLargeTests();
-        }
+        $_timeout = $this->timeLimitFor($test);
 
         try {
             (new Invoker)->invoke($test->runLifecycle(...), [], $_timeout);
@@ -388,6 +386,25 @@ final class TestRunner
         }
 
         return false;
+    }
+
+    private function timeLimitFor(TestCase $test): int
+    {
+        $testSize = $test->size();
+
+        if ($testSize->isSmall()) {
+            return $this->configuration->timeoutForSmallTests();
+        }
+
+        if ($testSize->isMedium()) {
+            return $this->configuration->timeoutForMediumTests();
+        }
+
+        if ($testSize->isLarge()) {
+            return $this->configuration->timeoutForLargeTests();
+        }
+
+        return $this->configuration->defaultTimeLimit();
     }
 
     private function shouldErrorHandlerBeUsed(TestCase $test): bool

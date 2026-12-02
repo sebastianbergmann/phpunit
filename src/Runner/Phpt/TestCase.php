@@ -62,6 +62,7 @@ use PHPUnit\Framework\SelfDescribing;
 use PHPUnit\Framework\Test;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception;
+use PHPUnit\Runner\TimeLimit\TimeLimitExceededException;
 use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
@@ -673,7 +674,18 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                 return true;
             }
         } else {
-            $output = $this->runCodeInLocalSandbox($skipIfCode);
+            try {
+                $output = $this->runCodeInLocalSandbox($skipIfCode);
+            } catch (TimeLimitExceededException $e) {
+                $emitter->testErrored(
+                    $this->valueObjectForEvents(),
+                    ThrowableBuilder::from($e),
+                );
+
+                $emitter->testFinished($this->valueObjectForEvents(), 0);
+
+                return true;
+            }
         }
 
         $this->triggerRunnerWarningOnPhpErrors('SKIPIF', $output, $emitter);
@@ -789,9 +801,18 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         // wrap in immediately invoked function to isolate local-side-effects of $code from our own process
         $code = '(function() {' . $code . '})();';
         ob_start();
-        @eval($code);
 
-        return (string) ob_get_clean();
+        try {
+            TimeLimitHandler::enterTest();
+
+            @eval($code);
+        } finally {
+            TimeLimitHandler::leave();
+
+            $output = (string) ob_get_clean();
+        }
+
+        return $output;
     }
 
     /**
@@ -818,7 +839,12 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
             $emitter->childProcessFinished(ChildProcessReason::PhptCleanSection, $jobResult->stdout(), $jobResult->stderr(), $jobResult->exitCode(), $jobResult->signal());
         } else {
-            $output = $this->runCodeInLocalSandbox($cleanCode);
+            try {
+                $output = $this->runCodeInLocalSandbox($cleanCode);
+            } catch (TimeLimitExceededException) {
+                // the test has already been run and the test run is stopped after it
+                return;
+            }
         }
 
         $this->triggerRunnerWarningOnPhpErrors('CLEAN', $output, $emitter);
