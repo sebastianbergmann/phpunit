@@ -33,5 +33,5 @@ Working directory: %s
 Started: %s
 Ended: %s (interrupted)
 Duration: %s seconds
-Shell exit code: 0
+Shell exit code: 130
 Tests: 1 run, 1 assertion

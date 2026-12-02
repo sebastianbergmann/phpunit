@@ -504,6 +504,7 @@ final readonly class Application
         $shellExitCode = (new ShellExitCodeCalculator)->calculate(
             $configuration,
             $result,
+            TestResultFacade::wasInterrupted(),
         );
 
         // the second part of the receipt of the test run is the last thing
@@ -1283,8 +1284,9 @@ final readonly class Application
                 return;
             }
 
+            // a second signal ends the test run at once
             if (TestResultFacade::wasInterrupted()) {
-                exit(2);
+                exit(ShellExitCodeCalculator::INTERRUPTED_EXIT);
             }
 
             TestResultFacade::interrupt();
