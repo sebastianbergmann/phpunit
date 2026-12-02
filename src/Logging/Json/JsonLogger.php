@@ -88,6 +88,7 @@ use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\FailurePolicy;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 use ReflectionException;
 use ReflectionMethod;
 
@@ -719,9 +720,55 @@ final class JsonLogger
                     'risky'      => $outcome->numberOfRiskyTests(),
                     'assertions' => $outcome->numberOfAssertions(),
                 ],
-                'observations' => $this->grouped($this->observations),
+                'observations' => $this->withPathsRelativeToWorkingDirectory(
+                    $this->grouped($this->observations),
+                    $invocation->workingDirectory(),
+                ),
             ],
         );
+    }
+
+    /**
+     * A path inside the working directory is recorded relative to it: the
+     * working directory is part of the document, and the path to a project
+     * is otherwise repeated for the test, the file, and each frame of the
+     * stack trace of every observation. Every other path is recorded as it
+     * is.
+     *
+     * The identifier of a test is not a path, also when it looks like one,
+     * as the identifier of a PHPT test does: it is recorded as it is.
+     *
+     * @param list<Observation> $observations
+     *
+     * @return list<Observation>
+     */
+    private function withPathsRelativeToWorkingDirectory(array $observations, string $workingDirectory): array
+    {
+        foreach ($observations as $index => $observation) {
+            if (isset($observation['file']) && is_string($observation['file'])) {
+                $observation['file'] = Filesystem::pathRelativeToDirectory($observation['file'], $workingDirectory);
+            }
+
+            if (isset($observation['test']) &&
+                is_array($observation['test']) &&
+                isset($observation['test']['file']) &&
+                is_string($observation['test']['file'])) {
+                $observation['test']['file'] = Filesystem::pathRelativeToDirectory($observation['test']['file'], $workingDirectory);
+            }
+
+            if (isset($observation['trace']) && is_array($observation['trace'])) {
+                foreach ($observation['trace'] as $frameIndex => $frame) {
+                    if (is_string($frame)) {
+                        // a frame is a path that is followed by a line number
+                        $observation['trace'][$frameIndex] = Filesystem::pathRelativeToDirectory($frame, $workingDirectory);
+                    }
+                }
+            }
+
+            $observations[$index] = $observation;
+        }
+
+        return $observations;
     }
 
     /**
@@ -1294,8 +1341,10 @@ final class JsonLogger
             'time'             => $this->format($invocation->startTime()),
         ];
 
+        $workingDirectory = $invocation->workingDirectory();
+
         if ($invocation->hasPhar()) {
-            $result['phar'] = ['path' => $invocation->phar()];
+            $result['phar'] = ['path' => Filesystem::pathRelativeToDirectory($invocation->phar(), $workingDirectory)];
 
             if ($invocation->hasPharChecksum()) {
                 $result['phar']['sha256'] = $invocation->pharChecksum();
@@ -1305,14 +1354,20 @@ final class JsonLogger
         $result['arguments'] = $invocation->arguments();
 
         if ($invocation->hasConfigurationFile()) {
-            $result['configurationFile'] = ['path' => $invocation->configurationFile()];
+            $result['configurationFile'] = ['path' => Filesystem::pathRelativeToDirectory($invocation->configurationFile(), $workingDirectory)];
 
             if ($invocation->hasConfigurationFileChecksum()) {
                 $result['configurationFile']['sha256'] = $invocation->configurationFileChecksum();
             }
         }
 
-        $result['bootstrap'] = $invocation->bootstrapScripts();
+        $bootstrapScripts = [];
+
+        foreach ($invocation->bootstrapScripts() as $bootstrapScript) {
+            $bootstrapScripts[] = Filesystem::pathRelativeToDirectory($bootstrapScript, $workingDirectory);
+        }
+
+        $result['bootstrap'] = $bootstrapScripts;
 
         $extensions = [];
 
@@ -1321,7 +1376,7 @@ final class JsonLogger
         }
 
         foreach ($invocation->extensionPhars() as $phar) {
-            $extensions[] = ['phar' => $phar];
+            $extensions[] = ['phar' => Filesystem::pathRelativeToDirectory($phar, $workingDirectory)];
         }
 
         $result['extensions'] = $extensions;

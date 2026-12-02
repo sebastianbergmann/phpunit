@@ -82,6 +82,7 @@ use PHPUnit\TextUI\FailurePolicy;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use PHPUnit\Util\Filesystem;
 use RuntimeException;
 
 #[CoversClass(JsonLogger::class)]
@@ -89,6 +90,7 @@ use RuntimeException;
 #[UsesClass(DetailsLimit::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
+#[UsesClass(Filesystem::class)]
 #[UsesClass(OutcomeBuilder::class)]
 #[UsesClass(IssueCounts::class)]
 #[Medium]
@@ -179,13 +181,13 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 ],
                 'arguments'         => ['--log-json', 'build/result.json'],
                 'configurationFile' => [
-                    'path'   => '/path/to/project/phpunit.xml',
+                    'path'   => 'phpunit.xml',
                     'sha256' => str_repeat('b', 64),
                 ],
-                'bootstrap'  => ['/path/to/project/tests/bootstrap.php'],
+                'bootstrap'  => ['tests/bootstrap.php'],
                 'extensions' => [
                     ['className' => 'Vendor\Extension\Bootstrap'],
-                    ['phar' => '/path/to/project/tools/extension.phar'],
+                    ['phar' => 'tools/extension.phar'],
                 ],
             ],
             $this->document()['invocation'],
@@ -216,7 +218,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $invocation = $this->document()['invocation'];
 
         $this->assertSame(['path' => '/path/to/phpunit.phar'], $invocation['phar']);
-        $this->assertSame(['path' => '/path/to/project/phpunit.xml'], $invocation['configurationFile']);
+        $this->assertSame(['path' => 'phpunit.xml'], $invocation['configurationFile']);
     }
 
     public function testNamesTheSettingThatStoppedTheTestRun(): void
@@ -1517,6 +1519,83 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(1, substr_count($output->buffer(), "\n"));
+    }
+
+    public function testRecordsPathsInsideWorkingDirectoryRelativeToIt(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed(
+            new Failed(
+                $this->telemetryInfo(),
+                new TestMethod(
+                    'FooTest',
+                    'testBar',
+                    '/path/to/project/tests/FooTest.php',
+                    1,
+                    TestDoxBuilder::fromClassNameAndMethodName('Foo', 'bar'),
+                    MetadataCollection::fromArray([]),
+                    TestDataCollection::fromArray([]),
+                ),
+                new Throwable(
+                    'PHPUnit\Framework\ExpectationFailedException',
+                    'message',
+                    'message',
+                    "/path/to/project/src/Foo.php:20\n/path/to/project-two/src/Bar.php:30\n/path/to/project/tests/FooTest.php:10\n",
+                    null,
+                    false,
+                ),
+                null,
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('/path/to/project', $document['invocation']['workingDirectory']);
+
+        $observation = $document['observations'][0];
+
+        $this->assertSame('FooTest::testBar', $observation['test']['id']);
+        $this->assertSame('tests/FooTest.php', $observation['test']['file']);
+        $this->assertSame('src/Foo.php', $observation['file']);
+        $this->assertSame(20, $observation['line']);
+
+        $this->assertSame(
+            [
+                'src/Foo.php:20',
+                '/path/to/project-two/src/Bar.php:30',
+                'tests/FooTest.php:10',
+            ],
+            $observation['trace'],
+        );
+    }
+
+    public function testRecordsIdentifierOfTestThatIsPathAsItIs(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed(new Phpt('/path/to/project/tests/example.phpt'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('/path/to/project/tests/example.phpt', $observation['test']['id']);
+        $this->assertSame('tests/example.phpt', $observation['test']['file']);
     }
 
     /**
