@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\TestSuiteSorter;
 use PHPUnit\TextUI\CliArguments\Builder;
 use PHPUnit\TextUI\Configuration\Configuration as MergedConfiguration;
+use PHPUnit\TextUI\Configuration\DetailsLimitNotConfiguredException;
 use PHPUnit\TextUI\Configuration\Merger;
 use PHPUnit\TextUI\Configuration\TimeoutNotConfiguredException;
 
@@ -389,6 +390,31 @@ final class MergerTest extends TestCase
 
         $this->assertTrue($mergedConfig->hasTimeout());
         $this->assertSame(60, $mergedConfig->timeout());
+    }
+
+    public function testDetailsLimitIsNotConfiguredByDefault(): void
+    {
+        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_empty.xml');
+        $fromCli  = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge($fromCli, $fromFile);
+
+        $this->assertFalse($mergedConfig->hasDetailsLimit());
+
+        $this->expectException(DetailsLimitNotConfiguredException::class);
+
+        $mergedConfig->detailsLimit();
+    }
+
+    public function testDetailsLimitCanBeConfiguredFromCli(): void
+    {
+        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_empty.xml');
+        $fromCli  = new Builder($this->createStub(Emitter::class))->fromParameters(['--details-limit=2000']);
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge($fromCli, $fromFile);
+
+        $this->assertTrue($mergedConfig->hasDetailsLimit());
+        $this->assertSame(2000, $mergedConfig->detailsLimit());
     }
 
     public function testRandomNumberGeneratorsAreNotSeededByDefault(): void

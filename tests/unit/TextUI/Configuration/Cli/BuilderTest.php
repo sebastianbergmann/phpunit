@@ -46,6 +46,18 @@ final class BuilderTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{string}>
+     */
+    public static function valuesThatAreNotPositiveIntegers(): array
+    {
+        return [
+            'zero'             => ['0'],
+            'negative integer' => ['-1'],
+            'not a number'     => ['many'],
+        ];
+    }
+
     #[TestDox('argument')]
     public function testArguments(): void
     {
@@ -3471,6 +3483,36 @@ final class BuilderTest extends TestCase
         $configuration = new Builder($emitter)->fromParameters(['--timeout', '0']);
 
         $this->assertFalse($configuration->hasTimeout());
+    }
+
+    #[TestDox('--details-limit <n>')]
+    public function testDetailsLimit(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--details-limit', '2000']);
+
+        $this->assertTrue($configuration->hasDetailsLimit());
+        $this->assertSame(2000, $configuration->detailsLimit());
+    }
+
+    public function testDetailsLimitMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasDetailsLimit());
+
+        $this->expectException(Exception::class);
+
+        $configuration->detailsLimit();
+    }
+
+    #[TestDox('--details-limit requires a positive integer value')]
+    #[DataProvider('valuesThatAreNotPositiveIntegers')]
+    public function testDetailsLimitRequiresPositiveIntegerValue(string $value): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Option --details-limit requires a positive integer value');
+
+        new Builder($this->createStub(Emitter::class))->fromParameters(['--details-limit', $value]);
     }
 
     public function testInvalidOption(): void

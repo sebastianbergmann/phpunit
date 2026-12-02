@@ -1099,6 +1099,7 @@ final class ResultPrinterTest extends TestCase
             $displayDetailsOnPhpunitDeprecations,
             $displayDetailsOnPhpunitNotices,
             $triggeringTestsLimit,
+            null,
         );
 
         $resultPrinter->print($result);

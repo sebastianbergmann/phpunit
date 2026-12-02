@@ -11,11 +11,17 @@ namespace PHPUnit\TextUI\Output\Compact;
 
 use const PHP_EOL;
 use function assert;
+use function count;
+use function explode;
+use function implode;
+use function rtrim;
+use function sprintf;
 use function str_replace;
 use function trim;
 use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\Throwable;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\Util\Sanitizer;
 
@@ -27,10 +33,12 @@ use PHPUnit\Util\Sanitizer;
 final readonly class Renderer
 {
     private Printer $printer;
+    private ?DetailsLimit $detailsLimit;
 
-    public function __construct(Printer $printer)
+    public function __construct(Printer $printer, ?DetailsLimit $detailsLimit = null)
     {
-        $this->printer = $printer;
+        $this->printer      = $printer;
+        $this->detailsLimit = $detailsLimit;
     }
 
     public function nameOfTest(Test $test): string
@@ -74,10 +82,28 @@ final readonly class Renderer
 
     /**
      * Prints one or more lines of user-supplied text that belong to the current record.
+     *
+     * When the details are limited, only the beginning of a text that is longer than
+     * the limit is printed, followed by a line that says how much was left out.
      */
     public function printBody(string $body): void
     {
-        $this->printer->print(Sanitizer::sanitizeControlCharacters($body) . PHP_EOL);
+        if ($this->detailsLimit === null) {
+            $this->print($body);
+
+            return;
+        }
+
+        $leftOut = $this->detailsLimit->numberOfCharactersLeftOutOf($body);
+
+        if ($leftOut === 0) {
+            $this->print($body);
+
+            return;
+        }
+
+        $this->print(rtrim($this->detailsLimit->text($body), "\r\n"));
+        $this->printTruncationNotice($leftOut, 'character');
     }
 
     public function printThrowable(Throwable $throwable): void
@@ -100,7 +126,47 @@ final readonly class Renderer
         }
 
         $this->printer->print(PHP_EOL);
-        $this->printBody($stackTrace);
+
+        if ($this->detailsLimit === null) {
+            $this->print($stackTrace);
+
+            return;
+        }
+
+        $frames  = explode("\n", $stackTrace);
+        $printed = $this->detailsLimit->lines($frames);
+
+        $this->print(implode("\n", $printed));
+
+        $leftOut = count($frames) - count($printed);
+
+        if ($leftOut > 0) {
+            $this->printTruncationNotice($leftOut, 'frame');
+        }
+    }
+
+    private function print(string $text): void
+    {
+        $this->printer->print(Sanitizer::sanitizeControlCharacters($text) . PHP_EOL);
+    }
+
+    /**
+     * @param positive-int        $leftOut
+     * @param 'character'|'frame' $unit
+     */
+    private function printTruncationNotice(int $leftOut, string $unit): void
+    {
+        if ($leftOut !== 1) {
+            $unit .= 's';
+        }
+
+        $this->printer->print(
+            sprintf(
+                '[truncated by --details-limit: %d more %s]' . PHP_EOL,
+                $leftOut,
+                $unit,
+            ),
+        );
     }
 
     private function singleLine(string $text): string

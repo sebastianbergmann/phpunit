@@ -135,6 +135,7 @@ final class Builder
         'repeat=',
         'retry=',
         'timeout=',
+        'details-limit=',
         'reverse-order',
         'reverse-list',
         'static-backup',
@@ -432,6 +433,7 @@ final class Builder
         $repeat                                   = null;
         $retry                                    = null;
         $timeout                                  = null;
+        $detailsLimit                             = null;
         $reportUselessTests                       = null;
         $resolveDependencies                      = null;
         $reverseList                              = null;
@@ -1409,6 +1411,11 @@ final class Builder
 
                     break;
 
+                case '--details-limit':
+                    $detailsLimit = $this->requirePositiveIntValue($option[1], '--details-limit');
+
+                    break;
+
                 case '--resolve-dependencies':
                     $resolveDependencies = true;
 
@@ -1629,6 +1636,7 @@ final class Builder
             $repeat,
             $retry,
             $timeout,
+            $detailsLimit,
             $reportUselessTests,
             $resolveDependencies,
             $reverseList,

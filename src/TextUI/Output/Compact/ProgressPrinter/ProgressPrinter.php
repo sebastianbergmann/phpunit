@@ -28,6 +28,7 @@ use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\PreparationStarted;
 use PHPUnit\Event\Test\PrintedUnexpectedOutput;
 use PHPUnit\TextUI\Output\Compact\Renderer;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 
 /**
@@ -43,10 +44,10 @@ final class ProgressPrinter
     private ?Test $currentTest      = null;
     private bool $hasPrintedRecords = false;
 
-    public function __construct(Printer $printer, Facade $facade, bool $displayUnexpectedOutput)
+    public function __construct(Printer $printer, Facade $facade, bool $displayUnexpectedOutput, ?DetailsLimit $detailsLimit)
     {
         $this->printer                 = $printer;
-        $this->renderer                = new Renderer($printer);
+        $this->renderer                = new Renderer($printer, $detailsLimit);
         $this->displayUnexpectedOutput = $displayUnexpectedOutput;
 
         $this->registerSubscribers($facade);

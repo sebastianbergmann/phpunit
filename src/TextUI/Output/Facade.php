@@ -64,6 +64,12 @@ final class Facade
         }
 
         if ($configuration->outputIsCompact()) {
+            $detailsLimit = null;
+
+            if ($configuration->hasDetailsLimit()) {
+                $detailsLimit = new DetailsLimit($configuration->detailsLimit());
+            }
+
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
                 $configuration->displayDetailsOnIncompleteTests() || $configuration->displayDetailsOnAllIssues(),
@@ -75,6 +81,7 @@ final class Facade
                 $configuration->displayDetailsOnPhpunitDeprecations() || $configuration->displayDetailsOnAllIssues(),
                 $configuration->displayDetailsOnPhpunitNotices() || $configuration->displayDetailsOnAllIssues(),
                 $configuration->triggeringTestsLimit(),
+                $detailsLimit,
             );
 
             if (!$extensionCapabilities->replacesProgressOutput()) {
@@ -82,6 +89,7 @@ final class Facade
                     $printer,
                     EventFacade::instance(),
                     !$configuration->disallowTestOutput(),
+                    $detailsLimit,
                 );
             }
         } else {

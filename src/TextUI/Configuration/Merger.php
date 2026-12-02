@@ -1133,6 +1133,12 @@ final readonly class Merger
             $timeout = $cliConfiguration->timeout();
         }
 
+        $detailsLimit = 0;
+
+        if ($cliConfiguration->hasDetailsLimit()) {
+            $detailsLimit = $cliConfiguration->detailsLimit();
+        }
+
         if ($xmlConfiguration->wasLoadedFromFile() && $xmlConfiguration->hasValidationErrors()) {
             if ((new SchemaDetector)->detect($xmlConfiguration->filename())->detected()) {
                 $this->emitter->testRunnerTriggeredPhpunitDeprecation(
@@ -1543,6 +1549,7 @@ final readonly class Merger
             $repeat,
             $retry,
             $timeout,
+            $detailsLimit,
             $includeUncoveredFiles,
             $xmlConfiguration->testSuite(),
             $includeTestSuite,
