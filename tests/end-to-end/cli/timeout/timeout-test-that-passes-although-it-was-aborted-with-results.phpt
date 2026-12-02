@@ -1,14 +1,15 @@
 --TEST--
-The summary does not say OK when the time limit for the test run was exceeded and no test was aborted
---INI--
-disable_functions=pcntl_signal,pcntl_alarm,pcntl_async_signals
+The summary does not say OK when the time limit for the test run was exceeded and the test that was aborted passed
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--timeout';
 $_SERVER['argv'][] = '1';
-$_SERVER['argv'][] = __DIR__ . '/../../_files/timeout/SlowTest.php';
+$_SERVER['argv'][] = __DIR__ . '/../../_files/timeout/TestThatPassesAlthoughItWasAbortedTest.php';
 
 require __DIR__ . '/../../../bootstrap.php';
 

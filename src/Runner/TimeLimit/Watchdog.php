@@ -33,8 +33,7 @@ use function sprintf;
  * signal is only called between two instructions of PHP code. It is not
  * called while the process waits for something that is not PHP code to end:
  * a process that was started using exec() or that is waited for using
- * proc_close(), for instance. It is not called at all when the pcntl
- * extension is not available.
+ * proc_close(), for instance.
  *
  * The watchdog therefore does two things:
  *

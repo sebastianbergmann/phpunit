@@ -186,6 +186,20 @@ final readonly class Application
             DifferBuilder::configureComparatorFactory();
 
             if ($configuration->hasTimeout()) {
+                // a time limit that would only be noticed between two tests
+                // does not limit a test that hangs
+                if (!TimeLimitHandler::canBeEnforced()) {
+                    $this->exitBecauseTestRunCannotBeStarted(
+                        'The time limit for the test run that is configured using --timeout cannot be enforced: the pcntl extension is not available, or its functions pcntl_alarm(), pcntl_signal(), and pcntl_async_signals() are disabled',
+                        Result::EXCEPTION,
+                        true,
+                        $configuration,
+                        $invocation,
+                        $jsonLogger,
+                        null,
+                    );
+                }
+
                 // the time limit covers everything from here on, including
                 // bootstrapping and loading the test suite
                 TimeLimitHandler::init(EventFacade::instance(), $configuration->timeout());

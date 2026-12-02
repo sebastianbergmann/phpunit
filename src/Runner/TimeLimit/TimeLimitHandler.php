@@ -37,8 +37,9 @@ use Throwable;
  * The time limit is checked before a test is started and whenever a test has
  * finished: no test is started after the time limit was exceeded.
  *
- * When the pcntl extension is available, an alarm is additionally set for the
- * point in time at which the time limit is exceeded. Code that is run on
+ * An alarm is additionally set for the point in time at which the time limit
+ * is exceeded. This requires the pcntl extension: a time limit for the test
+ * run can only be configured when canBeEnforced() returns true. Code that is run on
  * behalf of a test and that is running in the test runner's process at that
  * point in time, a test, a before-first-test method, an after-last-test
  * method, or a data provider, is aborted with an exception, so that code that
@@ -56,8 +57,7 @@ use Throwable;
  * the exceeded time limit is over, the test run is stopped right where it is.
  *
  * All of this requires that the test runner's process executes PHP code. A
- * watchdog process takes care of the cases in which it does not, as well as
- * of the case in which the pcntl extension is not available.
+ * watchdog process takes care of the cases in which it does not.
  *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
@@ -81,7 +81,6 @@ final class TimeLimitHandler
     private readonly int $timeLimit;
     private readonly int $deadline;
     private readonly false|int $pid;
-    private readonly bool $canUseAlarm;
 
     /**
      * What is aborted when the time limit is exceeded: the innermost code
@@ -114,6 +113,21 @@ final class TimeLimitHandler
     private ?Watchdog $watchdog = null;
 
     /**
+     * Whether code that is running when the time limit is exceeded can be
+     * aborted, which requires functions of the pcntl extension. Without
+     * them, a test that hangs would keep the test run from ending when its
+     * time limit is exceeded: such a time limit is not a limit.
+     */
+    public static function canBeEnforced(): bool
+    {
+        return function_exists('pcntl_alarm') &&
+               function_exists('pcntl_signal') &&
+               function_exists('pcntl_async_signals');
+    }
+
+    /**
+     * Must only be called when canBeEnforced() returns true.
+     *
      * @param positive-int $timeLimit
      */
     public static function init(Facade $facade, int $timeLimit): void
@@ -282,11 +296,10 @@ final class TimeLimitHandler
      */
     private function __construct(Facade $facade, int $timeLimit)
     {
-        $this->facade      = $facade;
-        $this->timeLimit   = $timeLimit;
-        $this->deadline    = hrtime(true) + ($timeLimit * 1_000_000_000);
-        $this->pid         = getmypid();
-        $this->canUseAlarm = function_exists('pcntl_alarm') && function_exists('pcntl_signal') && function_exists('pcntl_async_signals');
+        $this->facade    = $facade;
+        $this->timeLimit = $timeLimit;
+        $this->deadline  = hrtime(true) + ($timeLimit * 1_000_000_000);
+        $this->pid       = getmypid();
 
         $this->facade->registerSubscribers(
             new TestFinishedSubscriber($this),
@@ -338,7 +351,7 @@ final class TimeLimitHandler
      */
     private function setAlarm(): void
     {
-        if (!$this->canUseAlarm || $this->ended) {
+        if ($this->ended) {
             return;
         }
 
@@ -392,10 +405,6 @@ final class TimeLimitHandler
 
         if ($this->watchdog !== null) {
             $this->watchdog->stop();
-        }
-
-        if (!$this->canUseAlarm) {
-            return;
         }
 
         // @codeCoverageIgnoreStart
