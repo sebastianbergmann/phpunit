@@ -308,8 +308,38 @@ The PHP process ended while this example of the property was run:
     Draw 1 (label): 3
 
 EOT,
-            implode("\n", [...$describe()]),
+            implode("\n", [...$describe(true)]),
         );
+    }
+
+    public function testDescribesAGeneratedExampleWithoutCallingTheCounterexampleFormatterWhenAskedTo(): void
+    {
+        FormattedCounterexamplesTest::$numberOfCalls = 0;
+
+        [, $generators] = $this->generatorsOfPropertyWithFormatter('testIsFalsifiedFromFive');
+
+        $runner      = $this->runnerOfPropertyWithFormatter('testIsFalsifiedFromFive');
+        $source      = ChoiceSource::replay(new ChoiceSequence([7, 3]));
+        $arguments   = $runner->generateArguments($generators, $source);
+        $drawnValues = DrawnValues::from($source);
+
+        $drawnValues->draw(Generators::integers(0, 9), 'label');
+
+        $describe = $runner->describerOfGeneratedExample($arguments, $source, $drawnValues, $generators);
+
+        $this->assertSame(
+            <<<'EOT'
+The PHP process ended while this example of the property was run:
+
+    $value = 7;
+
+    Draw 1 (label): 3
+
+EOT,
+            implode("\n", [...$describe(false)]),
+        );
+
+        $this->assertSame(0, FormattedCounterexamplesTest::$numberOfCalls);
     }
 
     public function testDescribesAGeneratedExampleWithTheStepsOfItsStateMachine(): void
@@ -335,7 +365,7 @@ The PHP process ended while this example of the property was run:
     $machine->increment(amount: 1);
 
 EOT,
-            implode("\n", [...$describe()]),
+            implode("\n", [...$describe(true)]),
         );
     }
 
@@ -354,8 +384,27 @@ The PHP process ended while this example of the property was run:
     value 7, call 1
 
 EOT,
-            implode("\n", [...$describe()]),
+            implode("\n", [...$describe(true)]),
         );
+    }
+
+    public function testDescribesAnExplicitExampleWithoutCallingTheCounterexampleFormatterWhenAskedTo(): void
+    {
+        FormattedCounterexamplesTest::$numberOfCalls = 0;
+
+        $describe = $this->runnerOfPropertyWithFormatter('testIsFalsifiedFromFive')->describerOfExplicitExample(['value' => '7'], ['value' => 7]);
+
+        $this->assertSame(
+            <<<'EOT'
+The PHP process ended while this example of the property was run:
+
+    $value = 7;
+
+EOT,
+            implode("\n", [...$describe(false)]),
+        );
+
+        $this->assertSame(0, FormattedCounterexamplesTest::$numberOfCalls);
     }
 
     /**

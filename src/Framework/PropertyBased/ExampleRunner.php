@@ -126,8 +126,8 @@ final readonly class ExampleRunner
      * like every test, every example has exactly one sequence of events from
      * Test\PreparationStarted to Test\Finished.
      *
-     * @param ?positive-int                $timeLimit the time limit of the example in seconds, null for the configured one
-     * @param ?Closure(): iterable<string> $describe  describes the example, which is printed when the PHP process ends while the example is run, because of a fatal error, for instance
+     * @param ?positive-int                    $timeLimit the time limit of the example in seconds, null for the configured one
+     * @param ?Closure(bool): iterable<string> $describe  describes the example, which is printed when the PHP process ends while the example is run, because of a fatal error, for instance
      *
      * @throws Throwable
      *
@@ -381,16 +381,25 @@ final readonly class ExampleRunner
      * The example is described in parts, of which each is printed before the
      * next one is worked out: the arguments are printed before the
      * counterexample formatter is called, which can end the process as well.
+     * The counterexample formatter is only called when the description is
+     * asked for with it: it is not when the description becomes part of
+     * something that must be written whatever the formatter does.
      *
      * @param array<non-empty-string, mixed>                    $arguments
      * @param array<non-empty-string, AbstractGenerator<mixed>> $generators
      *
-     * @return Closure(): iterable<string>
+     * @return Closure(bool): iterable<string>
      */
     public function describerOfGeneratedExample(array $arguments, ChoiceSource $source, DrawnValues $drawnValues, array $generators): Closure
     {
-        return function () use ($arguments, $source, $drawnValues, $generators): iterable
+        return function (bool $callCounterexampleFormatter) use ($arguments, $source, $drawnValues, $generators): iterable
         {
+            $formatted = static fn (): ?string => null;
+
+            if ($callCounterexampleFormatter) {
+                $formatted = fn (): ?string => $this->formatIgnoringIssues($this->argumentsGeneratedFrom($generators, $source->sequence(), $source->deriver()));
+            }
+
             $exporter = $this->exporter($source->constructions());
             $values   = [];
 
@@ -406,7 +415,7 @@ final readonly class ExampleRunner
                     $values,
                     $drawnValues->stepsExportedWith($exporter),
                 ),
-                fn (): ?string => $this->formatIgnoringIssues($this->argumentsGeneratedFrom($generators, $source->sequence(), $source->deriver())),
+                $formatted,
             );
         };
     }
@@ -418,14 +427,23 @@ final readonly class ExampleRunner
      * @param array<non-empty-string, string> $exportedArguments the arguments of the example, exported as PHP code
      * @param array<non-empty-string, mixed>  $arguments
      *
-     * @return Closure(): iterable<string>
+     * @return Closure(bool): iterable<string>
      */
     public function describerOfExplicitExample(array $exportedArguments, array $arguments): Closure
     {
-        return fn (): iterable => PropertyFalsifiedToStringMapper::mapExampleThatEndedTheProcess(
-            new Event\Code\Counterexample([], $exportedArguments, null, [], []),
-            fn (): ?string => $this->formatIgnoringIssues(static fn (): array => $arguments),
-        );
+        return function (bool $callCounterexampleFormatter) use ($exportedArguments, $arguments): iterable
+        {
+            $formatted = static fn (): ?string => null;
+
+            if ($callCounterexampleFormatter) {
+                $formatted = fn (): ?string => $this->formatIgnoringIssues(static fn (): array => $arguments);
+            }
+
+            return PropertyFalsifiedToStringMapper::mapExampleThatEndedTheProcess(
+                new Event\Code\Counterexample([], $exportedArguments, null, [], []),
+                $formatted,
+            );
+        };
     }
 
     /**

@@ -33,6 +33,7 @@ use function pcntl_async_signals;
 use function pcntl_signal;
 use function preg_match;
 use function realpath;
+use function rtrim;
 use function sprintf;
 use function str_ends_with;
 use function str_replace;
@@ -41,6 +42,7 @@ use function strlen;
 use function substr;
 use function trim;
 use function unlink;
+use Closure;
 use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\EventFacadeIsSealedException;
@@ -2192,9 +2194,9 @@ final readonly class Application
             /**
              * @param non-empty-string $message
              */
-            function (Status $status, string $message, ?Throwable $throwable, ?Test $test) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger): void
+            function (Status $status, string $message, ?Throwable $throwable, ?Test $test, ?Closure $details) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger): bool
             {
-                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $test, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger);
+                return $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $test, $details, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger);
             },
         );
     }
@@ -2207,14 +2209,27 @@ final readonly class Application
      * the test runner did not end it, and right before the test runner ends
      * the process when it crashed or when a second signal was received.
      *
-     * @param non-empty-string  $message
-     * @param ?Throwable        $throwable what made the test runner crash, when it crashed
-     * @param ?Test             $test      the test that was running when the PHP process ended, when the message is about one
-     * @param ?non-empty-string $phase
+     * What describes the end of the PHP process in detail, the example of a
+     * property that was run, for instance, is part of the record that the
+     * compact output prints for the message and of the result of the test
+     * run in JSON format. Both are followed by, or are, what must be written
+     * whatever happens, so the description is worked out without calling
+     * code of the project for them: the counterexample formatter of a
+     * property can end the PHP process as well. Every other output prints
+     * the description after everything else was written, which is why it is
+     * not printed here.
+     *
+     * @param non-empty-string                 $message
+     * @param ?Throwable                       $throwable what made the test runner crash, when it crashed
+     * @param ?Test                            $test      the test that was running when the PHP process ended, when the message is about one
+     * @param ?Closure(bool): iterable<string> $details   describes the end of the PHP process in detail, when there is such a description
+     * @param ?non-empty-string                $phase
+     *
+     * @return bool whether the details are part of what was printed, or must not be printed at all
      *
      * @codeCoverageIgnore
      */
-    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?Test $test, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
+    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?Test $test, ?Closure $details, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): bool
     {
         // what was printed and not yet reported is printed before what is
         // printed here, and not after it when the process ends
@@ -2270,7 +2285,12 @@ final readonly class Application
         // printed when the tests are about to be executed
         $versionWasPrinted = $timer !== null || $duration !== null;
 
+        $description                 = null;
+        $detailsDoNotHaveToBePrinted = false;
+
         if ($configuration->outputIsJson()) {
+            $detailsDoNotHaveToBePrinted = true;
+
             print $output;
 
             // the message is part of the result of the test run in JSON
@@ -2283,9 +2303,17 @@ final readonly class Application
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;
             }
 
+            $detailsDoNotHaveToBePrinted = true;
+
             $text = trim($message);
 
             assert($text !== '');
+
+            $description = $this->descriptionWithoutCodeOfProject($details);
+
+            if ($description !== '') {
+                $text .= "\n\n" . $description;
+            }
 
             OutputFacade::printPrematureEnd($configuration, $output, $text, $invocation, $outcome);
         } else {
@@ -2320,22 +2348,60 @@ final readonly class Application
         }
 
         if ($jsonLogger === null) {
-            return;
+            return $detailsDoNotHaveToBePrinted;
         }
 
         if ($status === Status::Crashed && $throwable !== null) {
             $jsonLogger->finishForTestRunThatCrashed($invocation, $outcome, $result, $throwable);
 
-            return;
+            return $detailsDoNotHaveToBePrinted;
         }
 
         if ($status === Status::Interrupted && $result !== null) {
             $jsonLogger->finish($invocation, $outcome, $result, false);
 
-            return;
+            return $detailsDoNotHaveToBePrinted;
+        }
+
+        if ($description === null) {
+            $description = $this->descriptionWithoutCodeOfProject($details);
+        }
+
+        if ($description !== '') {
+            $message .= "\n\n" . $description;
         }
 
         $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $message, $phase, $test);
+
+        return $detailsDoNotHaveToBePrinted;
+    }
+
+    /**
+     * @param ?Closure(bool): iterable<string> $details
+     *
+     * @codeCoverageIgnore
+     */
+    private function descriptionWithoutCodeOfProject(?Closure $details): string
+    {
+        if ($details === null) {
+            return '';
+        }
+
+        $parts = [];
+
+        try {
+            foreach ($details(false) as $part) {
+                $part = rtrim($part);
+
+                if ($part !== '') {
+                    $parts[] = $part;
+                }
+            }
+        } catch (Throwable) {
+            // the parts that were worked out before are kept
+        }
+
+        return implode("\n\n", $parts);
     }
 
     private function exitWithCrashMessage(Throwable $t): never

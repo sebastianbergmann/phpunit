@@ -152,9 +152,9 @@ final class TestRunner
      * reset by the caller, once the property has been checked or the example
      * has been run on its own.
      *
-     * @param bool                         $collectCodeCoverage whether code coverage is collected for the example, if it is collected at all: it is not for the shrinking attempts and the final replay of the minimal counterexample
-     * @param ?positive-int                $timeLimit           the time limit of the example in seconds, which is enforced instead of the configured one whenever a time limit can be enforced, or null for the configured one
-     * @param ?Closure(): iterable<string> $describe            describes the example, which is printed when the PHP process ends while the example is run
+     * @param bool                             $collectCodeCoverage whether code coverage is collected for the example, if it is collected at all: it is not for the shrinking attempts and the final replay of the minimal counterexample
+     * @param ?positive-int                    $timeLimit           the time limit of the example in seconds, which is enforced instead of the configured one whenever a time limit can be enforced, or null for the configured one
+     * @param ?Closure(bool): iterable<string> $describe            describes the example when the PHP process ends while the example is run, with or without calling the counterexample formatter
      *
      * @throws Exception
      * @throws InvalidArgumentException

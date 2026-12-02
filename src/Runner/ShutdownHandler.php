@@ -36,18 +36,18 @@ final class ShutdownHandler
     private static ?Test $test                 = null;
 
     /**
-     * @var ?Closure(Status, non-empty-string, ?Throwable, ?Test): void
+     * @var ?Closure(Status, non-empty-string, ?Throwable, ?Test, ?Closure(bool): iterable<string>): bool
      */
     private static ?Closure $report = null;
 
     /**
-     * @var ?Closure(): iterable<string>
+     * @var ?Closure(bool): iterable<string>
      */
     private static ?Closure $details = null;
 
     /**
-     * @param ?Closure(): iterable<string> $details returns what is printed after the message, which is only worked out when the PHP process ends prematurely, in parts: each part is printed, after an empty line, before the next one is worked out, so that it is printed even when working out the next one ends the process
-     * @param ?Test                        $test    the test that is running, when the message is about one: the events of a property are only emitted once it has been checked, so this is the only thing that names it when the PHP process ends while it is checked
+     * @param ?Closure(bool): iterable<string> $details returns what describes the end of the PHP process in detail, which is only worked out when the PHP process ends prematurely, in parts, and is passed whether code of the project may be called to work it out: when it is printed after the message, each part is printed, after an empty line, before the next one is worked out, so that it is printed even when working out the next one ends the process
+     * @param ?Test                            $test    the test that is running, when the message is about one: the events of a property are only emitted once it has been checked, so this is the only thing that names it when the PHP process ends while it is checked
      */
     public static function setMessage(string $message, ?Closure $details = null, ?Test $test = null): void
     {
@@ -73,11 +73,18 @@ final class ShutdownHandler
      *
      * The callable is passed how the test run ended, the message that
      * describes this, the throwable that made the test runner crash, if
-     * that is how the test run ended, and the test that was running, if the
-     * message is about one. It prints the message and writes what records
-     * how the test run ended.
+     * that is how the test run ended, the test that was running, if the
+     * message is about one, and what describes the end of the PHP process in
+     * detail, if there is such a description. It prints the message and
+     * writes what records how the test run ended.
      *
-     * @param Closure(Status, non-empty-string, ?Throwable, ?Test): void $report
+     * It returns whether the details are part of what it printed, or must
+     * not be printed at all. When they are not, they are printed after the
+     * callable has returned: something that is printed after the message may
+     * be worked out by code of the project, which can end the PHP process as
+     * well, while what the callable prints and writes must be complete.
+     *
+     * @param Closure(Status, non-empty-string, ?Throwable, ?Test, ?Closure(bool): iterable<string>): bool $report
      */
     public static function reportPrematureEndUsing(Closure $report): void
     {
@@ -117,7 +124,7 @@ final class ShutdownHandler
             return false;
         }
 
-        $report($status, $message, $throwable, null);
+        $report($status, $message, $throwable, null, null);
 
         return true;
     }
@@ -154,20 +161,24 @@ final class ShutdownHandler
                     return;
                 }
 
+                $detailsMustBePrinted = true;
+
                 if (self::$report !== null) {
                     $report = self::$report;
 
                     // the report must not be made again should it end the process
                     self::$report = null;
 
-                    $report(Status::EndedPrematurely, $message, null, self::$test);
+                    if ($report(Status::EndedPrematurely, $message, null, self::$test, self::$details)) {
+                        $detailsMustBePrinted = false;
+                    }
                 } else {
                     print $message . PHP_EOL;
                 }
 
-                if (self::$details !== null) {
+                if (self::$details !== null && $detailsMustBePrinted) {
                     try {
-                        foreach ((self::$details)() as $details) {
+                        foreach ((self::$details)(true) as $details) {
                             $details = rtrim($details);
 
                             if ($details !== '') {
