@@ -21,6 +21,7 @@ use function sprintf;
 use function str_starts_with;
 use function xdebug_is_debugger_active;
 use AssertionError;
+use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Assert;
@@ -29,12 +30,14 @@ use PHPUnit\Framework\IncompleteTestError;
 use PHPUnit\Framework\ProcessIsolationException;
 use PHPUnit\Framework\SkippedTest;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Metadata\Api\CodeCoverage as CodeCoverageMetadataApi;
 use PHPUnit\Metadata\Parser\Registry as MetadataRegistry;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\ErrorHandler;
 use PHPUnit\Runner\Exception;
 use PHPUnit\Runner\ShutdownHandler;
+use PHPUnit\Runner\TimeLimit\TimeLimitExceededException;
 use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
@@ -151,8 +154,17 @@ final class TestRunner
             CodeCoverage::instance()->start($test);
         }
 
+        $reportWhenTestRunIsStopped = null;
+
+        if (TimeLimitHandler::isActive()) {
+            $reportWhenTestRunIsStopped = function (TimeLimitExceededException $e) use ($test): void
+            {
+                $this->reportTestThatWasRunningWhenTestRunWasStopped($test, $e);
+            };
+        }
+
         try {
-            TimeLimitHandler::enterTest();
+            TimeLimitHandler::enterTest($reportWhenTestRunIsStopped);
 
             if ($this->canTimeLimitBeEnforced() &&
                 $this->shouldTimeLimitBeEnforced($test)) {
@@ -386,6 +398,41 @@ final class TestRunner
         }
 
         return false;
+    }
+
+    /**
+     * A test run that does not end after its time limit was exceeded is
+     * stopped while a test is running: the test did not let itself be aborted
+     * or the code that is run after it to clean up does not end.
+     *
+     * @codeCoverageIgnore
+     */
+    private function reportTestThatWasRunningWhenTestRunWasStopped(TestCase $test, TimeLimitExceededException $e): void
+    {
+        if ($test->status()->isUnknown()) {
+            $throwable = ThrowableBuilder::from($e);
+
+            $test->setStatus(TestStatus::error($e->getMessage()));
+
+            if (!$test->wasPrepared()) {
+                $this->emitter->testPreparationErrored(
+                    $test->valueObjectForEvents(),
+                    $throwable,
+                );
+            }
+
+            $this->emitter->testErrored(
+                $test->valueObjectForEvents(),
+                $throwable,
+            );
+        }
+
+        if ($test->wasPrepared()) {
+            $this->emitter->testFinished(
+                $test->valueObjectForEvents(),
+                $test->numberOfAssertionsPerformed(),
+            );
+        }
     }
 
     private function timeLimitFor(TestCase $test): int

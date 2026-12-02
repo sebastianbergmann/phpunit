@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\TimeLimit;
 
+use const PHP_EOL;
 use const SIGALRM;
 use function array_key_last;
 use function array_pop;
@@ -17,11 +18,18 @@ use function ceil;
 use function function_exists;
 use function getmypid;
 use function hrtime;
+use function ob_end_clean;
+use function ob_get_level;
 use function pcntl_alarm;
 use function pcntl_async_signals;
 use function pcntl_signal;
 use function sprintf;
+use function trim;
+use Closure;
 use PHPUnit\Event\Facade;
+use PHPUnit\Runner\ShutdownHandler;
+use PHPUnit\Util\Filter;
+use Throwable;
 
 /**
  * Enforces the wall-clock time limit for the entire test run.
@@ -42,6 +50,11 @@ use PHPUnit\Event\Facade;
  * the point in time at which the time limit is exceeded as its deadline and
  * is terminated when it is still running then.
  *
+ * Code that is not aborted, or that does not let itself be aborted because it
+ * catches the exception, must not keep the test run from ending either: when
+ * the execution of the tests has not ended when the grace period that follows
+ * the exceeded time limit is over, the test run is stopped right where it is.
+ *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
@@ -53,7 +66,9 @@ final class TimeLimitHandler
      * instance to clean up, may take.
      */
     private const int GRACE_PERIOD_IN_SECONDS = 2;
-    private static ?self $instance            = null;
+
+    private const int SHELL_EXIT_CODE = 124;
+    private static ?self $instance    = null;
     private readonly Facade $facade;
 
     /**
@@ -66,9 +81,11 @@ final class TimeLimitHandler
 
     /**
      * What is aborted when the time limit is exceeded: the innermost code
-     * that is run on behalf of a test and that is running right now.
+     * that is run on behalf of a test and that is running right now. A test
+     * comes with a callable that reports it when the test run is stopped
+     * while the test is running.
      *
-     * @var list<non-empty-string>
+     * @var list<array{0: non-empty-string, 1: ?Closure(TimeLimitExceededException): void}>
      */
     private array $abortableCode = [];
 
@@ -78,6 +95,18 @@ final class TimeLimitHandler
      */
     private bool $limitReached = false;
     private bool $exceeded     = false;
+
+    /**
+     * The point in time, as returned by hrtime(true), at which the test run
+     * is stopped when the execution of the tests has not ended by then.
+     */
+    private int $pointOfNoReturn = 0;
+    private bool $ended          = false;
+
+    /**
+     * @var ?Closure(non-empty-string): never
+     */
+    private ?Closure $stop = null;
 
     /**
      * @param positive-int $timeLimit
@@ -90,17 +119,31 @@ final class TimeLimitHandler
     }
 
     /**
+     * Whether a time limit for the test run is configured.
+     */
+    public static function isActive(): bool
+    {
+        return self::$instance !== null;
+    }
+
+    /**
      * Marks the beginning of a test that is run in the same process as the
      * test runner and that is aborted when the time limit is exceeded while
      * it is running.
+     *
+     * The callable, when there is one, is called when the test run is stopped
+     * while the test is running, because it did not end after the time limit
+     * was exceeded. It is passed the exception to report the test with.
+     *
+     * @param ?Closure(TimeLimitExceededException): void $reportWhenTestRunIsStopped
      */
-    public static function enterTest(): void
+    public static function enterTest(?Closure $reportWhenTestRunIsStopped = null): void
     {
         if (self::$instance === null) {
             return;
         }
 
-        self::$instance->enter('This test');
+        self::$instance->enter('This test', $reportWhenTestRunIsStopped);
     }
 
     /**
@@ -114,7 +157,7 @@ final class TimeLimitHandler
             return;
         }
 
-        self::$instance->enter('This method');
+        self::$instance->enter('This method', null);
     }
 
     /**
@@ -127,7 +170,7 @@ final class TimeLimitHandler
             return;
         }
 
-        self::$instance->enter('This data provider');
+        self::$instance->enter('This data provider', null);
     }
 
     /**
@@ -140,6 +183,36 @@ final class TimeLimitHandler
         }
 
         self::$instance->leaveAbortableCode();
+    }
+
+    /**
+     * Configures how the test run is stopped when it does not end by itself
+     * after the time limit was exceeded. The callable is passed the reason
+     * why the test run is stopped and has to end the process.
+     *
+     * @param Closure(non-empty-string): never $stop
+     */
+    public static function stopTestRunUsing(Closure $stop): void
+    {
+        if (self::$instance === null) {
+            return;
+        }
+
+        self::$instance->stop = $stop;
+    }
+
+    /**
+     * Marks the end of what the time limit applies to: bootstrapping, loading
+     * the tests, and running them. What the test runner does after that, for
+     * instance generating a code coverage report, is not stopped.
+     */
+    public static function executionOfTestsHasEnded(): void
+    {
+        if (self::$instance === null) {
+            return;
+        }
+
+        self::$instance->end();
     }
 
     /**
@@ -223,18 +296,20 @@ final class TimeLimitHandler
             return;
         }
 
-        $this->limitReached = true;
-        $this->exceeded     = true;
+        $this->exceeded = true;
+
+        $this->limitWasReached();
 
         $this->facade->emitter()->testRunnerTimeLimitExceeded($this->timeLimit);
     }
 
     /**
-     * @param non-empty-string $code
+     * @param non-empty-string                           $code
+     * @param ?Closure(TimeLimitExceededException): void $reportWhenTestRunIsStopped
      */
-    private function enter(string $code): void
+    private function enter(string $code, ?Closure $reportWhenTestRunIsStopped): void
     {
-        $this->abortableCode[] = $code;
+        $this->abortableCode[] = [$code, $reportWhenTestRunIsStopped];
 
         $this->setAlarm();
     }
@@ -256,22 +331,60 @@ final class TimeLimitHandler
      */
     private function setAlarm(): void
     {
-        if (!$this->canUseAlarm || $this->limitReached) {
+        if (!$this->canUseAlarm || $this->ended) {
             return;
         }
 
         // @codeCoverageIgnoreStart
-        $remaining = $this->deadline - hrtime(true);
-
-        if ($remaining <= 0) {
-            $this->limitReached = true;
+        if (!$this->limitReached && hrtime(true) >= $this->deadline) {
+            $this->limitWasReached();
 
             return;
         }
 
+        $pointInTime = $this->deadline;
+
+        if ($this->limitReached) {
+            $pointInTime = $this->pointOfNoReturn;
+        }
+
+        $seconds = (int) ceil(($pointInTime - hrtime(true)) / 1_000_000_000);
+
+        if ($seconds < 1) {
+            $seconds = 1;
+        }
+
         pcntl_signal(SIGALRM, $this->handleAlarm(...));
         pcntl_async_signals(true);
-        pcntl_alarm((int) ceil($remaining / 1_000_000_000));
+        pcntl_alarm($seconds);
+        // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * From now on, nothing is aborted anymore and the grace period begins.
+     */
+    private function limitWasReached(): void
+    {
+        if ($this->limitReached) {
+            return;
+        }
+
+        $this->limitReached    = true;
+        $this->pointOfNoReturn = hrtime(true) + (self::GRACE_PERIOD_IN_SECONDS * 1_000_000_000);
+
+        $this->setAlarm();
+    }
+
+    private function end(): void
+    {
+        $this->ended = true;
+
+        if (!$this->canUseAlarm) {
+            return;
+        }
+
+        // @codeCoverageIgnoreStart
+        pcntl_alarm(0);
         // @codeCoverageIgnoreEnd
     }
 
@@ -286,8 +399,18 @@ final class TimeLimitHandler
             return;
         }
 
-        if ($this->limitReached) {
+        if ($this->ended) {
             return;
+        }
+
+        if ($this->limitReached) {
+            if (hrtime(true) < $this->pointOfNoReturn) {
+                $this->setAlarm();
+
+                return;
+            }
+
+            $this->stopTestRun();
         }
 
         // an alarm that was not set by this class
@@ -297,7 +420,7 @@ final class TimeLimitHandler
             return;
         }
 
-        $this->limitReached = true;
+        $this->limitWasReached();
 
         $innermost = array_key_last($this->abortableCode);
 
@@ -305,7 +428,114 @@ final class TimeLimitHandler
             return;
         }
 
-        throw $this->aborted($this->abortableCode[$innermost]);
+        throw $this->aborted($this->abortableCode[$innermost][0]);
+    }
+
+    /**
+     * @codeCoverageIgnore
+     */
+    private function stopTestRun(): never
+    {
+        $this->end();
+
+        // a test that is stopped is not a test that ended the process
+        ShutdownHandler::resetMessage();
+
+        // output that the code that is stopped has printed must not be
+        // flushed after the result of the test run when the process ends
+        $level = ob_get_level();
+
+        while ($level > 0) {
+            @ob_end_clean();
+
+            $previousLevel = $level;
+            $level         = ob_get_level();
+
+            if ($level >= $previousLevel) {
+                break;
+            }
+        }
+
+        $message = $this->reasonForStoppingTestRun($this->reportTestThatIsRunning());
+
+        try {
+            $this->checkTimeLimit();
+
+            if ($this->stop !== null) {
+                ($this->stop)($message);
+            }
+        } catch (Throwable) {
+            // the process is ended below
+        }
+
+        print $message . PHP_EOL;
+
+        exit(self::SHELL_EXIT_CODE);
+    }
+
+    /**
+     * Reports the test that is running, when there is one that can be
+     * reported, with where it was when the test run was stopped.
+     *
+     * @codeCoverageIgnore
+     */
+    private function reportTestThatIsRunning(): bool
+    {
+        $reported = false;
+
+        foreach ($this->abortableCode as $abortableCode) {
+            if ($abortableCode[1] === null) {
+                continue;
+            }
+
+            try {
+                $abortableCode[1]($this->aborted($abortableCode[0]));
+
+                $reported = true;
+            } catch (Throwable) {
+                // the test run is stopped no matter what
+            }
+        }
+
+        return $reported;
+    }
+
+    /**
+     * @codeCoverageIgnore
+     *
+     * @return non-empty-string
+     */
+    private function reasonForStoppingTestRun(bool $testWasReported): string
+    {
+        $unitForTimeLimit = 'seconds';
+
+        if ($this->timeLimit === 1) {
+            $unitForTimeLimit = 'second';
+        }
+
+        $message = sprintf(
+            'The test run did not end within %d seconds after the time limit of %d %s for the test run was exceeded and was stopped',
+            self::GRACE_PERIOD_IN_SECONDS,
+            $this->timeLimit,
+            $unitForTimeLimit,
+        );
+
+        // the test that was running is reported with where it was
+        if ($testWasReported) {
+            return $message;
+        }
+
+        $stackTrace = trim(
+            Filter::stackTraceFromThrowableAsString(
+                new TimeLimitExceededException($message),
+            ),
+        );
+
+        if ($stackTrace === '') {
+            return $message;
+        }
+
+        return $message . ' while this code was running:' . "\n\n" . $stackTrace;
     }
 
     private function childProcessDeadline(): int
@@ -314,7 +544,9 @@ final class TimeLimitHandler
             return $this->deadline;
         }
 
-        return $this->deadline + (self::GRACE_PERIOD_IN_SECONDS * 1_000_000_000);
+        $this->limitWasReached();
+
+        return $this->pointOfNoReturn;
     }
 
     /**

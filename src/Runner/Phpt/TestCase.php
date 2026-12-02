@@ -45,6 +45,7 @@ use function sys_get_temp_dir;
 use function trim;
 use function unlink;
 use function unserialize;
+use Closure;
 use PHPUnit\Event\Code\Phpt;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
@@ -675,7 +676,20 @@ final class TestCase implements Reorderable, SelfDescribing, Test
             }
         } else {
             try {
-                $output = $this->runCodeInLocalSandbox($skipIfCode);
+                $output = $this->runCodeInLocalSandbox(
+                    $skipIfCode,
+                    function (TimeLimitExceededException $e) use ($emitter): void
+                    {
+                        // @codeCoverageIgnoreStart
+                        $emitter->testErrored(
+                            $this->valueObjectForEvents(),
+                            ThrowableBuilder::from($e),
+                        );
+
+                        $emitter->testFinished($this->valueObjectForEvents(), 0);
+                        // @codeCoverageIgnoreEnd
+                    },
+                );
             } catch (TimeLimitExceededException $e) {
                 $emitter->testErrored(
                     $this->valueObjectForEvents(),
@@ -788,7 +802,10 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         return false;
     }
 
-    private function runCodeInLocalSandbox(string $code): string
+    /**
+     * @param Closure(TimeLimitExceededException): void $reportWhenTestRunIsStopped
+     */
+    private function runCodeInLocalSandbox(string $code, Closure $reportWhenTestRunIsStopped): string
     {
         $code = preg_replace('/^<\?(?:php)?|\?>\s*+$/', '', $code);
 
@@ -803,7 +820,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         ob_start();
 
         try {
-            TimeLimitHandler::enterTest();
+            TimeLimitHandler::enterTest($reportWhenTestRunIsStopped);
 
             @eval($code);
         } finally {
@@ -840,7 +857,15 @@ final class TestCase implements Reorderable, SelfDescribing, Test
             $emitter->childProcessFinished(ChildProcessReason::PhptCleanSection, $jobResult->stdout(), $jobResult->stderr(), $jobResult->exitCode(), $jobResult->signal());
         } else {
             try {
-                $output = $this->runCodeInLocalSandbox($cleanCode);
+                $output = $this->runCodeInLocalSandbox(
+                    $cleanCode,
+                    function () use ($emitter): void
+                    {
+                        // @codeCoverageIgnoreStart
+                        $emitter->testFinished($this->valueObjectForEvents(), 0);
+                        // @codeCoverageIgnoreEnd
+                    },
+                );
             } catch (TimeLimitExceededException) {
                 // the test has already been run and the test run is stopped after it
                 return;

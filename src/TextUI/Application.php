@@ -188,6 +188,16 @@ final readonly class Application
                 // the time limit covers everything from here on, including
                 // bootstrapping and loading the test suite
                 TimeLimitHandler::init(EventFacade::instance(), $configuration->timeout());
+
+                // until the tests are run, a test run that has to be stopped
+                // because it does not end after its time limit was exceeded
+                // is a test run that could not be started
+                TimeLimitHandler::stopTestRunUsing(
+                    function (string $message) use ($configuration, $invocation, $jsonLogger): never
+                    {
+                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, $invocation, $jsonLogger, null);
+                    },
+                );
             }
 
             new PhpHandler($this->emitter)->handle($configuration->php());
@@ -312,6 +322,40 @@ final readonly class Application
                 $started = true;
                 $runner  = new TestRunner($this->emitter);
 
+                // from here on, a test run that has to be stopped because it
+                // does not end after its time limit was exceeded has a result
+                TimeLimitHandler::stopTestRunUsing(
+                    /**
+                     * @param non-empty-string $message
+                     */
+                    function (string $message) use ($configuration, $extensionCapabilities, $printer, $testDoxResultCollector, $timer, $baselineGenerator, $invocation, $otrLogger, $jsonLogger): never
+                    {
+                        $this->emitter->testRunnerTriggeredPhpunitWarning($message);
+
+                        // what is written when the execution of the tests
+                        // ends, for instance logfiles, is also written for
+                        // a test run that is stopped
+                        $this->emitter->testRunnerExecutionAborted();
+                        $this->emitter->testRunnerExecutionFinished();
+                        $this->emitter->testRunnerFinished();
+
+                        exit(
+                            $this->finish(
+                                $configuration,
+                                $extensionCapabilities,
+                                $printer,
+                                $testDoxResultCollector,
+                                $timer,
+                                $baselineGenerator,
+                                $invocation,
+                                $otrLogger,
+                                $jsonLogger,
+                                true,
+                            ),
+                        );
+                    },
+                );
+
                 $runner->run(
                     $configuration,
                     $testRunHistory,
@@ -347,6 +391,9 @@ final readonly class Application
      */
     private function finish(Configuration $configuration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, bool $started): int
     {
+        // the time limit for the test run does not apply to what follows
+        TimeLimitHandler::executionOfTestsHasEnded();
+
         $duration = $timer->stop();
 
         $testDoxResult = null;
