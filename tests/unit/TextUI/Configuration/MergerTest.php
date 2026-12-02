@@ -307,6 +307,7 @@ final class MergerTest extends TestCase
             'html',
             '--coverage-jsonl',
             'jsonl',
+            '--gaps-only',
             '--coverage-openclover',
             'openclover.xml',
             '--coverage-text=coverage.txt',
@@ -328,6 +329,7 @@ final class MergerTest extends TestCase
         $this->assertSame('crap4j.xml', $mergedConfig->coverageCrap4j());
         $this->assertSame('html', $mergedConfig->coverageHtml());
         $this->assertSame('jsonl', $mergedConfig->coverageJsonl());
+        $this->assertTrue($mergedConfig->coverageJsonlGapsOnly());
         $this->assertSame('openclover.xml', $mergedConfig->coverageOpenClover());
         $this->assertSame('coverage.txt', $mergedConfig->coverageText());
         $this->assertTrue($mergedConfig->coverageTextShowUncoveredFiles());

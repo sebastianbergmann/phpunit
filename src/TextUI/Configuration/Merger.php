@@ -576,6 +576,7 @@ final readonly class Merger
         $coverageHtmlColorBreadcrumbsDark   = $defaultColors->breadcrumbsDark();
         $coverageHtmlCustomCssFile          = null;
         $coverageJsonl                      = null;
+        $coverageJsonlGapsOnly              = false;
         $coverageOpenClover                 = null;
         $coveragePhp                        = null;
         $coverageText                       = null;
@@ -675,6 +676,12 @@ final readonly class Merger
             $coverageJsonl = $cliConfiguration->coverageJsonl();
         } elseif ($coverageFromXmlConfiguration && $xmlConfiguration->codeCoverage()->hasJsonl()) {
             $coverageJsonl = $xmlConfiguration->codeCoverage()->jsonl()->target()->path();
+        }
+
+        if ($cliConfiguration->hasGapsOnly()) {
+            $coverageJsonlGapsOnly = $cliConfiguration->gapsOnly();
+        } elseif ($coverageFromXmlConfiguration && $xmlConfiguration->codeCoverage()->hasJsonl()) {
+            $coverageJsonlGapsOnly = $xmlConfiguration->codeCoverage()->jsonl()->gapsOnly();
         }
 
         if ($cliConfiguration->hasCoverageOpenClover()) {
@@ -1414,6 +1421,7 @@ final readonly class Merger
             $coverageHtmlColorBreadcrumbsDark,
             $coverageHtmlCustomCssFile,
             $coverageJsonl,
+            $coverageJsonlGapsOnly,
             $coverageOpenClover,
             $coveragePhp,
             $coverageText,

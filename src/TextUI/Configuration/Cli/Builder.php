@@ -65,6 +65,7 @@ final class Builder
         'without-class-view',
         'without-file-view',
         'coverage-jsonl=',
+        'gaps-only',
         'coverage-openclover=',
         'coverage-php=',
         'coverage-text==',
@@ -327,6 +328,7 @@ final class Builder
         $withoutClassView                         = null;
         $withoutFileView                          = null;
         $coverageJsonl                            = null;
+        $gapsOnly                                 = null;
         $coverageOpenClover                       = null;
         $coveragePhp                              = null;
         $coverageText                             = null;
@@ -577,6 +579,11 @@ final class Builder
 
                 case '--coverage-jsonl':
                     $coverageJsonl = $option[1];
+
+                    break;
+
+                case '--gaps-only':
+                    $gapsOnly = true;
 
                     break;
 
@@ -1526,6 +1533,7 @@ final class Builder
             $withoutClassView,
             $withoutFileView,
             $coverageJsonl,
+            $gapsOnly,
             $coverageOpenClover,
             $coveragePhp,
             $coverageText,

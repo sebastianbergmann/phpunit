@@ -350,6 +350,7 @@ final class Help
                 ['arg' => '--without-class-view', 'desc' => 'Render code coverage report in HTML format without class view'],
                 ['arg' => '--without-file-view', 'desc' => 'Render code coverage report in HTML format without file view'],
                 ['arg' => '--coverage-jsonl <dir>', 'desc' => 'Write code coverage report in JSONL format to directory'],
+                ['arg' => '--gaps-only', 'desc' => 'Option for code coverage report in JSONL format: only report what is not covered'],
                 ['arg' => '--coverage-php <file>', 'desc' => 'Write serialized code coverage data to file'],
                 ['arg' => '--coverage-text=<file>', 'desc' => 'Write code coverage report in text format to file [default: standard output]'],
                 ['arg' => '--only-summary-for-coverage-text', 'desc' => 'Option for code coverage report in text format: only show summary'],
