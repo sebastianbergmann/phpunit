@@ -18,11 +18,14 @@ use function array_keys;
 use function array_sum;
 use function count;
 use function explode;
+use function hash;
+use function in_array;
 use function is_array;
 use function is_numeric;
 use function is_string;
 use function json_encode;
 use function round;
+use function serialize;
 use function strrpos;
 use function substr;
 use DateTimeImmutable;
@@ -94,6 +97,11 @@ use PHPUnit\TextUI\Output\Printer;
  * the size of the document does not depend on the size of the test suite
  * when nothing went wrong.
  *
+ * What is observed in the same way for more than one test of a test method,
+ * for instance the same failure for each data set of a data provider, is one
+ * observation that lists these tests, so that the size of the document does
+ * not depend on the number of data sets either.
+ *
  * Everything a consumer is meant to make a decision on is an enumerated
  * string: no decision requires the text of a message to be interpreted.
  *
@@ -121,6 +129,13 @@ final class JsonLogger
      * @var list<Observation>
      */
     private array $observations = [];
+
+    /**
+     * The test method of each test for which an observation was recorded.
+     *
+     * @var array<non-empty-string, non-empty-string>
+     */
+    private array $testMethods = [];
 
     /**
      * @var ?non-empty-string
@@ -222,7 +237,7 @@ final class JsonLogger
                     'risky'      => $outcome->numberOfRiskyTests(),
                     'assertions' => $outcome->numberOfAssertions(),
                 ],
-                'observations' => $this->observations,
+                'observations' => $this->grouped($this->observations),
             ],
         );
     }
@@ -975,9 +990,112 @@ final class JsonLogger
 
         if ($test instanceof TestMethod) {
             $result['line'] = $test->line();
+
+            $this->testMethods[$test->id()] = $test->className() . '::' . $test->methodName();
         }
 
         return $result;
+    }
+
+    /**
+     * Observations for tests of the same test method that do not differ in
+     * anything but the test become one observation: the one for the first of
+     * these tests, which then has "count", the number of observations it
+     * stands for, and "tests", the tests they were made for.
+     *
+     * This does not lose information: tests of the same test method are
+     * declared in the same file and on the same line. An observation whose
+     * message names the data set it was made for is not the same as any
+     * other and is listed on its own.
+     *
+     * @param list<Observation> $observations
+     *
+     * @return list<Observation>
+     */
+    private function grouped(array $observations): array
+    {
+        $groups = [];
+
+        foreach ($observations as $index => $observation) {
+            $test = $this->testMethodOf($observation);
+
+            if ($test === null) {
+                // the hash that is the key of a group does not contain this character
+                $groups['#' . $index] = ['observation' => $observation, 'count' => 1, 'tests' => []];
+
+                continue;
+            }
+
+            $withoutTest = $observation;
+
+            unset($withoutTest['test']);
+
+            $group = hash('sha256', $test['method'] . "\0" . serialize($withoutTest));
+
+            if (!isset($groups[$group])) {
+                $groups[$group] = ['observation' => $observation, 'count' => 1, 'tests' => [$test['id']]];
+
+                continue;
+            }
+
+            $groups[$group]['count']++;
+
+            if (!in_array($test['id'], $groups[$group]['tests'], true)) {
+                $groups[$group]['tests'][] = $test['id'];
+            }
+        }
+
+        $result = [];
+
+        foreach ($groups as $group) {
+            if ($group['count'] === 1) {
+                $result[] = $group['observation'];
+
+                continue;
+            }
+
+            $observation = [];
+
+            foreach ($group['observation'] as $key => $value) {
+                $observation[$key] = $value;
+
+                if ($key === 'test') {
+                    $observation['count'] = $group['count'];
+                    $observation['tests'] = $group['tests'];
+                }
+            }
+
+            $result[] = $observation;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The test of an observation that was made for a test of a test method,
+     * and that test method.
+     *
+     * @param Observation $observation
+     *
+     * @return ?array{id: non-empty-string, method: non-empty-string}
+     */
+    private function testMethodOf(array $observation): ?array
+    {
+        if (!isset($observation['test']) || !is_array($observation['test'])) {
+            return null;
+        }
+
+        if (!isset($observation['test']['id']) || !is_string($observation['test']['id'])) {
+            return null;
+        }
+
+        $id = $observation['test']['id'];
+
+        if ($id === '' || !isset($this->testMethods[$id])) {
+            return null;
+        }
+
+        return ['id' => $id, 'method' => $this->testMethods[$id]];
     }
 
     /**

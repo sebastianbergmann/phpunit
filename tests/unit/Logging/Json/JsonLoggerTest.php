@@ -23,7 +23,11 @@ use PHPUnit\Event\AbstractEventTestCase;
 use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\Code;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
+use PHPUnit\Event\Code\Phpt;
+use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestCollection;
+use PHPUnit\Event\Code\TestDoxBuilder;
+use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
@@ -34,6 +38,8 @@ use PHPUnit\Event\Test\PhpunitDeprecationTriggered;
 use PHPUnit\Event\Test\PhpunitNoticeTriggered;
 use PHPUnit\Event\Test\PreparationStarted;
 use PHPUnit\Event\Test\Skipped;
+use PHPUnit\Event\TestData\DataFromDataProvider;
+use PHPUnit\Event\TestData\TestDataCollection;
 use PHPUnit\Event\TestRunner\ChildProcessErrored;
 use PHPUnit\Event\TestRunner\ChildProcessFinished;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
@@ -54,6 +60,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
@@ -842,6 +849,171 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertSame(['message' => 20], $observation['truncated']);
     }
 
+    public function testListsWhatIsObservedInTheSameWayForTestsOfTheSameTestMethodOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 1), 'another message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 2), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testTwo', 0), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 'name'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 5),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(3, $observations);
+
+        $this->assertSame(
+            [
+                'kind'     => 'failure',
+                'origin'   => 'test',
+                'failsRun' => true,
+                'test'     => [
+                    'id'   => 'FooTest::testOne#0',
+                    'file' => 'FooTest.php',
+                    'line' => 1,
+                ],
+                'count' => 3,
+                'tests' => [
+                    'FooTest::testOne#0',
+                    'FooTest::testOne#2',
+                    'FooTest::testOne#name',
+                ],
+                'throwable' => [
+                    'class' => 'PHPUnit\Framework\ExpectationFailedException',
+                    'type'  => 'assertion',
+                ],
+                'message' => 'message',
+                'file'    => 'FooTest.php',
+                'line'    => 1,
+                'trace'   => ['FooTest.php:1'],
+            ],
+            $observations[0],
+        );
+
+        $this->assertSame('FooTest::testOne#1', $observations[1]['test']['id']);
+        $this->assertSame('another message', $observations[1]['message']);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+        $this->assertArrayNotHasKey('tests', $observations[1]);
+
+        $this->assertSame('FooTest::testTwo#0', $observations[2]['test']['id']);
+        $this->assertSame('message', $observations[2]['message']);
+        $this->assertArrayNotHasKey('count', $observations[2]);
+        $this->assertArrayNotHasKey('tests', $observations[2]);
+    }
+
+    public function testCountsWhatIsObservedInTheSameWayMoreThanOnceForTheSameTest(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $test, 'message'));
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $test, 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['FooTest::testBar'], $observations[0]['tests']);
+    }
+
+    public function testDoesNotListDifferentKindsOfObservationsForTestsOfTheSameTestMethodOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message'));
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $this->testMethodWithDataSet('testOne', 1), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['failure', 'skipped'], array_column($observations, 'kind'));
+        $this->assertArrayNotHasKey('count', $observations[0]);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+    }
+
+    public function testDoesNotListWhatIsObservedInTheSameWayForTestsThatAreNotTestMethodsOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed(new Phpt('one.phpt'), 'message'));
+        $logger->testFailed($this->failed(new Phpt('one.phpt'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(2, $observations);
+        $this->assertArrayNotHasKey('count', $observations[0]);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+    }
+
+    public function testComparesDetailsBeforeTheyAreLimited(): void
+    {
+        $logfile = $this->bufferingPrinter();
+        $output  = $this->bufferingPrinter();
+        $logger  = new JsonLogger(new Facade, $logfile, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message that is long'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 1), 'message that is long'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 2), 'message that is longer'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 3),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $complete = $this->decode($logfile->buffer())['observations'];
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $limited = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(2, $complete);
+        $this->assertSame(2, $complete[0]['count']);
+        $this->assertSame('message that is long', $complete[0]['message']);
+        $this->assertSame('message that is longer', $complete[1]['message']);
+
+        $this->assertCount(2, $limited);
+        $this->assertSame(2, $limited[0]['count']);
+        $this->assertSame(['FooTest::testOne#0', 'FooTest::testOne#1'], $limited[0]['tests']);
+        $this->assertSame('message th', $limited[0]['message']);
+        $this->assertSame(['message' => 20], $limited[0]['truncated']);
+        $this->assertSame('message th', $limited[1]['message']);
+        $this->assertSame(['message' => 22], $limited[1]['truncated']);
+        $this->assertArrayNotHasKey('count', $limited[1]);
+    }
+
     /**
      * @return list<string>
      */
@@ -854,6 +1026,38 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         return array_column($this->document()['observations'], 'kind');
+    }
+
+    private function failed(Test $test, string $message): Failed
+    {
+        return new Failed(
+            $this->telemetryInfo(),
+            $test,
+            new Throwable(
+                'PHPUnit\Framework\ExpectationFailedException',
+                $message,
+                $message,
+                "FooTest.php:1\n",
+                null,
+                false,
+            ),
+            null,
+        );
+    }
+
+    private function testMethodWithDataSet(string $methodName, int|string $dataSetName): TestMethod
+    {
+        return new TestMethod(
+            'FooTest',
+            $methodName,
+            'FooTest.php',
+            1,
+            TestDoxBuilder::fromClassNameAndMethodName('Foo', $methodName),
+            MetadataCollection::fromArray([]),
+            TestDataCollection::fromArray([
+                DataFromDataProvider::from($dataSetName, 'data', 'data'),
+            ]),
+        );
     }
 
     private function bufferingPrinter(): Printer
