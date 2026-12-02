@@ -1258,6 +1258,116 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testWritesDocumentForTestRunThatEndedPrematurelyWhileTestWasRunning(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $logger->testPrepared();
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            new Outcome(
+                new DateTimeImmutable('2026-12-04T11:00:02.654321+01:00'),
+                Status::EndedPrematurely,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+                new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+                null,
+                0.0,
+            ),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('ended-prematurely', $document['outcome']['status']);
+        $this->assertSame(2, $document['outcome']['shellExitCode']);
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test',
+                    'phase'    => 'test',
+                    'failsRun' => true,
+                    'test'     => [
+                        'id'   => 'FooTest::testBar',
+                        'file' => 'FooTest.php',
+                        'line' => 1,
+                    ],
+                    'message' => 'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyWhileNoTestWasRunning(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $logger->testFinished();
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process.',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test-runner',
+                    'failsRun' => true,
+                    'message'  => 'Fatal error: Premature end of PHP process.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyOnlyOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(),
+        );
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(),
+            'Fatal error: Premature end of PHP process.',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(1, substr_count($output->buffer(), "\n"));
+    }
+
     /**
      * @return list<string>
      */

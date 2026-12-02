@@ -37,6 +37,13 @@ enum Status: string
     case TimeLimitExceeded = 'time-limit-exceeded';
 
     /**
+     * The PHP process ended while tests were executed, and it was not the
+     * test runner that ended it: a test called exit(), for instance, or PHP
+     * raised an error that ends the process.
+     */
+    case EndedPrematurely = 'ended-prematurely';
+
+    /**
      * No test was run because the test run could not be started, for instance
      * because code coverage was requested and cannot be collected.
      */

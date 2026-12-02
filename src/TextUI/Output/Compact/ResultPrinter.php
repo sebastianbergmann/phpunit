@@ -240,6 +240,10 @@ final readonly class ResultPrinter
             return 'NOT STARTED';
         }
 
+        if ($status === Status::EndedPrematurely) {
+            return 'ENDED PREMATURELY';
+        }
+
         return 'OK';
     }
 

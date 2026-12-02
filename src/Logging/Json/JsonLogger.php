@@ -138,6 +138,7 @@ final class JsonLogger
      * @var ?non-empty-string
      */
     private ?string $currentTestId = null;
+    private ?Test $currentTest     = null;
 
     /**
      * @var ?non-empty-string
@@ -240,6 +241,49 @@ final class JsonLogger
     }
 
     /**
+     * Writes the document for a test run that did not reach its end because
+     * the PHP process ended while tests were executed: a test called exit(),
+     * for instance, or PHP raised an error that ends the process.
+     *
+     * The test that was running, when there was one, is not counted as a
+     * test that was run. It is what the observation of the premature end is
+     * about.
+     *
+     * @param non-empty-string $message
+     */
+    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, TestResult $result, string $message): void
+    {
+        if ($this->finished) {
+            return;
+        }
+
+        $observation = [
+            'kind'   => 'premature-end',
+            'origin' => 'test-runner',
+        ];
+
+        if ($this->currentTest !== null) {
+            $observation['origin'] = 'test';
+
+            if ($this->phase !== null) {
+                $observation['phase'] = $this->phase;
+            }
+        }
+
+        $observation['failsRun'] = true;
+
+        if ($this->currentTest !== null) {
+            $observation['test'] = $this->test($this->currentTest);
+        }
+
+        $observation['message'] = $message;
+
+        $this->observations[] = $observation;
+
+        $this->finish($invocation, $outcome, $result);
+    }
+
+    /**
      * Writes the document for a test run that ended before a test could be
      * run and before a result exists, for instance because a bootstrap script
      * could not be loaded.
@@ -298,6 +342,7 @@ final class JsonLogger
     public function testPreparationStarted(PreparationStarted $event): void
     {
         $this->currentTestId = $event->test()->id();
+        $this->currentTest   = $event->test();
 
         if ($this->childProcessStartedAt !== null) {
             $this->testRunInChildProcess = $event->test();
@@ -315,6 +360,7 @@ final class JsonLogger
     public function testFinished(): void
     {
         $this->currentTestId   = null;
+        $this->currentTest     = null;
         $this->phase           = null;
         $this->hookObservation = null;
     }

@@ -34,6 +34,7 @@ final class SummaryPrinterTest extends TestCase
             'interrupted'         => ['INTERRUPTED!', Status::Interrupted],
             'time limit exceeded' => ['TIME LIMIT EXCEEDED!', Status::TimeLimitExceeded],
             'not started'         => ['NOT STARTED!', Status::NotStarted],
+            'ended prematurely'   => ['ENDED PREMATURELY!', Status::EndedPrematurely],
         ];
     }
 

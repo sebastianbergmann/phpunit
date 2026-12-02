@@ -1095,6 +1095,7 @@ final class ResultPrinterTest extends TestCase
             'stopped'             => ['STOPPED (1 test, 1 assertion)' . PHP_EOL, Status::Stopped],
             'time limit exceeded' => ['TIME LIMIT EXCEEDED (1 test, 1 assertion)' . PHP_EOL, Status::TimeLimitExceeded],
             'not started'         => ['NOT STARTED (1 test, 1 assertion)' . PHP_EOL, Status::NotStarted],
+            'ended prematurely'   => ['ENDED PREMATURELY (1 test, 1 assertion)' . PHP_EOL, Status::EndedPrematurely],
             'interrupted'         => [
                 'INTERRUPTED (1 test, 1 assertion)' . PHP_EOL .
                 PHP_EOL .

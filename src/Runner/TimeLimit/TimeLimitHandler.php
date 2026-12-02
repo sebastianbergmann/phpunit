@@ -462,8 +462,8 @@ final class TimeLimitHandler
     {
         $this->end();
 
-        // a test that is stopped is not a test that ended the process
-        ShutdownHandler::resetMessage();
+        // a test run that is stopped is not a test run that ended prematurely
+        ShutdownHandler::doNotReportPrematureEnd();
 
         // output that the code that is stopped has printed must not be
         // flushed after the result of the test run when the process ends

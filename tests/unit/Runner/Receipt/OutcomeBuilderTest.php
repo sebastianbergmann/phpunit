@@ -104,6 +104,18 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
         $this->assertFalse($outcome->hasStopCondition());
     }
 
+    public function testBuildsOutcomeOfTestRunThatEndedPrematurely(): void
+    {
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatEndedPrematurely($this->testResultWithDistinctNumbers(), 2, 1.25);
+
+        $this->assertSame(Status::EndedPrematurely, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+        $this->assertSame(2, $outcome->shellExitCode());
+        $this->assertSame(1.25, $outcome->duration());
+        $this->assertSame(50, $outcome->numberOfTestsRun());
+        $this->assertSame(60, $outcome->numberOfAssertions());
+    }
+
     public function testRecordsTheTimeItTookToRunTheTests(): void
     {
         $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 0, true, false, null, 1.25);

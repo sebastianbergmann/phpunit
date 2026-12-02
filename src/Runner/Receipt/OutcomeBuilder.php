@@ -40,6 +40,50 @@ final readonly class OutcomeBuilder
             $stopCondition = null;
         }
 
+        return $this->outcome($result, $status, $shellExitCode, $stopCondition, $duration);
+    }
+
+    /**
+     * The numbers are those of the tests that had ended when the PHP process
+     * ended: the test that was running then is not one of them.
+     *
+     * @param float $duration the time it took to run the tests, in seconds
+     */
+    public function buildForTestRunThatEndedPrematurely(TestResult $result, int $shellExitCode, float $duration): Outcome
+    {
+        return $this->outcome($result, Status::EndedPrematurely, $shellExitCode, null, $duration);
+    }
+
+    /**
+     * The order mirrors the precedence of the shell exit code: an exceeded
+     * time limit ends the test run no matter what else happened.
+     *
+     * @param bool $started     whether the test runner got to the point at which it runs tests
+     * @param bool $interrupted whether a signal ended the test run
+     */
+    public function status(TestResult $result, bool $started, bool $interrupted): Status
+    {
+        if ($result->wasTimeLimitExceeded()) {
+            return Status::TimeLimitExceeded;
+        }
+
+        if (!$started) {
+            return Status::NotStarted;
+        }
+
+        if ($interrupted) {
+            return Status::Interrupted;
+        }
+
+        if ($result->wasExecutionAborted()) {
+            return Status::Stopped;
+        }
+
+        return Status::Completed;
+    }
+
+    private function outcome(TestResult $result, Status $status, int $shellExitCode, ?StopCondition $stopCondition, float $duration): Outcome
+    {
         return new Outcome(
             new DateTimeImmutable,
             $status,
@@ -74,33 +118,5 @@ final readonly class OutcomeBuilder
             $stopCondition,
             $duration,
         );
-    }
-
-    /**
-     * The order mirrors the precedence of the shell exit code: an exceeded
-     * time limit ends the test run no matter what else happened.
-     *
-     * @param bool $started     whether the test runner got to the point at which it runs tests
-     * @param bool $interrupted whether a signal ended the test run
-     */
-    public function status(TestResult $result, bool $started, bool $interrupted): Status
-    {
-        if ($result->wasTimeLimitExceeded()) {
-            return Status::TimeLimitExceeded;
-        }
-
-        if (!$started) {
-            return Status::NotStarted;
-        }
-
-        if ($interrupted) {
-            return Status::Interrupted;
-        }
-
-        if ($result->wasExecutionAborted()) {
-            return Status::Stopped;
-        }
-
-        return Status::Completed;
     }
 }

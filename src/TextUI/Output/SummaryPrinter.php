@@ -147,6 +147,10 @@ final class SummaryPrinter
             return 'TIME LIMIT EXCEEDED!';
         }
 
+        if ($status === Status::EndedPrematurely) {
+            return 'ENDED PREMATURELY!';
+        }
+
         return 'NOT STARTED!';
     }
 

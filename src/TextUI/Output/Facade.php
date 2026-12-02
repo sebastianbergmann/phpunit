@@ -23,6 +23,7 @@ use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CannotOpenSocketException;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\InvalidSocketException;
+use PHPUnit\TextUI\Output\Compact\PrematureEndPrinter as CompactPrematureEndPrinter;
 use PHPUnit\TextUI\Output\Compact\ProgressPrinter\ProgressPrinter as CompactProgressPrinter;
 use PHPUnit\TextUI\Output\Compact\ReceiptPrinter as CompactReceiptPrinter;
 use PHPUnit\TextUI\Output\Compact\ResultPrinter as CompactResultPrinter;
@@ -46,6 +47,7 @@ final class Facade
     private static ?TestDoxResultPrinter $testDoxResultPrinter = null;
     private static ?SummaryPrinter $summaryPrinter             = null;
     private static bool $defaultProgressPrinter                = false;
+    private static ?DetailsLimit $detailsLimit                 = null;
 
     public static function init(Configuration $configuration, ExtensionCapabilities $extensionCapabilities): Printer
     {
@@ -70,6 +72,8 @@ final class Facade
             if ($configuration->hasDetailsLimit()) {
                 $detailsLimit = new DetailsLimit($configuration->detailsLimit());
             }
+
+            self::$detailsLimit = $detailsLimit;
 
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
@@ -148,6 +152,29 @@ final class Facade
         if (self::$summaryPrinter !== null) {
             self::$summaryPrinter->print($result, $status);
         }
+    }
+
+    /**
+     * A test run that did not reach its end because the PHP process ended
+     * while tests were executed has no result that can be printed. The compact
+     * output prints what is known about it as records.
+     *
+     * @param string           $output  what was printed and not yet reported when the PHP process ended
+     * @param non-empty-string $message
+     *
+     * @return bool false when the output is not the compact output and nothing was printed
+     */
+    public static function printPrematureEnd(string $output, string $message): bool
+    {
+        if (self::$compactResultPrinter === null) {
+            return false;
+        }
+
+        assert(self::$printer !== null);
+
+        new CompactPrematureEndPrinter(self::$printer, self::$detailsLimit)->print($output, $message);
+
+        return true;
     }
 
     /**
