@@ -18,7 +18,9 @@ use function array_keys;
 use function array_sum;
 use function count;
 use function explode;
+use function is_array;
 use function is_numeric;
+use function is_string;
 use function json_encode;
 use function round;
 use function strrpos;
@@ -80,6 +82,7 @@ use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\FailurePolicy;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 
 /**
@@ -107,11 +110,9 @@ final class JsonLogger
      * relies on this version. Adding an optional key does not break one.
      */
     private const int SCHEMA_VERSION = 1;
-
-    /**
-     * @var non-empty-list<Printer>
-     */
-    private readonly array $printers;
+    private readonly ?Printer $logfile;
+    private readonly ?Printer $output;
+    private readonly ?DetailsLimit $detailsLimit;
     private readonly FailurePolicy $failurePolicy;
     private int $numberOfSelectedTests = 0;
     private int $numberOfPassedTests   = 0;
@@ -159,14 +160,23 @@ final class JsonLogger
     private bool $finished               = false;
 
     /**
-     * @param non-empty-list<Printer> $printers the document is written to each of these
+     * The document that is written to the logfile is complete. The details
+     * of the document that is the output of the test runner can be limited:
+     * it is read as a whole by whatever runs the test runner, and what is
+     * left out of it can be looked up in the logfile.
+     *
+     * @param ?Printer      $logfile      the document is written to this as it is
+     * @param ?Printer      $output       the document is written to this after its details were limited
+     * @param ?DetailsLimit $detailsLimit the limit for the details of the document that is written to $output
      *
      * @throws EventFacadeIsSealedException
      * @throws UnknownSubscriberTypeException
      */
-    public function __construct(Facade $facade, array $printers, FailurePolicy $failurePolicy)
+    public function __construct(Facade $facade, ?Printer $logfile, ?Printer $output, ?DetailsLimit $detailsLimit, FailurePolicy $failurePolicy)
     {
-        $this->printers      = $printers;
+        $this->logfile       = $logfile;
+        $this->output        = $output;
+        $this->detailsLimit  = $detailsLimit;
         $this->failurePolicy = $failurePolicy;
 
         $this->registerSubscribers($facade);
@@ -1034,21 +1044,117 @@ final class JsonLogger
      * The document is a single line, so that a consumer that reads it from a
      * stream that also carries other output can find it as the last line.
      *
-     * @param array<non-empty-string, mixed> $document
+     * @param array{schemaVersion: int, invocation: array<non-empty-string, mixed>, outcome: array<non-empty-string, mixed>, tests: array<non-empty-string, int>, observations: list<Observation>} $document
      */
     private function write(array $document): void
     {
         $this->finished = true;
 
-        $line = json_encode(
-            $document,
-            JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
-        ) . PHP_EOL;
-
-        foreach ($this->printers as $printer) {
-            $printer->print($line);
-            $printer->flush();
+        if ($this->logfile !== null) {
+            $this->print($this->logfile, $document);
         }
+
+        if ($this->output === null) {
+            return;
+        }
+
+        if ($this->detailsLimit !== null) {
+            foreach ($document['observations'] as $index => $observation) {
+                $document['observations'][$index] = $this->withLimitedDetails($observation, $this->detailsLimit);
+            }
+        }
+
+        $this->print($this->output, $document);
+    }
+
+    /**
+     * @param array<non-empty-string, mixed> $document
+     */
+    private function print(Printer $printer, array $document): void
+    {
+        $printer->print(
+            json_encode(
+                $document,
+                JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+            ) . PHP_EOL,
+        );
+
+        $printer->flush();
+    }
+
+    /**
+     * The texts of an observation that the code under test and the tests
+     * write, and for the size of which there is no limit, are cut: the
+     * message, the diff, the stack trace, and the messages of the previous
+     * throwables. The stack trace loses frames from its end, and no frame is
+     * cut.
+     *
+     * "truncated" names what was cut and records how long it was: the number
+     * of characters of a text and the number of frames of the stack trace.
+     *
+     * @param Observation $observation
+     *
+     * @return Observation
+     */
+    private function withLimitedDetails(array $observation, DetailsLimit $detailsLimit): array
+    {
+        $truncated = [];
+
+        foreach (['message', 'diff'] as $key) {
+            if (!isset($observation[$key]) || !is_string($observation[$key])) {
+                continue;
+            }
+
+            $leftOut = $detailsLimit->numberOfCharactersLeftOutOf($observation[$key]);
+
+            if ($leftOut === 0) {
+                continue;
+            }
+
+            $observation[$key] = $detailsLimit->text($observation[$key]);
+            $truncated[$key]   = $detailsLimit->numberOfCharacters() + $leftOut;
+        }
+
+        if (isset($observation['trace']) && is_array($observation['trace'])) {
+            $trace = [];
+
+            foreach ($observation['trace'] as $frame) {
+                if (is_string($frame)) {
+                    $trace[] = $frame;
+                }
+            }
+
+            $frames = $detailsLimit->lines($trace);
+
+            if (count($frames) < count($trace)) {
+                $observation['trace'] = $frames;
+                $truncated['trace']   = count($trace);
+            }
+        }
+
+        if (isset($observation['throwable']) &&
+            is_array($observation['throwable']) &&
+            isset($observation['throwable']['previous']) &&
+            is_array($observation['throwable']['previous'])) {
+            foreach ($observation['throwable']['previous'] as $index => $previous) {
+                if (is_array($previous) && isset($previous['message']) && is_string($previous['message'])) {
+                    $leftOut = $detailsLimit->numberOfCharactersLeftOutOf($previous['message']);
+
+                    if ($leftOut > 0) {
+                        $previous['message']   = $detailsLimit->text($previous['message']);
+                        $previous['truncated'] = ['message' => $detailsLimit->numberOfCharacters() + $leftOut];
+
+                        $observation['throwable']['previous'][$index] = $previous;
+                    }
+                }
+            }
+        }
+
+        if ($truncated !== []) {
+            $observation['truncated'] = $truncated;
+        }
+
+        return $observation;
     }
 
     private function format(DateTimeImmutable $time): string

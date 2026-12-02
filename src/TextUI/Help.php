@@ -319,7 +319,7 @@ final class Help
 
                 ['arg' => '--compact', 'desc' => 'Replace default progress and result output with compact format'],
                 ['arg' => '--json', 'desc' => 'Replace all output with the result of the test run as a single JSON document'],
-                ['arg' => '--details-limit <n>', 'desc' => 'For --compact: limit each message, stack trace, and test output to <n> characters'],
+                ['arg' => '--details-limit <n>', 'desc' => 'For --compact and --json: limit each message, stack trace, and test output to <n> characters'],
                 ['arg' => '--teamcity', 'desc' => 'Replace default progress and result output with TeamCity format'],
                 ['arg' => '--testdox', 'desc' => 'Replace default result output with TestDox format'],
                 ['arg' => '--testdox-summary', 'desc' => 'Repeat TestDox output for tests with errors, failures, or issues'],

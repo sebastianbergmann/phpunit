@@ -114,6 +114,7 @@ use PHPUnit\TextUI\Configuration\PhpHandler;
 use PHPUnit\TextUI\Configuration\Registry;
 use PHPUnit\TextUI\Configuration\TestSuiteBuilder;
 use PHPUnit\TextUI\Output\DefaultPrinter;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Facade as OutputFacade;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\TextUI\XmlConfiguration\Configuration as XmlConfiguration;
@@ -932,16 +933,19 @@ final readonly class Application
     /**
      * With --json, the result of the test run in JSON format is the only
      * output and is written to the standard output stream. It can be logged
-     * to a file at the same time.
+     * to a file at the same time. Only the details of what is written to the
+     * standard output stream are limited by --details-limit.
      */
     private function registerJsonLogfileWriter(Configuration $configuration): ?JsonLogger
     {
-        $printers = [];
+        $logfile      = null;
+        $output       = null;
+        $detailsLimit = null;
 
         if ($configuration->hasLogfileJson() &&
             !($configuration->outputIsJson() && $configuration->logfileJson() === 'php://stdout')) {
             try {
-                $printers[] = DefaultPrinter::from($configuration->logfileJson());
+                $logfile = DefaultPrinter::from($configuration->logfileJson());
             } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
@@ -954,16 +958,22 @@ final readonly class Application
         }
 
         if ($configuration->outputIsJson()) {
-            $printers[] = DefaultPrinter::standardOutput();
+            $output = DefaultPrinter::standardOutput();
+
+            if ($configuration->hasDetailsLimit()) {
+                $detailsLimit = new DetailsLimit($configuration->detailsLimit());
+            }
         }
 
-        if ($printers === []) {
+        if ($logfile === null && $output === null) {
             return null;
         }
 
         return new JsonLogger(
             EventFacade::instance(),
-            $printers,
+            $logfile,
+            $output,
+            $detailsLimit,
             FailurePolicy::from($configuration),
         );
     }

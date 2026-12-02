@@ -20,13 +20,16 @@ use function substr_count;
 use DateTimeImmutable;
 use Exception;
 use PHPUnit\Event\AbstractEventTestCase;
+use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\Code;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
 use PHPUnit\Event\Code\TestCollection;
+use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Test\Errored;
+use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\PhpunitDeprecationTriggered;
 use PHPUnit\Event\Test\PhpunitNoticeTriggered;
 use PHPUnit\Event\Test\PreparationStarted;
@@ -61,11 +64,13 @@ use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CliArguments\Builder as CliBuilder;
 use PHPUnit\TextUI\Configuration\Merger;
 use PHPUnit\TextUI\FailurePolicy;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 
 #[CoversClass(JsonLogger::class)]
 #[UsesClass(FailurePolicy::class)]
+#[UsesClass(DetailsLimit::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
 #[UsesClass(IssueCounts::class)]
@@ -625,6 +630,218 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testLimitsDetailsOfDocumentThatIsWrittenToOutputAndRecordsHowLongTheyWere(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(10), $this->failurePolicy());
+        $info   = $this->telemetryInfo();
+        $test   = $this->testValueObject();
+
+        $logger->testFailed(
+            new Failed(
+                $info,
+                $test,
+                new Throwable(
+                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    'message that is long',
+                    'message that is long',
+                    "FooTest.php:1\nFoo.php:2\nBar.php:3\n",
+                    null,
+                    false,
+                ),
+                new ComparisonFailure('expected', 'actual', 'diff that is long'),
+            ),
+        );
+
+        $logger->testErrored(
+            new Errored(
+                $info,
+                $test,
+                new Throwable(
+                    'RuntimeException',
+                    'äöüäöüäöüäöü',
+                    'RuntimeException: äöüäöüäöüäöü',
+                    "FooTest.php:1\n",
+                    new Throwable(
+                        'LogicException',
+                        'previous message that is long',
+                        'LogicException: previous message that is long',
+                        "Foo.php:2\n",
+                        new Throwable(
+                            'LogicException',
+                            'short',
+                            'LogicException: short',
+                            "Bar.php:3\n",
+                            null,
+                            false,
+                        ),
+                        false,
+                    ),
+                    false,
+                ),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame('message th', $observations[0]['message']);
+        $this->assertSame('diff that ', $observations[0]['diff']);
+        $this->assertSame(['FooTest.php:1'], $observations[0]['trace']);
+        $this->assertSame('FooTest.php', $observations[0]['file']);
+        $this->assertSame(1, $observations[0]['line']);
+
+        $this->assertSame(
+            [
+                'message' => 20,
+                'diff'    => 17,
+                'trace'   => 3,
+            ],
+            $observations[0]['truncated'],
+        );
+
+        $this->assertSame('äöüäöüäöüä', $observations[1]['message']);
+        $this->assertSame(['FooTest.php:1'], $observations[1]['trace']);
+        $this->assertSame(['message' => 12], $observations[1]['truncated']);
+
+        $this->assertSame(
+            [
+                [
+                    'class'     => 'LogicException',
+                    'message'   => 'previous m',
+                    'truncated' => ['message' => 29],
+                ],
+                [
+                    'class'   => 'LogicException',
+                    'message' => 'short',
+                ],
+            ],
+            $observations[1]['throwable']['previous'],
+        );
+    }
+
+    public function testDoesNotRecordThatDetailsWereLimitedWhenTheyAreNotLongerThanTheLimit(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(100), $this->failurePolicy());
+
+        $logger->testFailed(
+            new Failed(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new Throwable(
+                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    'message',
+                    'message',
+                    "FooTest.php:1\nFoo.php:2\n",
+                    null,
+                    false,
+                ),
+                new ComparisonFailure('expected', 'actual', 'diff'),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message', $observation['message']);
+        $this->assertSame('diff', $observation['diff']);
+        $this->assertSame(['FooTest.php:1', 'Foo.php:2'], $observation['trace']);
+        $this->assertArrayNotHasKey('truncated', $observation);
+    }
+
+    public function testDoesNotLimitDetailsOfDocumentThatIsWrittenToLogfile(): void
+    {
+        $logfile = $this->bufferingPrinter();
+        $output  = $this->bufferingPrinter();
+        $logger  = new JsonLogger(new Facade, $logfile, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->testErrored(
+            new Errored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new Throwable(
+                    'RuntimeException',
+                    'message that is long',
+                    'RuntimeException: message that is long',
+                    "FooTest.php:1\nFoo.php:2\n",
+                    null,
+                    false,
+                ),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $complete = $this->decode($logfile->buffer())['observations'][0];
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $limited = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message that is long', $complete['message']);
+        $this->assertSame(['FooTest.php:1', 'Foo.php:2'], $complete['trace']);
+        $this->assertArrayNotHasKey('truncated', $complete);
+
+        $this->assertSame('message th', $limited['message']);
+        $this->assertSame(['FooTest.php:1'], $limited['trace']);
+        $this->assertSame(['message' => 20, 'trace' => 2], $limited['truncated']);
+    }
+
+    public function testDoesNotLimitDetailsOfDocumentThatIsWrittenToOutputWhenThereIsNoLimit(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatWasNotStarted(
+            $this->invocationWithNothingOptional(),
+            2,
+            'message that is long',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message that is long', $observation['message']);
+        $this->assertArrayNotHasKey('truncated', $observation);
+    }
+
+    public function testLimitsDetailsOfDocumentForTestRunThatWasNotStarted(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->finishForTestRunThatWasNotStarted(
+            $this->invocationWithNothingOptional(),
+            2,
+            'message that is long',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message th', $observation['message']);
+        $this->assertSame(['message' => 20], $observation['truncated']);
+    }
+
     /**
      * @return list<string>
      */
@@ -637,6 +854,48 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         return array_column($this->document()['observations'], 'kind');
+    }
+
+    private function bufferingPrinter(): Printer
+    {
+        return new class implements Printer
+        {
+            private string $buffer = '';
+
+            public function print(string $buffer): void
+            {
+                $this->buffer .= $buffer;
+            }
+
+            public function flush(): void
+            {
+            }
+
+            public function buffer(): string
+            {
+                return $this->buffer;
+            }
+        };
+    }
+
+    private function failurePolicy(): FailurePolicy
+    {
+        $emitter = $this->createStub(Emitter::class);
+
+        return FailurePolicy::from(
+            new Merger($emitter)->merge(
+                new CliBuilder($emitter)->fromParameters([]),
+                DefaultConfiguration::create(),
+            ),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decode(string $line): array
+    {
+        return json_decode(substr($line, 0, -1), true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -664,7 +923,9 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         return new JsonLogger(
             new Facade,
-            [$printer],
+            $printer,
+            null,
+            null,
             FailurePolicy::from(
                 new Merger($emitter)->merge(
                     new CliBuilder($emitter)->fromParameters($parameters),
