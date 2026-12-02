@@ -13,6 +13,7 @@ use const PHP_EOL;
 use function getmypid;
 use function register_shutdown_function;
 use function rtrim;
+use function str_repeat;
 use Closure;
 
 /**
@@ -26,8 +27,9 @@ use Closure;
  */
 final class ShutdownHandler
 {
-    private static bool $registered = false;
-    private static string $message  = '';
+    private const int RESERVED_MEMORY_IN_BYTES = 1048576;
+    private static bool $registered            = false;
+    private static string $message             = '';
 
     /**
      * @var ?Closure(non-empty-string): void
@@ -83,12 +85,19 @@ final class ShutdownHandler
         self::$registered = true;
         $pid              = getmypid();
 
+        // memory that is given back when the PHP process ends, so that there
+        // is memory to report the premature end with when the process ends
+        // because the memory limit was exhausted
+        $reservedMemory = str_repeat('x', self::RESERVED_MEMORY_IN_BYTES);
+
         register_shutdown_function(
-            static function () use ($pid): void
+            static function () use ($pid, &$reservedMemory): void
             {
                 // This runs during PHP's shutdown sequence, after code coverage
                 // data has been collected; it is covered by end-to-end tests
                 // @codeCoverageIgnoreStart
+                $reservedMemory = '';
+
                 $message = rtrim(self::$message);
 
                 if ($message === '' && self::$report !== null) {
