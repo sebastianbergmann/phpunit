@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\TextUI\CliArguments;
 
+use function sprintf;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -54,6 +55,7 @@ final class BuilderTest extends TestCase
         return [
             'zero'             => ['0'],
             'negative integer' => ['-1'],
+            'not an integer'   => ['1.5'],
             'not a number'     => ['many'],
         ];
     }
@@ -3505,14 +3507,20 @@ final class BuilderTest extends TestCase
         $configuration->detailsLimit();
     }
 
-    #[TestDox('--details-limit requires a positive integer value')]
+    #[TestDox('--details-limit with a value that is not a positive integer is ignored')]
     #[DataProvider('valuesThatAreNotPositiveIntegers')]
-    public function testDetailsLimitRequiresPositiveIntegerValue(string $value): void
+    public function testDetailsLimitIsIgnoredWhenValueIsNotAPositiveInteger(string $value): void
     {
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Option --details-limit requires a positive integer value');
+        $emitter = $this->createMock(Emitter::class);
 
-        new Builder($this->createStub(Emitter::class))->fromParameters(['--details-limit', $value]);
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with(sprintf('Option "--details-limit %s" ignored because "%s" is not a positive integer', $value, $value));
+
+        $configuration = new Builder($emitter)->fromParameters(['--details-limit', $value]);
+
+        $this->assertFalse($configuration->hasDetailsLimit());
     }
 
     public function testInvalidOption(): void

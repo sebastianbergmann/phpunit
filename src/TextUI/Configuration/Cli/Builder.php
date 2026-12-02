@@ -1412,7 +1412,21 @@ final class Builder
                     break;
 
                 case '--details-limit':
-                    $detailsLimit = $this->requirePositiveIntValue($option[1], '--details-limit');
+                    if (!is_numeric($option[1]) ||
+                        (string) (int) $option[1] !== $option[1] ||
+                        (int) $option[1] < 1) {
+                        $this->emitter->testRunnerTriggeredPhpunitWarning(
+                            sprintf(
+                                'Option "--details-limit %s" ignored because "%s" is not a positive integer',
+                                $option[1],
+                                $option[1],
+                            ),
+                        );
+
+                        break;
+                    }
+
+                    $detailsLimit = (int) $option[1];
 
                     break;
 
