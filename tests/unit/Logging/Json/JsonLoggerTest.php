@@ -849,7 +849,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertSame(['message' => 20], $observation['truncated']);
     }
 
-    public function testListsWhatIsObservedInTheSameWayForTestsOfTheSameTestMethodOnce(): void
+    public function testListsWhatIsObservedInTheSameWayForMoreThanOneTestOnce(): void
     {
         $output = $this->bufferingPrinter();
         $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
@@ -869,7 +869,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $observations = $this->decode($output->buffer())['observations'];
 
-        $this->assertCount(3, $observations);
+        $this->assertCount(2, $observations);
 
         $this->assertSame(
             [
@@ -881,10 +881,11 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'file' => 'FooTest.php',
                     'line' => 1,
                 ],
-                'count' => 3,
+                'count' => 4,
                 'tests' => [
                     'FooTest::testOne#0',
                     'FooTest::testOne#2',
+                    'FooTest::testTwo#0',
                     'FooTest::testOne#name',
                 ],
                 'throwable' => [
@@ -903,11 +904,6 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertSame('another message', $observations[1]['message']);
         $this->assertArrayNotHasKey('count', $observations[1]);
         $this->assertArrayNotHasKey('tests', $observations[1]);
-
-        $this->assertSame('FooTest::testTwo#0', $observations[2]['test']['id']);
-        $this->assertSame('message', $observations[2]['message']);
-        $this->assertArrayNotHasKey('count', $observations[2]);
-        $this->assertArrayNotHasKey('tests', $observations[2]);
     }
 
     public function testCountsWhatIsObservedInTheSameWayMoreThanOnceForTheSameTest(): void
@@ -955,13 +951,51 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertArrayNotHasKey('count', $observations[1]);
     }
 
-    public function testDoesNotListWhatIsObservedInTheSameWayForTestsThatAreNotTestMethodsOnce(): void
+    public function testListsWhatIsObservedInTheSameWayForTestsThatAreNotTestMethodsOnce(): void
     {
         $output = $this->bufferingPrinter();
         $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
 
         $logger->testFailed($this->failed(new Phpt('one.phpt'), 'message'));
-        $logger->testFailed($this->failed(new Phpt('one.phpt'), 'message'));
+        $logger->testFailed($this->failed(new Phpt('two.phpt'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(['id' => 'one.phpt', 'file' => 'one.phpt'], $observations[0]['test']);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['one.phpt', 'two.phpt'], $observations[0]['tests']);
+    }
+
+    public function testDoesNotListObservationsThatDifferInTheirStackTraceOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        foreach (['FooTest.php:10', 'FooTest.php:20'] as $frame) {
+            $logger->testFailed(
+                new Failed(
+                    $this->telemetryInfo(),
+                    $this->testValueObject(),
+                    new Throwable(
+                        'PHPUnit\Framework\ExpectationFailedException',
+                        'message',
+                        'message',
+                        $frame . "\n",
+                        null,
+                        false,
+                    ),
+                    null,
+                ),
+            );
+        }
 
         $logger->finish(
             $this->invocationWithNothingOptional(),
