@@ -38,10 +38,11 @@ final readonly class Renderer
      * The body of a record is, for the most part, text that the tests and the
      * code under test produce: a message, a diff, the output of a test. Such
      * text can look like something that PHPUnit prints: the header of a
-     * record, the summary line, or the receipt of the test run. Because the
-     * body is indented, a line that begins in the first column is never part
-     * of it, and the diff of a failed comparison, which has lines that begin
-     * with "---", cannot be mistaken for the header of a record.
+     * record, the summary line, or the receipt of the test run. Because such
+     * text is indented, a line that begins in the first column is never text
+     * that a test produced, and the diff of a failed comparison, which has
+     * lines that begin with "---", cannot be mistaken for the header of a
+     * record.
      */
     private const string INDENTATION = '  ';
     private Printer $printer;
@@ -179,6 +180,10 @@ final readonly class Renderer
     }
 
     /**
+     * The notice is not indented, although it is printed in the body of a
+     * record: only the test runner prints in the first column there, so that
+     * text that a test prints, and that is indented, cannot pass for it.
+     *
      * @param positive-int        $leftOut
      * @param 'character'|'frame' $unit
      */
@@ -190,7 +195,7 @@ final readonly class Renderer
 
         $this->printer->print(
             sprintf(
-                self::INDENTATION . '[truncated by --details-limit: %d more %s]' . PHP_EOL,
+                '[truncated by --details-limit: %d more %s]' . PHP_EOL,
                 $leftOut,
                 $unit,
             ),

@@ -226,7 +226,7 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             '  0123456789' . PHP_EOL .
-            '  [truncated by --details-limit: 3 more characters]' . PHP_EOL,
+            '[truncated by --details-limit: 3 more characters]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -240,7 +240,7 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             '  0123456789' . PHP_EOL .
-            '  [truncated by --details-limit: 1 more character]' . PHP_EOL,
+            '[truncated by --details-limit: 1 more character]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -254,7 +254,7 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             '  first' . PHP_EOL .
-            '  [truncated by --details-limit: 6 more characters]' . PHP_EOL,
+            '[truncated by --details-limit: 6 more characters]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -268,7 +268,22 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             '  a\u{001B}' . PHP_EOL .
-            '  [truncated by --details-limit: 2 more characters]' . PHP_EOL,
+            '[truncated by --details-limit: 2 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testTextThatLooksLikeTruncationNoticeIsIndentedAndTruncationNoticeIsNot(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(60))->printBody("[truncated by --details-limit: 1 more character]\nmore than sixty characters");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  [truncated by --details-limit: 1 more character]' . "\n" .
+            '  more than s' . PHP_EOL .
+            '[truncated by --details-limit: 15 more characters]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -295,7 +310,7 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             PHP_EOL . "  FooTest.php:1\n  Foo.php:2" . PHP_EOL .
-            '  [truncated by --details-limit: 2 more frames]' . PHP_EOL,
+            '[truncated by --details-limit: 2 more frames]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -309,7 +324,7 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             PHP_EOL . '  FooTest.php:1' . PHP_EOL .
-            '  [truncated by --details-limit: 1 more frame]' . PHP_EOL,
+            '[truncated by --details-limit: 1 more frame]' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -339,12 +354,12 @@ final class RendererTest extends TestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
             '  RuntimeExceptio' . PHP_EOL .
-            '  [truncated by --details-limit: 16 more characters]' . PHP_EOL .
+            '[truncated by --details-limit: 16 more characters]' . PHP_EOL .
             PHP_EOL . '  FooTest.php:1' . PHP_EOL .
-            '  [truncated by --details-limit: 1 more frame]' . PHP_EOL .
+            '[truncated by --details-limit: 1 more frame]' . PHP_EOL .
             '  Caused by' . PHP_EOL .
             '  LogicException:' . PHP_EOL .
-            '  [truncated by --details-limit: 14 more characters]' . PHP_EOL .
+            '[truncated by --details-limit: 14 more characters]' . PHP_EOL .
             PHP_EOL . '  Bar.php:3' . PHP_EOL,
             $printer->buffer(),
         );

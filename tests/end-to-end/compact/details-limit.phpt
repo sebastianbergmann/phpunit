@@ -25,16 +25,16 @@ Runtime: %s
   +++ Actual
   @@ @@
   -'aaaaaaaaaaaaaaaaaaa
-  [truncated by --details-limit: 586 more characters]
+[truncated by --details-limit: 586 more characters]
 
   %sDetailsTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\DetailsLimit\DetailsTest::testErrorsWithLongMessageAndLongStackTrace
   RuntimeException: message message message message message message message message message message me
-  [truncated by --details-limit: 317 more characters]
+[truncated by --details-limit: 317 more characters]
 
   %sDetailsTest.php:%d
-  [truncated by --details-limit: 11 more frames]
+[truncated by --details-limit: 11 more frames]
 
 --- OUTPUT: PHPUnit\TestFixture\DetailsLimit\DetailsTest::testPrintsLongOutput
   0123456789012345678
@@ -42,7 +42,7 @@ Runtime: %s
   0123456789012345678
   0123456789012345678
   0123456789012345678
-  [truncated by --details-limit: 899 more characters]
+[truncated by --details-limit: 899 more characters]
 
 --- FAILURE: PHPUnit\TestFixture\DetailsLimit\DetailsTest::testFailsWithShortMessage
   Failed asserting that false is true.
@@ -53,7 +53,7 @@ ERRORS (5 tests, 3 assertions, 1 error, 2 failures, 1 incomplete)
 
 --- INCOMPLETE: PHPUnit\TestFixture\DetailsLimit\DetailsTest::testIsIncompleteWithLongMessage
   incomplete incomplete incomplete incomplete incomplete incomplete incomplete incomplete incomplete i
-  [truncated by --details-limit: 119 more characters]
+[truncated by --details-limit: 119 more characters]
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact --details-limit 100 --display-incomplete %s
