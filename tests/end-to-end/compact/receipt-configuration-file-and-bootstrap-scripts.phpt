@@ -25,11 +25,8 @@ Arguments: --do-not-record-test-run-history --compact --configuration %s
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)
 Bootstrap: %sbootstrap.php, %sbootstrap_one.php, %sbootstrap_two.php
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 0
 Tests: 2 run, 2 assertions
-Issues triggered by tests: (none)
-Issues triggered by the test runner: (none)

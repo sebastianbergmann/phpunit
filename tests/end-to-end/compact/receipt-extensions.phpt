@@ -25,12 +25,10 @@ PHP: %s
 Arguments: --do-not-record-test-run-history --compact --configuration %s
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)
-Bootstrap: (none)
 Extensions: PHPUnit\TestFixture\MyExtension\MyExtensionBootstrap, %sphpunit-test-extension-1.0.0.phar
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 0
 Tests: 1 run, 1 assertion
-Issues triggered by tests: (none)
 Issues triggered by the test runner: 1 PHPUnit deprecation

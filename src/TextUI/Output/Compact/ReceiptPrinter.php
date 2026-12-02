@@ -44,20 +44,35 @@ final readonly class ReceiptPrinter
     {
         $this->printer->print(PHP_EOL . '--- RECEIPT' . PHP_EOL);
 
-        $this->renderer->printLabelledLine('PHPUnit', $this->phpunit($invocation));
-        $this->renderer->printLabelledLine('PHP', $invocation->phpVersion());
-        $this->renderer->printLabelledLine('Arguments', $this->listOrNone(array_map($this->argument(...), $invocation->arguments()), ' '));
-        $this->renderer->printLabelledLine('Working directory', $invocation->workingDirectory());
-        $this->renderer->printLabelledLine('Configuration', $this->configuration($invocation));
-        $this->renderer->printLabelledLine('Bootstrap', $this->listOrNone($invocation->bootstrapScripts(), ', '));
-        $this->renderer->printLabelledLine('Extensions', $this->listOrNone([...$invocation->extensionClasses(), ...$invocation->extensionPhars()], ', '));
-        $this->renderer->printLabelledLine('Started', $this->time($invocation->startTime()));
-        $this->renderer->printLabelledLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
-        $this->renderer->printLabelledLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
-        $this->renderer->printLabelledLine('Shell exit code', (string) $outcome->shellExitCode());
-        $this->renderer->printLabelledLine('Tests', $this->tests($outcome));
-        $this->renderer->printLabelledLine('Issues triggered by tests', $this->issues($outcome->issuesTriggeredByTests()));
-        $this->renderer->printLabelledLine('Issues triggered by the test runner', $this->issues($outcome->issuesTriggeredByTestRunner()));
+        $this->printLine('PHPUnit', $this->phpunit($invocation));
+        $this->printLine('PHP', $invocation->phpVersion());
+        $this->printLine('Arguments', implode(' ', array_map($this->argument(...), $invocation->arguments())));
+        $this->printLine('Working directory', $invocation->workingDirectory());
+        $this->printLine('Configuration', $this->configuration($invocation));
+        $this->printLine('Bootstrap', implode(', ', $invocation->bootstrapScripts()));
+        $this->printLine('Extensions', implode(', ', [...$invocation->extensionClasses(), ...$invocation->extensionPhars()]));
+        $this->printLine('Started', $this->time($invocation->startTime()));
+        $this->printLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
+        $this->printLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
+        $this->printLine('Shell exit code', (string) $outcome->shellExitCode());
+        $this->printLine('Tests', $this->tests($outcome));
+        $this->printLine('Issues triggered by tests', $this->issues($outcome->issuesTriggeredByTests()));
+        $this->printLine('Issues triggered by the test runner', $this->issues($outcome->issuesTriggeredByTestRunner()));
+    }
+
+    /**
+     * A line that has no value is not printed: that the test run has no
+     * bootstrap script, for instance, is what the absence of the line says.
+     *
+     * @param non-empty-string $label
+     */
+    private function printLine(string $label, string $value): void
+    {
+        if ($value === '') {
+            return;
+        }
+
+        $this->renderer->printLabelledLine($label, $value);
     }
 
     private function phpunit(Invocation $invocation): string
@@ -97,7 +112,7 @@ final readonly class ReceiptPrinter
     private function configuration(Invocation $invocation): string
     {
         if (!$invocation->hasConfigurationFile()) {
-            return '(none)';
+            return '';
         }
 
         if (!$invocation->hasConfigurationFileChecksum()) {
@@ -123,19 +138,6 @@ final readonly class ReceiptPrinter
         }
 
         return "'" . str_replace("'", "'\\''", $argument) . "'";
-    }
-
-    /**
-     * @param list<string>     $elements
-     * @param non-empty-string $separator
-     */
-    private function listOrNone(array $elements, string $separator): string
-    {
-        if ($elements === []) {
-            return '(none)';
-        }
-
-        return implode($separator, $elements);
     }
 
     private function time(DateTimeImmutable $time): string
@@ -184,7 +186,7 @@ final readonly class ReceiptPrinter
             }
         }
 
-        return $this->listOrNone($counts, ', ');
+        return implode(', ', $counts);
     }
 
     /**

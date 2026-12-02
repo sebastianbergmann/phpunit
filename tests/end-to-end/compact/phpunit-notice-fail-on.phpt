@@ -26,13 +26,9 @@ PHPUnit: %s
 PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --fail-on-phpunit-notice %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 1
 Tests: 3 run, 3 assertions
 Issues triggered by tests: 1 PHPUnit deprecation, 1 PHPUnit notice
-Issues triggered by the test runner: (none)

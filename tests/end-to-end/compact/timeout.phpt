@@ -36,13 +36,8 @@ PHPUnit: %s
 PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --timeout 1 %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (time-limit-exceeded)
 Duration: %s seconds
 Shell exit code: 124
 Tests: 1 run, 0 assertions, 1 errored
-Issues triggered by tests: (none)
-Issues triggered by the test runner: (none)

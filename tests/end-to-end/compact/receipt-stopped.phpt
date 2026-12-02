@@ -29,13 +29,8 @@ PHPUnit: %s
 PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --stop-on-failure %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (stopped by --stop-on-failure)
 Duration: %s seconds
 Shell exit code: 1
 Tests: 2 run, 2 assertions, 1 failed
-Issues triggered by tests: (none)
-Issues triggered by the test runner: (none)

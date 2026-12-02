@@ -29,9 +29,6 @@ PHPUnit: %s
 PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds

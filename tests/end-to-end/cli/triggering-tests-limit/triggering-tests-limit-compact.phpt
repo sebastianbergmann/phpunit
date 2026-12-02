@@ -37,12 +37,9 @@ PHP: %s
 Arguments: --do-not-record-test-run-history --configuration %s --compact --triggering-tests-limit 2
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 0
 Tests: 8 run, 8 assertions
 Issues triggered by tests: 2 deprecations
-Issues triggered by the test runner: (none)

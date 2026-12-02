@@ -24,13 +24,8 @@ PHPUnit: %s
 PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --filter doesNotMatch %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 1
 Tests: 0 run, 0 assertions
-Issues triggered by tests: (none)
-Issues triggered by the test runner: (none)
