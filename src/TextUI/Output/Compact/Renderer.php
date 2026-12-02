@@ -32,6 +32,18 @@ use PHPUnit\Util\Sanitizer;
  */
 final readonly class Renderer
 {
+    /**
+     * What each line of the body of a record begins with.
+     *
+     * The body of a record is, for the most part, text that the tests and the
+     * code under test produce: a message, a diff, the output of a test. Such
+     * text can look like something that PHPUnit prints: the header of a
+     * record, the summary line, or the receipt of the test run. Because the
+     * body is indented, a line that begins in the first column is never part
+     * of it, and the diff of a failed comparison, which has lines that begin
+     * with "---", cannot be mistaken for the header of a record.
+     */
+    private const string INDENTATION = '  ';
     private Printer $printer;
     private ?DetailsLimit $detailsLimit;
 
@@ -83,6 +95,8 @@ final readonly class Renderer
     /**
      * Prints one or more lines of user-supplied text that belong to the current record.
      *
+     * Each line that is not empty is indented.
+     *
      * When the details are limited, only the beginning of a text that is longer than
      * the limit is printed, followed by a line that says how much was left out.
      */
@@ -112,7 +126,7 @@ final readonly class Renderer
         $this->printStackTrace($throwable->stackTrace());
 
         if ($throwable->hasPrevious()) {
-            $this->printer->print('Caused by' . PHP_EOL);
+            $this->printer->print(self::INDENTATION . 'Caused by' . PHP_EOL);
             $this->printThrowable($throwable->previous());
         }
     }
@@ -145,9 +159,23 @@ final readonly class Renderer
         }
     }
 
+    /**
+     * A carriage return that is not followed by a line feed was made visible
+     * and does not begin a line.
+     */
     private function print(string $text): void
     {
-        $this->printer->print(Sanitizer::sanitizeControlCharacters($text) . PHP_EOL);
+        $lines = explode("\n", Sanitizer::sanitizeControlCharacters($text));
+
+        foreach ($lines as $index => $line) {
+            if ($line === '' || $line === "\r") {
+                continue;
+            }
+
+            $lines[$index] = self::INDENTATION . $line;
+        }
+
+        $this->printer->print(implode("\n", $lines) . PHP_EOL);
     }
 
     /**
@@ -162,7 +190,7 @@ final readonly class Renderer
 
         $this->printer->print(
             sprintf(
-                '[truncated by --details-limit: %d more %s]' . PHP_EOL,
+                self::INDENTATION . '[truncated by --details-limit: %d more %s]' . PHP_EOL,
                 $leftOut,
                 $unit,
             ),

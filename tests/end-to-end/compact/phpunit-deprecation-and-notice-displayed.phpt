@@ -20,10 +20,10 @@ Runtime: %s
 OK (3 tests, 3 assertions, 1 PHPUnit deprecation, 1 PHPUnit notice)
 
 --- PHPUNIT DEPRECATION: PHPUnit\TestFixture\PhpunitDeprecationAndNoticeTest::testTriggersPhpunitDeprecation
-deprecation message
+  deprecation message
 
 --- PHPUNIT NOTICE: PHPUnit\TestFixture\PhpunitDeprecationAndNoticeTest::testTriggersPhpunitNotice
-notice message
+  notice message
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact --display-phpunit-deprecations --display-phpunit-notices %s

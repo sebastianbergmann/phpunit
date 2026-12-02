@@ -21,15 +21,15 @@ Configuration: %s
 OK (8 tests, 8 assertions, 2 deprecations)
 
 --- DEPRECATION: %sthird-party.php:%d
-deprecation triggered in third-party code
-Triggered 6 times (direct) by 5 tests in 2 test classes
-Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\OneTest (3 tests, 4 times)
-Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\TwoTest (2 tests)
+  deprecation triggered in third-party code
+  Triggered 6 times (direct) by 5 tests in 2 test classes
+  Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\OneTest (3 tests, 4 times)
+  Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\TwoTest (2 tests)
 
 --- DEPRECATION: %sFirstParty.php:%d
-deprecation triggered in first-party code
-Triggered 3 times (self) by 3 tests
-Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\OneTest::testFour (3 data sets)
+  deprecation triggered in first-party code
+  Triggered 3 times (self) by 3 tests
+  Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\OneTest::testFour (3 data sets)
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --configuration %s --compact --triggering-tests-limit 2

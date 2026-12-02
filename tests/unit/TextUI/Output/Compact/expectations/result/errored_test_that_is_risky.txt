@@ -1,4 +1,4 @@
 ERRORS (1 test, 1 assertion, 1 error, 1 risky)
 
 --- RISKY: FooTest::testBar
-message
+  message

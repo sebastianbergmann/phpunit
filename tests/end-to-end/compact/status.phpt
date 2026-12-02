@@ -17,33 +17,33 @@ Runtime: %s
 
 
 --- FAILURE: PHPUnit\TestFixture\Basic\StatusTest::testFailure
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sStatusTest.php:%d
+  %sStatusTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\Basic\StatusTest::testError
-RuntimeException:
+  RuntimeException:
 
-%sStatusTest.php:%d
+  %sStatusTest.php:%d
 
 --- FAILURE: PHPUnit\TestFixture\Basic\StatusTest::testFailureWithMessage
-failure with custom message
-Failed asserting that false is true.
+  failure with custom message
+  Failed asserting that false is true.
 
-%sStatusTest.php:%d
+  %sStatusTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\Basic\StatusTest::testErrorWithMessage
-RuntimeException: error with custom message
+  RuntimeException: error with custom message
 
-%sStatusTest.php:%d
+  %sStatusTest.php:%d
 
 ERRORS (13 tests, 4 assertions, 2 errors, 2 failures, 3 skipped, 2 incomplete, 2 risky)
 
 --- RISKY: PHPUnit\TestFixture\Basic\StatusTest::testRisky
-This test did not perform any assertions
+  This test did not perform any assertions
 
 --- RISKY: PHPUnit\TestFixture\Basic\StatusTest::testRiskyWithMessage
-This test did not perform any assertions
+  This test did not perform any assertions
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s

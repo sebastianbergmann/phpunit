@@ -29,7 +29,7 @@ Runtime: %s
 No tests executed!
 
 --- PHPUNIT TEST RUNNER WARNING
-XDEBUG_MODE=coverage (environment variable) or xdebug.mode=coverage (PHP configuration setting) has to be set
+  XDEBUG_MODE=coverage (environment variable) or xdebug.mode=coverage (PHP configuration setting) has to be set
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact --do-not-fail-on-phpunit-warning --coverage-filter %s --coverage-text %s

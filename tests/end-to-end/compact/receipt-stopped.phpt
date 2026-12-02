@@ -18,9 +18,9 @@ Runtime: %s
 
 
 --- FAILURE: PHPUnit\TestFixture\Basic\StatusTest::testFailure
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sStatusTest.php:%d
+  %sStatusTest.php:%d
 
 FAILURES (2 tests, 2 assertions, 1 failure)
 

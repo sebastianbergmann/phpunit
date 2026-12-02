@@ -322,7 +322,7 @@ final class ProgressPrinterTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            PHP_EOL . '--- OUTPUT: FooTest::testBar' . PHP_EOL . 'unexpected output' . PHP_EOL . PHP_EOL,
+            PHP_EOL . '--- OUTPUT: FooTest::testBar' . PHP_EOL . '  unexpected output' . PHP_EOL . PHP_EOL,
             $printer->buffer(),
         );
     }

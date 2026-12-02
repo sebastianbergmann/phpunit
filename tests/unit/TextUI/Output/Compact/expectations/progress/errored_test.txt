@@ -1,4 +1,4 @@
 
 --- ERROR: FooTest::testBar
-Exception: message
+  Exception: message
 %A

@@ -22,14 +22,14 @@ Runtime: %s
 
 
 --- ERROR: PHPUnit\TestFixture\Timeout\SlowTest::testOne
-PHPUnit\Runner\TimeLimit\TimeLimitExceededException: This test was aborted because the time limit of 1 second for the test run was exceeded
+  PHPUnit\Runner\TimeLimit\TimeLimitExceededException: This test was aborted because the time limit of 1 second for the test run was exceeded
 
-%sSlowTest.php:%d
+  %sSlowTest.php:%d
 
 ERRORS (1 test, 0 assertions, 1 error)
 
 --- TIME LIMIT EXCEEDED
-The time limit of 1 second for the test run was exceeded.
+  The time limit of 1 second for the test run was exceeded.
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact --timeout 1 %s

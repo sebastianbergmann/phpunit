@@ -1,4 +1,4 @@
 
 --- ERROR: FooTest
-Exception: message
+  Exception: message
 %A

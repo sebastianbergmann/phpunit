@@ -17,39 +17,39 @@ Runtime: %s
 
 
 --- FAILURE: PHPUnit\TestFixture\OutcomesAndIssuesTest::testFailWithDeprecation
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 --- FAILURE: PHPUnit\TestFixture\OutcomesAndIssuesTest::testFailWithNotice
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 --- FAILURE: PHPUnit\TestFixture\OutcomesAndIssuesTest::testFailWithWarning
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\OutcomesAndIssuesTest::testErrorWithDeprecation
-Exception: exception message
+  Exception: exception message
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\OutcomesAndIssuesTest::testErrorWithNotice
-Exception: exception message
+  Exception: exception message
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 --- ERROR: PHPUnit\TestFixture\OutcomesAndIssuesTest::testErrorWithWarning
-Exception: exception message
+  Exception: exception message
 
-%sOutcomesAndIssuesTest.php:%d
+  %sOutcomesAndIssuesTest.php:%d
 
 ERRORS (17 tests, 7 assertions, 3 errors, 3 failures, 5 deprecations, 5 warnings, 5 notices, 3 skipped, 3 incomplete, 1 risky)
 
 --- RISKY: PHPUnit\TestFixture\OutcomesAndIssuesTest::testSuccessWithRisky
-This test did not perform any assertions
+  This test did not perform any assertions
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s

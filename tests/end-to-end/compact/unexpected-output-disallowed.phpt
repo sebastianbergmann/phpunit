@@ -18,20 +18,20 @@ Runtime: %s
 
 
 --- FAILURE: PHPUnit\TestFixture\PrintsUnexpectedOutputTest::testFailingTestThatPrintsOutput
-Failed asserting that false is true.
+  Failed asserting that false is true.
 
-%sPrintsUnexpectedOutputTest.php:%d
+  %sPrintsUnexpectedOutputTest.php:%d
 
 FAILURES (3 tests, 3 assertions, 1 failure, 3 risky)
 
 --- RISKY: PHPUnit\TestFixture\PrintsUnexpectedOutputTest::testPassingTestThatPrintsOutput
-Test code or tested code printed unexpected output: output of passing test
+  Test code or tested code printed unexpected output: output of passing test
 
 --- RISKY: PHPUnit\TestFixture\PrintsUnexpectedOutputTest::testFailingTestThatPrintsOutput
-Test code or tested code printed unexpected output: output of failing test
+  Test code or tested code printed unexpected output: output of failing test
 
 --- RISKY: PHPUnit\TestFixture\PrintsUnexpectedOutputTest::testPrintsOnlyLineFeed
-Test code or tested code printed unexpected output: 
+  Test code or tested code printed unexpected output: 
 
 --- RECEIPT
 Arguments: --do-not-record-test-run-history --no-configuration --compact --disallow-test-output %s
