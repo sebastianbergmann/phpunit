@@ -29,4 +29,9 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * Calling `markTestSkipped()` or `markTestIncomplete()` in an after-test method, for instance `tearDown()`, or in an after-last-test method, for instance `tearDownAfterClass()`
 * Support for loading test runner extensions from PHARs using the `extensionsDirectory` XML configuration attribute
 
+### Fixed
+
+* `assertFinite()` does not tell PHPStan that the value is a finite `float` or an `int`, so the type of the value is not narrowed when test code is analysed with PHPStan (this requires PHPStan 2.3.6 or newer)
+* The process that runs a PHPT test with an `--ENV--` section is started with an environment that is built from `$_SERVER` instead of the environment of the test runner's process: environment variables that were set using `putenv()`, for instance those configured using `<env>` in the XML configuration file, are missing, and elements of `$_SERVER` that are not environment variables, for instance those configured using `<server>` in the XML configuration file, are exported as environment variables
+
 [13.5.0]: https://github.com/sebastianbergmann/phpunit/compare/13.4...main
