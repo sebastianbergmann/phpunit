@@ -14,7 +14,10 @@ use const SORT_STRING;
 use function array_diff_key;
 use function array_is_list;
 use function array_keys;
+use function array_pop;
 use function count;
+use function explode;
+use function getcwd;
 use function implode;
 use function is_array;
 use function is_bool;
@@ -22,11 +25,14 @@ use function is_int;
 use function is_object;
 use function is_scalar;
 use function iterator_to_array;
+use function preg_match;
 use function realpath;
 use function sort;
 use function sprintf;
+use function str_contains;
 use function str_repeat;
 use function str_replace;
+use function str_starts_with;
 use function strcmp;
 use function strlen;
 use function substr;
@@ -36,6 +42,7 @@ use PHPUnit\Runner\ExecutionOrder\ReorderPipeline;
 use PHPUnit\Runner\Extension\PharLoader;
 use PHPUnit\Runner\InvalidOrderException;
 use PHPUnit\Runner\TestSuiteSorter;
+use PHPUnit\TextUI\Configuration\BootstrapLoader;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\FilterDirectoryCollection;
 use PHPUnit\TextUI\Configuration\FilterFileCollection;
@@ -51,6 +58,11 @@ use Traversable;
 /**
  * Shows the configuration that results from the defaults, the XML configuration
  * file, and the CLI options and arguments.
+ *
+ * What a test run with this configuration executes and where it writes to is
+ * shown first: these are the settings that somebody who is about to run tests
+ * they do not know has to look at, and they are otherwise a few lines among
+ * hundreds.
  *
  * The settings are found using reflection on the Configuration object, so that
  * a setting that is added to, changed in, or removed from it is shown without
@@ -93,16 +105,27 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
         $shellExitCode = Result::SUCCESS;
 
         try {
-            $testFiles = $this->section('Test files', $this->testFiles());
+            $testFilesOfTestSuites = $this->testFiles();
+            $testFiles             = $this->section('Test files', $testFilesOfTestSuites);
+            $numberOfTestFiles     = 0;
+
+            foreach ($testFilesOfTestSuites as $testFilesOfTestSuite) {
+                $numberOfTestFiles += count($testFilesOfTestSuite[1]);
+            }
         } catch (Exception $e) {
-            $testFiles     = ['Test files: ' . $this->string($e->getMessage())];
-            $shellExitCode = Result::FAILURE;
+            $testFiles         = ['Test files: ' . $this->string($e->getMessage())];
+            $numberOfTestFiles = $e->getMessage();
+            $shellExitCode     = Result::FAILURE;
         }
 
         $sourceFiles                = (new SourceMapper)->map($this->configuration->source());
         $sourceFilesForCodeCoverage = (new SourceMapper)->mapForCodeCoverage($this->configuration->source());
 
         $lines = [
+            ...$this->section('Executes', $this->executes($numberOfTestFiles)),
+            '',
+            ...$this->section('Writes', $this->writes()),
+            '',
             ...$this->entry('Settings', $this->configuration, 0),
             '',
             ...$testFiles,
@@ -129,6 +152,252 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
         }
 
         return [$label . ':', ...$this->renderChildren($children, 1)];
+    }
+
+    /**
+     * The code that is loaded and the PHP settings that are applied because
+     * the configuration names them. Code that this code loads, and programs
+     * that it starts, cannot be known without executing it.
+     *
+     * PHP configuration settings and include paths are listed because they
+     * decide what is executed: auto_prepend_file names a script, for instance,
+     * and it is applied to the child processes that tests are run in.
+     *
+     * @param int|string $numberOfTestFiles the reason why it is not known when it is a string
+     *
+     * @return non-empty-list<array{0: non-empty-string, 1: mixed}>
+     */
+    private function executes(int|string $numberOfTestFiles): array
+    {
+        $extensions = [];
+
+        if (!$this->configuration->noExtensions()) {
+            foreach ($this->configuration->extensionBootstrappers() as $bootstrapper) {
+                $extensions[] = $bootstrapper['className'];
+            }
+
+            foreach ($this->pharExtensions() as $pharExtension) {
+                $extensions[] = $this->path($pharExtension);
+            }
+        }
+
+        $iniSettings = [];
+
+        foreach ($this->configuration->php()->iniSettings() as $iniSetting) {
+            $iniSettings[] = $iniSetting->name() . '=' . $iniSetting->value();
+        }
+
+        $includePaths = [];
+
+        foreach ($this->configuration->php()->includePaths() as $includePath) {
+            $includePaths[] = $this->path($includePath->path());
+        }
+
+        $bootstrapScripts = [];
+
+        foreach (new BootstrapLoader($this->emitter)->scripts($this->configuration) as $bootstrapScript) {
+            $bootstrapScripts[] = $this->path($bootstrapScript);
+        }
+
+        return [
+            ['Bootstrap scripts', $bootstrapScripts],
+            ['Extensions', $extensions],
+            ['PHP configuration settings', $iniSettings],
+            ['Include paths', $includePaths],
+            ['Test files', $numberOfTestFiles],
+        ];
+    }
+
+    /**
+     * The files and directories that the test runner writes to because the
+     * configuration names them. What the tests and the code under test write
+     * cannot be known without executing them, and the temporary files that
+     * the test runner uses to run tests in child processes are not listed.
+     *
+     * @return list<array{0: non-empty-string, 1: string}>
+     */
+    private function writes(): array
+    {
+        $configuration = $this->configuration;
+        $candidates    = [];
+
+        if ($configuration->recordTestRunHistory()) {
+            $candidates[] = ['Test run history', $configuration->testRunHistoryFile()];
+        }
+
+        if ($configuration->cacheTestIndex() && $configuration->hasCacheDirectory()) {
+            $candidates[] = ['Test index', $configuration->cacheDirectory()];
+        }
+
+        if ($configuration->hasCoverageReport() && $configuration->hasCoverageCacheDirectory()) {
+            $candidates[] = ['Code coverage cache', $configuration->coverageCacheDirectory()];
+        }
+
+        if ($configuration->hasCoverageClover()) {
+            $candidates[] = ['Code coverage report (Clover XML)', $configuration->coverageClover()];
+        }
+
+        if ($configuration->hasCoverageCobertura()) {
+            $candidates[] = ['Code coverage report (Cobertura XML)', $configuration->coverageCobertura()];
+        }
+
+        if ($configuration->hasCoverageCrap4j()) {
+            $candidates[] = ['Code coverage report (Crap4J XML)', $configuration->coverageCrap4j()];
+        }
+
+        if ($configuration->hasCoverageHtml()) {
+            $candidates[] = ['Code coverage report (HTML)', $configuration->coverageHtml()];
+        }
+
+        if ($configuration->hasCoverageJsonl()) {
+            $candidates[] = ['Code coverage report (JSONL)', $configuration->coverageJsonl()];
+        }
+
+        if ($configuration->hasCoverageOpenClover()) {
+            $candidates[] = ['Code coverage report (OpenClover XML)', $configuration->coverageOpenClover()];
+        }
+
+        if ($configuration->hasCoveragePhp()) {
+            $candidates[] = ['Code coverage report (PHP)', $configuration->coveragePhp()];
+        }
+
+        if ($configuration->hasCoverageText()) {
+            $candidates[] = ['Code coverage report (text)', $configuration->coverageText()];
+        }
+
+        if ($configuration->hasCoverageXml()) {
+            $candidates[] = ['Code coverage report (XML)', $configuration->coverageXml()];
+        }
+
+        if ($configuration->hasLogfileJson()) {
+            $candidates[] = ['Logfile (JSON)', $configuration->logfileJson()];
+        }
+
+        if ($configuration->hasLogfileJunit()) {
+            $candidates[] = ['Logfile (JUnit XML)', $configuration->logfileJunit()];
+        }
+
+        if ($configuration->hasLogfileOtr()) {
+            $candidates[] = ['Logfile (Open Test Reporting XML)', $configuration->logfileOtr()];
+        }
+
+        if ($configuration->hasLogfileTeamcity()) {
+            $candidates[] = ['Logfile (TeamCity)', $configuration->logfileTeamcity()];
+        }
+
+        if ($configuration->hasLogfileTestdoxHtml()) {
+            $candidates[] = ['Logfile (TestDox HTML)', $configuration->logfileTestdoxHtml()];
+        }
+
+        if ($configuration->hasLogfileTestdoxText()) {
+            $candidates[] = ['Logfile (TestDox text)', $configuration->logfileTestdoxText()];
+        }
+
+        if ($configuration->hasLogEventsText()) {
+            $candidates[] = ['Logfile (events)', $configuration->logEventsText()];
+        }
+
+        if ($configuration->hasLogEventsVerboseText()) {
+            $candidates[] = ['Logfile (events, verbose)', $configuration->logEventsVerboseText()];
+        }
+
+        if ($configuration->hasGenerateBaseline()) {
+            $candidates[] = ['Baseline', $configuration->generateBaseline()];
+        }
+
+        $writes = [];
+
+        foreach ($candidates as [$label, $target]) {
+            // these are not files
+            if ($target === 'php://stdout' || $target === 'php://stderr') {
+                continue;
+            }
+
+            $writes[] = [$label, $this->path($target)];
+        }
+
+        return $writes;
+    }
+
+    /**
+     * A path that is not inside the working directory is marked: a test run
+     * is expected to stay inside the project it belongs to.
+     */
+    private function path(string $path): string
+    {
+        if (!$this->isOutsideOfWorkingDirectory($path)) {
+            return $path;
+        }
+
+        return $path . ' (outside of the working directory)';
+    }
+
+    /**
+     * The path is not resolved using the filesystem: a file that a test run
+     * writes does not have to exist yet.
+     */
+    private function isOutsideOfWorkingDirectory(string $path): bool
+    {
+        // a stream is not a path
+        if (str_contains($path, '://')) {
+            return false;
+        }
+
+        $workingDirectory = getcwd();
+
+        // @codeCoverageIgnoreStart
+        if ($workingDirectory === false) {
+            return false;
+        }
+        // @codeCoverageIgnoreEnd
+
+        if (!$this->isAbsolute($path)) {
+            $path = $workingDirectory . '/' . $path;
+        }
+
+        $workingDirectory = $this->segments($workingDirectory);
+        $path             = $this->segments($path);
+
+        foreach ($workingDirectory as $index => $segment) {
+            if (!isset($path[$index]) || $path[$index] !== $segment) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isAbsolute(string $path): bool
+    {
+        if (str_starts_with($path, '/') || str_starts_with($path, '\\')) {
+            return true;
+        }
+
+        return preg_match('#^[A-Za-z]:[/\\\\]#', $path) === 1;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function segments(string $path): array
+    {
+        $segments = [];
+
+        foreach (explode('/', str_replace('\\', '/', $path)) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..') {
+                array_pop($segments);
+
+                continue;
+            }
+
+            $segments[] = $segment;
+        }
+
+        return $segments;
     }
 
     /**
