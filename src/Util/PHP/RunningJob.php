@@ -13,10 +13,12 @@ use function assert;
 use function fclose;
 use function feof;
 use function fwrite;
+use function hrtime;
 use function is_resource;
 use function min;
 use function proc_close;
 use function proc_get_status;
+use function proc_terminate;
 use function rewind;
 use function stream_get_contents;
 use function stream_set_blocking;
@@ -51,6 +53,13 @@ final class RunningJob
     private const int MAXIMUM_POLL_INTERVAL_MICROSECONDS = 1000;
 
     /**
+     * SIGKILL, which is not available as a constant when the pcntl extension
+     * is not loaded. The signal is ignored on Windows, where a process is
+     * always terminated unconditionally.
+     */
+    private const int SIGNAL_THAT_CANNOT_BE_CAUGHT = 9;
+
+    /**
      * @var resource
      */
     private $process;
@@ -74,21 +83,36 @@ final class RunningJob
      * @var ?resource
      */
     private $mergedOutputStream;
+
+    /**
+     * @var ?resource
+     */
+    private $stdoutFile;
+
+    /**
+     * @var ?resource
+     */
+    private $stderrFile;
     private ?string $temporaryFile;
-    private string $stdoutBuffer = '';
-    private string $stderrBuffer = '';
-    private ?Result $result      = null;
+    private string $stdoutBuffer       = '';
+    private string $stderrBuffer       = '';
+    private bool $terminatedAtDeadline = false;
+    private ?Result $result            = null;
 
     /**
      * @param resource             $process
      * @param array<int, resource> $pipes
      * @param ?resource            $mergedOutputStream
+     * @param ?resource            $stdoutFile
+     * @param ?resource            $stderrFile
      */
-    public function __construct(mixed $process, array $pipes, mixed $mergedOutputStream, ?string $temporaryFile)
+    public function __construct(mixed $process, array $pipes, mixed $mergedOutputStream, ?string $temporaryFile, mixed $stdoutFile = null, mixed $stderrFile = null)
     {
         $this->process            = $process;
         $this->mergedOutputStream = $mergedOutputStream;
         $this->temporaryFile      = $temporaryFile;
+        $this->stdoutFile         = $stdoutFile;
+        $this->stderrFile         = $stderrFile;
 
         if (isset($pipes[0])) {
             $this->stdin = $pipes[0];
@@ -169,8 +193,15 @@ final class RunningJob
      * Block until the worker process has terminated, then reap it and return
      * its accumulated output together with how it ended: its exit code or
      * the signal that terminated it.
+     *
+     * When a deadline, a point in time as returned by hrtime(true), is given
+     * then a process that is still running at that point in time is
+     * terminated. A deadline can only be honoured for a process that writes
+     * its output to files: output that is written to pipes is read until the
+     * pipes are closed, which cannot be interrupted, before the process is
+     * waited for.
      */
-    public function wait(): Result
+    public function wait(?int $deadline = null): Result
     {
         if ($this->result !== null) {
             return $this->result;
@@ -182,7 +213,7 @@ final class RunningJob
         $this->stdout = null;
         $this->stderr = null;
 
-        $status   = $this->statusOnceEnded();
+        $status   = $this->statusOnceEnded($deadline);
         $exitCode = null;
         $signal   = null;
 
@@ -207,11 +238,17 @@ final class RunningJob
             $this->stderrBuffer = '';
         }
 
+        $this->stdoutBuffer .= $this->contentsOf($this->stdoutFile);
+        $this->stderrBuffer .= $this->contentsOf($this->stderrFile);
+
+        $this->stdoutFile = null;
+        $this->stderrFile = null;
+
         if ($this->temporaryFile !== null) {
             unlink($this->temporaryFile);
         }
 
-        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal);
+        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal, $this->terminatedAtDeadline);
 
         return $this->result;
     }
@@ -226,14 +263,23 @@ final class RunningJob
      * polled: a process that writes its output to a file instead of a pipe
      * has not necessarily ended when its output has been read.
      *
+     * A process that is still running at the deadline, when there is one, is
+     * terminated. Processes that it started are not terminated with it.
+     *
      * @return array{command: string, pid: int, running: bool, signaled: bool, stopped: bool, exitcode: int, termsig: int, stopsig: int}
      */
-    private function statusOnceEnded(): array
+    private function statusOnceEnded(?int $deadline): array
     {
         $interval = self::INITIAL_POLL_INTERVAL_MICROSECONDS;
         $status   = proc_get_status($this->process);
 
         while ($status['running']) {
+            if ($deadline !== null && !$this->terminatedAtDeadline && hrtime(true) >= $deadline) {
+                proc_terminate($this->process, self::SIGNAL_THAT_CANNOT_BE_CAUGHT);
+
+                $this->terminatedAtDeadline = true;
+            }
+
             usleep($interval);
 
             $interval = min($interval * 2, self::MAXIMUM_POLL_INTERVAL_MICROSECONDS);
@@ -265,6 +311,26 @@ final class RunningJob
         }
 
         return $buffer;
+    }
+
+    /**
+     * @param ?resource $file
+     */
+    private function contentsOf(mixed $file): string
+    {
+        if (!is_resource($file)) {
+            return '';
+        }
+
+        rewind($file);
+
+        $contents = stream_get_contents($file);
+
+        fclose($file);
+
+        assert($contents !== false);
+
+        return $contents;
     }
 
     /**

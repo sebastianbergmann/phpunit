@@ -47,6 +47,16 @@ final class ResultTest extends TestCase
         $this->assertNull($this->fixture()->signal());
     }
 
+    public function testMayHaveBeenTerminatedAtDeadline(): void
+    {
+        $this->assertTrue(new Result('stdout', 'stderr', null, 9, true)->wasTerminatedAtDeadline());
+    }
+
+    public function testMayNotHaveBeenTerminatedAtDeadline(): void
+    {
+        $this->assertFalse($this->fixture()->wasTerminatedAtDeadline());
+    }
+
     private function fixture(): Result
     {
         return new Result('stdout', 'stderr', 1, null);

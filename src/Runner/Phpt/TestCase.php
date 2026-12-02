@@ -62,6 +62,7 @@ use PHPUnit\Framework\SelfDescribing;
 use PHPUnit\Framework\Test;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\PHP\Job;
@@ -364,6 +365,25 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
         $emitter->childProcessFinished(ChildProcessReason::PhptTest, $jobResult->stdout(), $jobResult->stderr(), $jobResult->exitCode(), $jobResult->signal());
 
+        if ($jobResult->wasTerminatedAtDeadline()) {
+            if (CodeCoverage::instance()->isActive()) {
+                // @codeCoverageIgnoreStart
+                $this->cleanupForCoverage($emitter);
+                // @codeCoverageIgnoreEnd
+            }
+
+            $emitter->testErrored(
+                $this->valueObjectForEvents(),
+                ThrowableBuilder::from(TimeLimitHandler::exceptionForAbortedTest()),
+            );
+
+            $this->runClean($sections, CodeCoverage::instance()->isActive(), $emitter);
+
+            $emitter->testFinished($this->valueObjectForEvents(), 0);
+
+            return;
+        }
+
         if (TestResultFacade::wasInterrupted()) {
             $this->runClean($sections, CodeCoverage::instance()->isActive(), $emitter);
 
@@ -641,6 +661,17 @@ final class TestCase implements Reorderable, SelfDescribing, Test
             $output = $jobResult->stdout();
 
             $emitter->childProcessFinished(ChildProcessReason::PhptSkipIfSection, $output, $jobResult->stderr(), $jobResult->exitCode(), $jobResult->signal());
+
+            if ($jobResult->wasTerminatedAtDeadline()) {
+                $emitter->testErrored(
+                    $this->valueObjectForEvents(),
+                    ThrowableBuilder::from(TimeLimitHandler::exceptionForAbortedTest()),
+                );
+
+                $emitter->testFinished($this->valueObjectForEvents(), 0);
+
+                return true;
+            }
         } else {
             $output = $this->runCodeInLocalSandbox($skipIfCode);
         }

@@ -40,6 +40,7 @@ use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestRunner\ChildProcessResultProcessor;
 use PHPUnit\Runner\CodeCoverage;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use SebastianBergmann\Environment\Runtime;
 
 /**
@@ -65,6 +66,30 @@ final readonly class JobRunner
     public function runTestJob(Job $job, string $processResultFile, Test $test, ?string $processResultNonce = null): void
     {
         $result = $this->run($job);
+
+        if ($result->wasTerminatedAtDeadline()) {
+            // a child process that was terminated may have been terminated
+            // while it wrote its result
+            if (is_file($processResultFile)) {
+                @unlink($processResultFile);
+            }
+
+            $this->processor->processTerminationAtDeadline(
+                $test,
+                $result->exitCode(),
+                $result->signal(),
+            );
+
+            $this->emitter->childProcessFinished(
+                $job->reason(),
+                $result->stdout(),
+                $result->stderr(),
+                $result->exitCode(),
+                $result->signal(),
+            );
+
+            return;
+        }
 
         $processResult = '';
 
@@ -95,6 +120,9 @@ final readonly class JobRunner
     }
 
     /**
+     * A process that is still running when the time limit for the test run is
+     * exceeded is terminated.
+     *
      * @throws PhpProcessException
      */
     public function run(Job $job): Result
@@ -127,12 +155,16 @@ final readonly class JobRunner
 
         assert($temporaryFile !== '');
 
-        $running = $this->startProcess($job, $temporaryFile);
+        $deadline = TimeLimitHandler::deadlineForChildProcess();
+
+        // a process can only be terminated at a deadline while it is waited
+        // for when its output does not have to be read from pipes
+        $running = $this->startProcess($job, $temporaryFile, $deadline !== null);
 
         $running->write($job->code());
         $running->closeStdin();
 
-        return $running->wait();
+        return $running->wait($deadline);
     }
 
     /**
@@ -159,7 +191,7 @@ final readonly class JobRunner
             // @codeCoverageIgnoreEnd
         }
 
-        return $this->startProcess($job, $temporaryFile);
+        return $this->startProcess($job, $temporaryFile, false);
     }
 
     /**
@@ -167,7 +199,7 @@ final readonly class JobRunner
      *
      * @throws PhpProcessException
      */
-    private function startProcess(Job $job, ?string $temporaryFile): RunningJob
+    private function startProcess(Job $job, ?string $temporaryFile, bool $writeOutputToFiles): RunningJob
     {
         $environmentVariables = null;
 
@@ -176,6 +208,8 @@ final readonly class JobRunner
         }
 
         $mergedOutputStream = null;
+        $stdoutFile         = null;
+        $stderrFile         = null;
 
         if ($job->redirectErrors()) {
             $mergedOutputStream = tmpfile();
@@ -190,6 +224,21 @@ final readonly class JobRunner
                 0 => ['pipe', 'r'],
                 1 => $mergedOutputStream,
                 2 => $mergedOutputStream,
+            ];
+        } elseif ($writeOutputToFiles) {
+            $stdoutFile = tmpfile();
+            $stderrFile = tmpfile();
+
+            if ($stdoutFile === false || $stderrFile === false) {
+                // @codeCoverageIgnoreStart
+                throw new PhpProcessException('Unable to create temporary file for output');
+                // @codeCoverageIgnoreEnd
+            }
+
+            $pipeSpec = [
+                0 => ['pipe', 'r'],
+                1 => $stdoutFile,
+                2 => $stderrFile,
             ];
         } else {
             $pipeSpec = [
@@ -217,7 +266,7 @@ final readonly class JobRunner
 
         $this->emitter->childProcessStarted($job->reason());
 
-        return new RunningJob($process, $pipes, $mergedOutputStream, $temporaryFile);
+        return new RunningJob($process, $pipes, $mergedOutputStream, $temporaryFile, $stdoutFile, $stderrFile);
     }
 
     /**
