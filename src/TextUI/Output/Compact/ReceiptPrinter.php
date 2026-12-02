@@ -9,12 +9,16 @@
  */
 namespace PHPUnit\TextUI\Output\Compact;
 
+use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
 use function array_map;
 use function implode;
 use function preg_match;
 use function sprintf;
 use function str_replace;
+use function str_starts_with;
+use function strlen;
+use function substr;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Runner\Receipt\Invocation;
@@ -49,8 +53,8 @@ final readonly class ReceiptPrinter
         $this->printLine('Arguments', implode(' ', array_map($this->argument(...), $invocation->arguments())));
         $this->printLine('Working directory', $invocation->workingDirectory());
         $this->printLine('Configuration', $this->configuration($invocation));
-        $this->printLine('Bootstrap', implode(', ', $invocation->bootstrapScripts()));
-        $this->printLine('Extensions', implode(', ', [...$invocation->extensionClasses(), ...$invocation->extensionPhars()]));
+        $this->printLine('Bootstrap', implode(', ', $this->paths($invocation, $invocation->bootstrapScripts())));
+        $this->printLine('Extensions', implode(', ', [...$invocation->extensionClasses(), ...$this->paths($invocation, $invocation->extensionPhars())]));
         $this->printLine('Started', $this->time($invocation->startTime()));
         $this->printLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
         $this->printLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
@@ -85,14 +89,14 @@ final readonly class ReceiptPrinter
             return sprintf(
                 '%s (PHAR: %s)',
                 $invocation->phpunitVersion(),
-                $invocation->phar(),
+                $this->path($invocation, $invocation->phar()),
             );
         }
 
         return sprintf(
             '%s (PHAR: %s, SHA-256: %s)',
             $invocation->phpunitVersion(),
-            $invocation->phar(),
+            $this->path($invocation, $invocation->phar()),
             $invocation->pharChecksum(),
         );
     }
@@ -116,14 +120,66 @@ final readonly class ReceiptPrinter
         }
 
         if (!$invocation->hasConfigurationFileChecksum()) {
-            return $invocation->configurationFile();
+            return $this->path($invocation, $invocation->configurationFile());
         }
 
         return sprintf(
             '%s (SHA-256: %s)',
-            $invocation->configurationFile(),
+            $this->path($invocation, $invocation->configurationFile()),
             $invocation->configurationFileChecksum(),
         );
+    }
+
+    /**
+     * @param list<non-empty-string> $paths
+     *
+     * @return list<string>
+     */
+    private function paths(Invocation $invocation, array $paths): array
+    {
+        $result = [];
+
+        foreach ($paths as $path) {
+            $result[] = $this->path($invocation, $path);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A path inside the working directory is printed relative to it: the
+     * working directory is a line of the record. Every other path is printed
+     * as it is, which makes a file outside the working directory stand out.
+     */
+    private function path(Invocation $invocation, string $path): string
+    {
+        $workingDirectory = $invocation->workingDirectory();
+
+        if ($workingDirectory === '' || !str_starts_with($path, $workingDirectory)) {
+            return $path;
+        }
+
+        $relativePath = substr($path, strlen($workingDirectory));
+
+        if (!$this->isDirectorySeparator(substr($workingDirectory, -1))) {
+            // /path/to/project-two is not inside /path/to/project
+            if (!$this->isDirectorySeparator(substr($relativePath, 0, 1))) {
+                return $path;
+            }
+
+            $relativePath = substr($relativePath, 1);
+        }
+
+        if ($relativePath === '') {
+            return $path;
+        }
+
+        return $relativePath;
+    }
+
+    private function isDirectorySeparator(string $character): bool
+    {
+        return $character === '/' || $character === DIRECTORY_SEPARATOR;
     }
 
     /**
