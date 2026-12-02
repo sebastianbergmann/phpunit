@@ -2211,13 +2211,14 @@ final readonly class Application
      *
      * What describes the end of the PHP process in detail, the example of a
      * property that was run, for instance, is part of the record that the
-     * compact output prints for the message and of the result of the test
-     * run in JSON format. Both are followed by, or are, what must be written
-     * whatever happens, so the description is worked out without calling
-     * code of the project for them: the counterexample formatter of a
-     * property can end the PHP process as well. Every other output prints
-     * the description after everything else was written, which is why it is
-     * not printed here.
+     * compact output prints for the message, of the result of the test run
+     * in JSON format, and of the reason for which the Open Test Reporting
+     * XML logfile reports what was not finished as aborted. These are
+     * followed by, or are, what must be written whatever happens, so the
+     * description is worked out without calling code of the project for
+     * them: the counterexample formatter of a property can end the PHP
+     * process as well. Every other output prints the description after
+     * everything else was written, which is why it is not printed here.
      *
      * @param non-empty-string                 $message
      * @param ?Throwable                       $throwable what made the test runner crash, when it crashed
@@ -2337,8 +2338,20 @@ final readonly class Application
             }
         }
 
+        $messageWithDescription = $message;
+
+        if ($otrLogger !== null || $jsonLogger !== null) {
+            if ($description === null) {
+                $description = $this->descriptionWithoutCodeOfProject($details);
+            }
+
+            if ($description !== '') {
+                $messageWithDescription .= "\n\n" . $description;
+            }
+        }
+
         if ($otrLogger !== null) {
-            $reason = $message;
+            $reason = $messageWithDescription;
 
             if ($throwable !== null) {
                 $reason = 'An error occurred inside PHPUnit: ' . $throwable->getMessage();
@@ -2363,15 +2376,7 @@ final readonly class Application
             return $detailsDoNotHaveToBePrinted;
         }
 
-        if ($description === null) {
-            $description = $this->descriptionWithoutCodeOfProject($details);
-        }
-
-        if ($description !== '') {
-            $message .= "\n\n" . $description;
-        }
-
-        $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $message, $phase, $test);
+        $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $messageWithDescription, $phase, $test);
 
         return $detailsDoNotHaveToBePrinted;
     }
