@@ -23,12 +23,14 @@ use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 
 #[CoversClass(ReceiptPrinter::class)]
 #[UsesClass(Renderer::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
 #[UsesClass(IssueCounts::class)]
+#[UsesClass(Filesystem::class)]
 #[Small]
 #[Group('textui')]
 #[Group('textui/output')]

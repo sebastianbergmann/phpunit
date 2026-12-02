@@ -9,22 +9,19 @@
  */
 namespace PHPUnit\TextUI\Output\Compact;
 
-use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
 use function array_map;
 use function implode;
 use function preg_match;
 use function sprintf;
 use function str_replace;
-use function str_starts_with;
-use function strlen;
-use function substr;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 
 /**
  * Prints the receipt of the test run as the last record of the compact output.
@@ -151,33 +148,7 @@ final readonly class ReceiptPrinter
      */
     private function path(Invocation $invocation, string $path): string
     {
-        $workingDirectory = $invocation->workingDirectory();
-
-        if ($workingDirectory === '' || !str_starts_with($path, $workingDirectory)) {
-            return $path;
-        }
-
-        $relativePath = substr($path, strlen($workingDirectory));
-
-        if (!$this->isDirectorySeparator(substr($workingDirectory, -1))) {
-            // /path/to/project-two is not inside /path/to/project
-            if (!$this->isDirectorySeparator(substr($relativePath, 0, 1))) {
-                return $path;
-            }
-
-            $relativePath = substr($relativePath, 1);
-        }
-
-        if ($relativePath === '') {
-            return $path;
-        }
-
-        return $relativePath;
-    }
-
-    private function isDirectorySeparator(string $character): bool
-    {
-        return $character === '/' || $character === DIRECTORY_SEPARATOR;
+        return Filesystem::pathRelativeToDirectory($path, $invocation->workingDirectory());
     }
 
     /**
