@@ -215,6 +215,38 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         );
     }
 
+    public function testShowsTestImpactDataAsSomethingThatIsWritten(): void
+    {
+        $directory = realpath(sys_get_temp_dir());
+
+        $this->assertIsString($directory);
+
+        $this->assertStringContainsString(
+            PHP_EOL . '  Test impact data: ' . $directory . ' (outside of the working directory)' . PHP_EOL,
+            $this->execute($this->configuration('--cache-directory', $directory, '--record-test-impact-data')),
+        );
+    }
+
+    public function testDoesNotShowTestImpactDataAsSomethingThatIsWrittenWhenItIsNotRecorded(): void
+    {
+        $directory = realpath(sys_get_temp_dir());
+
+        $this->assertIsString($directory);
+
+        $this->assertStringNotContainsString(
+            'Test impact data:',
+            $this->execute($this->configuration('--cache-directory', $directory, '--do-not-record-test-impact-data')),
+        );
+    }
+
+    public function testDoesNotShowTestImpactDataAsSomethingThatIsWrittenWhenThereIsNoCacheDirectory(): void
+    {
+        $this->assertStringNotContainsString(
+            'Test impact data:',
+            $this->execute($this->configuration('--record-test-impact-data')),
+        );
+    }
+
     public function testDoesNotShowStandardOutputAsSomethingThatIsWritten(): void
     {
         $output = $this->execute(

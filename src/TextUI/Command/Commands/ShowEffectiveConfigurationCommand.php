@@ -219,6 +219,10 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
             $candidates[] = ['Test index', $configuration->cacheDirectory()];
         }
 
+        if ($configuration->recordTestImpactData() && $configuration->hasCacheDirectory()) {
+            $candidates[] = ['Test impact data', $configuration->cacheDirectory()];
+        }
+
         if ($configuration->hasCoverageReport() && $configuration->hasCoverageCacheDirectory()) {
             $candidates[] = ['Code coverage cache', $configuration->coverageCacheDirectory()];
         }
