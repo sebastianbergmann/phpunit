@@ -86,6 +86,8 @@ use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\FailurePolicy;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
+use ReflectionException;
+use ReflectionMethod;
 
 /**
  * Writes the result of a test run as a single JSON document on a single line.
@@ -1098,11 +1100,23 @@ final class JsonLogger
     }
 
     /**
+     * The class is the one that declares the method, which is not the test
+     * class when the method is inherited: this is where the method is found,
+     * and it is the same for every test class that inherits the method.
+     *
      * @return non-empty-string
      */
     private function classMethod(ClassMethod $method): string
     {
-        return $method->className() . '::' . $method->methodName();
+        $className = $method->className();
+
+        try {
+            $className = new ReflectionMethod($className, $method->methodName())->getDeclaringClass()->getName();
+        } catch (ReflectionException) {
+            // the method is named as it was reported when it cannot be found
+        }
+
+        return $className . '::' . $method->methodName();
     }
 
     private function signature(Throwable $throwable): string

@@ -20,6 +20,7 @@ use function substr_count;
 use DateTimeImmutable;
 use Exception;
 use PHPUnit\Event\AbstractEventTestCase;
+use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\Code;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
@@ -32,6 +33,7 @@ use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
+use PHPUnit\Event\Test\BeforeTestMethodErrored;
 use PHPUnit\Event\Test\Errored;
 use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\PhpunitDeprecationTriggered;
@@ -60,6 +62,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
@@ -1046,6 +1049,102 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertSame('message th', $limited[1]['message']);
         $this->assertSame(['message' => 22], $limited[1]['truncated']);
         $this->assertArrayNotHasKey('count', $limited[1]);
+    }
+
+    public function testNamesClassThatDeclaresHookMethod(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->hookMethodForTestFailedOrErrored(
+            'before-test-method',
+            new BeforeTestMethodErrored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new ClassMethod(self::class, 'setUp'),
+                ThrowableBuilder::from(new Exception('message')),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
+    }
+
+    public function testNamesHookMethodAsItWasReportedWhenItCannotBeFound(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->hookMethodForTestFailedOrErrored(
+            'before-test-method',
+            new BeforeTestMethodErrored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new ClassMethod('FooTest', 'setUp'),
+                ThrowableBuilder::from(new Exception('message')),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame('FooTest::setUp', $observations[0]['hookMethod']);
+    }
+
+    public function testListsExceptionThatInheritedHookMethodRaisesForTestsOfDifferentTestClassesOnce(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new Throwable('RuntimeException', 'message', 'RuntimeException: message', "TestCase.php:1\n", null, false);
+
+        foreach (['FooTest', 'BarTest'] as $className) {
+            $logger->hookMethodForTestFailedOrErrored(
+                'before-test-method',
+                new BeforeTestMethodErrored(
+                    $this->telemetryInfo(),
+                    new TestMethod(
+                        $className,
+                        'testOne',
+                        $className . '.php',
+                        1,
+                        TestDoxBuilder::fromClassNameAndMethodName($className, 'testOne'),
+                        MetadataCollection::fromArray([]),
+                        TestDataCollection::fromArray([]),
+                    ),
+                    new ClassMethod(self::class, 'setUp'),
+                    $throwable,
+                ),
+            );
+        }
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
+        $this->assertSame('FooTest::testOne', $observations[0]['test']['id']);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['FooTest::testOne', 'BarTest::testOne'], $observations[0]['tests']);
     }
 
     /**
