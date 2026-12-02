@@ -192,7 +192,7 @@ final readonly class Application
             // from here on, and until the second part of the receipt is
             // written or the test runner ends the process on purpose, a
             // test run that does not reach its end is reported as such
-            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $jsonLogger);
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
 
             DifferBuilder::configureComparatorFactory();
 
@@ -237,6 +237,7 @@ final readonly class Application
                 null,
                 null,
                 $invocation,
+                $otrLogger,
                 $jsonLogger,
             );
 
@@ -246,7 +247,7 @@ final readonly class Application
                 $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'bootstrap');
             }
 
-            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $jsonLogger);
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
 
             $this->executeCommandsThatDoNotRequireTheTestSuite($configuration, $cliConfiguration);
 
@@ -263,6 +264,7 @@ final readonly class Application
                     null,
                     null,
                     $invocation,
+                    $otrLogger,
                     $jsonLogger,
                 );
 
@@ -275,7 +277,7 @@ final readonly class Application
                 $extensionCapabilities = $this->bootstrapExtensions($configuration);
             }
 
-            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
             $printer = OutputFacade::init(
                 $configuration,
@@ -294,7 +296,7 @@ final readonly class Application
             TestResultFacade::init();
             DeprecationCollector::init();
 
-            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
             $this->registerLogfileWriters($configuration);
 
@@ -330,12 +332,13 @@ final readonly class Application
                 null,
                 null,
                 $invocation,
+                $otrLogger,
                 $jsonLogger,
             );
 
             $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $invocation, $jsonLogger);
 
-            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
             if ($configuration->hasTestIdFilterFile() && !is_file($configuration->testIdFilterFile())) {
                 $this->exitBecauseTestRunCannotBeStarted(
@@ -430,7 +433,7 @@ final readonly class Application
 
                 // the tests are executed: the time it takes to do so is
                 // part of what is reported
-                $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $jsonLogger);
+                $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $otrLogger, $jsonLogger);
 
                 $runner->run(
                     $configuration,
@@ -483,6 +486,7 @@ final readonly class Application
             null,
             $duration,
             $invocation,
+            $otrLogger,
             $jsonLogger,
         );
 
@@ -1408,7 +1412,7 @@ final readonly class Application
      * @param ?Timer                 $timer                 the timer that is running while tests are executed, null before and after that
      * @param ?Duration              $duration              the time it took to execute the tests, null before they have been executed
      */
-    private function reportTestRunThatDoesNotReachItsEndUsing(string $message, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    private function reportTestRunThatDoesNotReachItsEndUsing(string $message, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
     {
         ShutdownHandler::resetMessage();
 
@@ -1420,9 +1424,9 @@ final readonly class Application
             /**
              * @param non-empty-string $message
              */
-            function (Status $status, string $message, ?Throwable $throwable) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $jsonLogger): void
+            function (Status $status, string $message, ?Throwable $throwable) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger): void
             {
-                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $jsonLogger);
+                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $otrLogger, $jsonLogger);
             },
         );
     }
@@ -1441,7 +1445,7 @@ final readonly class Application
      *
      * @codeCoverageIgnore
      */
-    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
     {
         // what was printed and not yet reported is printed before what is
         // printed here, and not after it when the process ends
@@ -1534,6 +1538,16 @@ final readonly class Application
 
                 print $message . PHP_EOL;
             }
+        }
+
+        if ($otrLogger !== null) {
+            $reason = $message;
+
+            if ($throwable !== null) {
+                $reason = 'An error occurred inside PHPUnit: ' . $throwable->getMessage();
+            }
+
+            $otrLogger->finishForTestRunThatDidNotReachItsEnd($outcome, $reason);
         }
 
         if ($jsonLogger === null) {
