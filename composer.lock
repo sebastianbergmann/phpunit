@@ -194,12 +194,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "f1e9ea0da7387034ff6000b865f39e796a1bdb25"
+                "reference": "62c808bc74a3734ec70025aa9b4aa9aaad50fa74"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/f1e9ea0da7387034ff6000b865f39e796a1bdb25",
-                "reference": "f1e9ea0da7387034ff6000b865f39e796a1bdb25",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/62c808bc74a3734ec70025aa9b4aa9aaad50fa74",
+                "reference": "62c808bc74a3734ec70025aa9b4aa9aaad50fa74",
                 "shasum": ""
             },
             "require": {
@@ -207,7 +207,7 @@
                 "ext-libxml": "*",
                 "ext-mbstring": "*",
                 "ext-xmlwriter": "*",
-                "nikic/php-parser": "^5.9.0",
+                "nikic/php-parser": "^5.10.0",
                 "php": ">=8.4",
                 "phpunit/php-text-template": "^6.0.1",
                 "sebastian/complexity": "^6.0",
@@ -270,14 +270,10 @@
                 {
                     "url": "https://thanks.dev/u/gh/sebastianbergmann",
                     "type": "thanks_dev"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/phpunit/php-code-coverage",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-11-26T07:11:19+00:00",
-            "published-time": "2026-11-26T07:11:26+00:00"
+            "time": "2026-12-02T08:22:25+00:00",
+            "published-time": "2026-12-02T08:27:07+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",

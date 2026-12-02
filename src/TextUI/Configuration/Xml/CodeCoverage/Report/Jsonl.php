@@ -21,14 +21,21 @@ use PHPUnit\TextUI\Configuration\Directory;
 final readonly class Jsonl
 {
     private Directory $target;
+    private bool $gapsOnly;
 
-    public function __construct(Directory $target)
+    public function __construct(Directory $target, bool $gapsOnly)
     {
-        $this->target = $target;
+        $this->target   = $target;
+        $this->gapsOnly = $gapsOnly;
     }
 
     public function target(): Directory
     {
         return $this->target;
+    }
+
+    public function gapsOnly(): bool
+    {
+        return $this->gapsOnly;
     }
 }

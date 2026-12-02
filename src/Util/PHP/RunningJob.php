@@ -16,6 +16,7 @@ use function feof;
 use function file_get_contents;
 use function fstat;
 use function fwrite;
+use function hrtime;
 use function is_file;
 use function is_resource;
 use function max;
@@ -66,6 +67,9 @@ final class RunningJob
      * within the grace period. Unlike the default SIGTERM, SIGKILL cannot be
      * caught or ignored by the process. On Windows, where proc_terminate()
      * always terminates the process forcefully, the signal is ignored.
+     *
+     * It is also the signal that a process that is still running at its
+     * deadline is terminated with.
      */
     private const int SIGKILL = 9;
 
@@ -119,9 +123,10 @@ final class RunningJob
      */
     private $errorFile;
     private ?string $temporaryFile;
-    private string $stdoutBuffer = '';
-    private string $stderrBuffer = '';
-    private ?Result $result      = null;
+    private string $stdoutBuffer       = '';
+    private string $stderrBuffer       = '';
+    private bool $terminatedAtDeadline = false;
+    private ?Result $result            = null;
 
     /**
      * @param resource             $process
@@ -365,8 +370,15 @@ final class RunningJob
      * Block until the worker process has terminated, then reap it and return
      * its accumulated output together with how it ended: its exit code or
      * the signal that terminated it.
+     *
+     * When a deadline, a point in time as returned by hrtime(true), is given
+     * then a process that is still running at that point in time is
+     * terminated. A deadline can only be honoured for a process that writes
+     * its output to files: output that is written to pipes is read until the
+     * pipes are closed, which cannot be interrupted, before the process is
+     * waited for.
      */
-    public function wait(): Result
+    public function wait(?int $deadline = null): Result
     {
         if ($this->result !== null) {
             return $this->result;
@@ -378,7 +390,7 @@ final class RunningJob
         $this->stdout = null;
         $this->stderr = null;
 
-        $status   = $this->statusOnceEnded();
+        $status   = $this->statusOnceEnded($deadline);
         $exitCode = null;
         $signal   = null;
 
@@ -410,7 +422,7 @@ final class RunningJob
             unlink($this->temporaryFile);
         }
 
-        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal);
+        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal, $this->terminatedAtDeadline);
 
         return $this->result;
     }
@@ -428,17 +440,22 @@ final class RunningJob
      * On Windows, where a pipe cannot be read without blocking, the process is
      * waited for as wait() waits for it, and the callback is not invoked.
      *
+     * A process that is still running at the deadline, when one is given, is
+     * terminated, as it is by wait().
+     *
      * @param callable(): void $whileRunning
      */
-    public function waitInvoking(callable $whileRunning): Result
+    public function waitInvoking(callable $whileRunning, ?int $deadline = null): Result
     {
         // @codeCoverageIgnoreStart
         if (PHP_OS_FAMILY === 'Windows') {
-            return $this->wait();
+            return $this->wait($deadline);
         }
         // @codeCoverageIgnoreEnd
 
         while ($this->isRunning()) {
+            $this->terminateAtDeadline($deadline);
+
             $this->consume();
 
             $whileRunning();
@@ -446,7 +463,7 @@ final class RunningJob
             usleep(self::WAIT_POLL_INTERVAL_MICROSECONDS);
         }
 
-        return $this->wait();
+        return $this->wait($deadline);
     }
 
     /**
@@ -538,14 +555,19 @@ final class RunningJob
      * polled: a process that writes its output to a file instead of a pipe
      * has not necessarily ended when its output has been read.
      *
+     * A process that is still running at the deadline, when there is one, is
+     * terminated. Processes that it started are not terminated with it.
+     *
      * @return array{command: string, pid: int, running: bool, signaled: bool, stopped: bool, exitcode: int, termsig: int, stopsig: int}
      */
-    private function statusOnceEnded(): array
+    private function statusOnceEnded(?int $deadline): array
     {
         $interval = self::INITIAL_POLL_INTERVAL_MICROSECONDS;
         $status   = proc_get_status($this->process);
 
         while ($status['running']) {
+            $this->terminateAtDeadline($deadline);
+
             usleep($interval);
 
             $interval = min($interval * 2, self::MAXIMUM_POLL_INTERVAL_MICROSECONDS);
@@ -553,6 +575,17 @@ final class RunningJob
         }
 
         return $status;
+    }
+
+    private function terminateAtDeadline(?int $deadline): void
+    {
+        if ($deadline === null || $this->terminatedAtDeadline || hrtime(true) < $deadline) {
+            return;
+        }
+
+        proc_terminate($this->process, self::SIGKILL);
+
+        $this->terminatedAtDeadline = true;
     }
 
     /**

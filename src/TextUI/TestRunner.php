@@ -12,6 +12,7 @@ namespace PHPUnit\TextUI;
 use PHPUnit\Event;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Runner\TestRunHistory\TestRunHistory;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TextUI\Configuration\Configuration;
 
 /**
@@ -43,6 +44,10 @@ final class TestRunner
             static function () use ($suite): void
             {
                 $suite->run();
+
+                // the time limit may have been exceeded without a test having
+                // been started or finished after that
+                TimeLimitHandler::check();
             },
         );
     }

@@ -327,6 +327,8 @@
                                        format without file view
   [32m--coverage-jsonl [36m<dir>[0m              [0m Write code coverage report in JSONL
                                        format to directory
+  [32m--gaps-only                         [0m Option for code coverage report in JSONL
+                                       format: only report what is not covered
   [32m--coverage-php [36m<file>[0m               [0m Write serialized code coverage data to
                                        file
   [32m--coverage-text=[36m<file>[0m              [0m Write code coverage report in text

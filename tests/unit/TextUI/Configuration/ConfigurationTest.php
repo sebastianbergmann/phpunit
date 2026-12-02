@@ -480,6 +480,13 @@ final class ConfigurationTest extends TestCase
         $this->assertTrue($configuration->coverageXmlIncludeSource());
     }
 
+    public function testCoverageJsonlGapsOnlyDefaultsToFalse(): void
+    {
+        $configuration = $this->defaultConfiguration();
+
+        $this->assertFalse($configuration->coverageJsonlGapsOnly());
+    }
+
     public function testIncludeGitInformationDefaultsToFalse(): void
     {
         $configuration = $this->defaultConfiguration();
@@ -506,6 +513,7 @@ final class ConfigurationTest extends TestCase
 
         $this->assertTrue($configuration->hasCoverageJsonl());
         $this->assertStringEndsWith('coverage-jsonl', $configuration->coverageJsonl());
+        $this->assertTrue($configuration->coverageJsonlGapsOnly());
 
         $this->assertTrue($configuration->hasCoverageHtml());
         $this->assertStringEndsWith('coverage', $configuration->coverageHtml());

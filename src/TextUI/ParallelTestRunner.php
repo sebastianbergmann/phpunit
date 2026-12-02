@@ -211,7 +211,7 @@ final class ParallelTestRunner
             CodeCoverage::instance(),
             static function (): bool
             {
-                return TestResultFacade::shouldStop();
+                return TestResultFacade::shouldStopForWhatWasCollected();
             },
             DefaultPrinter::standardError(),
         );
@@ -530,7 +530,7 @@ final class ParallelTestRunner
             // right now are halted and their results discarded — their
             // results would be for tests that a sequential run would not have
             // run.
-            if (TestResultFacade::shouldStop()) {
+            if (TestResultFacade::shouldStopForWhatWasCollected()) {
                 $this->halt($activePool, $activePhptRunner, $aggregator);
 
                 $aborted = true;
@@ -621,7 +621,7 @@ final class ParallelTestRunner
         // The chunk's very last releases may have tripped the stop condition
         // after the loop's final check; the remaining chunks are then
         // abandoned just the same.
-        if (!$aborted && TestResultFacade::shouldStop()) {
+        if (!$aborted && TestResultFacade::shouldStopForWhatWasCollected()) {
             $aborted = true;
         }
 
@@ -765,7 +765,7 @@ final class ParallelTestRunner
         }
         // @codeCoverageIgnoreEnd
 
-        $mayStart = !TestResultFacade::shouldStop() && !TimeLimitHandler::deadlineHasPassed();
+        $mayStart = !TestResultFacade::shouldStopForWhatWasCollected() && !TimeLimitHandler::deadlineHasPassed();
 
         try {
             if ($pool !== null) {

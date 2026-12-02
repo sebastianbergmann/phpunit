@@ -206,6 +206,16 @@ final readonly class Application
                 // the time limit covers everything from here on, including
                 // bootstrapping and loading the test suite
                 TimeLimitHandler::init(EventFacade::instance(), $configuration->timeout());
+
+                // until the tests are run, a test run that has to be stopped
+                // because it does not end after its time limit was exceeded
+                // is a test run that could not be started
+                TimeLimitHandler::stopTestRunUsing(
+                    function (string $message) use ($configuration, $invocation, $jsonLogger): never
+                    {
+                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, $invocation, $jsonLogger, null);
+                    },
+                );
             }
 
             new PhpHandler($this->emitter)->handle($configuration->php());
@@ -353,6 +363,43 @@ final readonly class Application
                 $coverageInitializationStatus === CodeCoverageInitializationStatus::SUCCEEDED) {
                 $started = true;
 
+                // from here on, a test run that has to be stopped because it
+                // does not end after its time limit was exceeded has a result
+                TimeLimitHandler::stopTestRunUsing(
+                    /**
+                     * @param non-empty-string $message
+                     */
+                    function (string $message) use ($configuration, $cliConfiguration, $extensionCapabilities, $printer, $testDoxResultCollector, $timer, $baselineGenerator, $invocation, $otrLogger, $jsonLogger, $testImpactData, $selection): never
+                    {
+                        $this->emitter->testRunnerTriggeredPhpunitWarning($message);
+
+                        // what is written when the execution of the tests
+                        // ends, for instance logfiles, is also written for
+                        // a test run that is stopped
+                        $this->emitter->testRunnerExecutionAborted();
+                        $this->emitter->testRunnerExecutionFinished();
+                        $this->emitter->testRunnerFinished();
+
+                        exit(
+                            $this->finish(
+                                $configuration,
+                                $cliConfiguration,
+                                $extensionCapabilities,
+                                $printer,
+                                $testDoxResultCollector,
+                                $timer,
+                                $baselineGenerator,
+                                $invocation,
+                                $otrLogger,
+                                $jsonLogger,
+                                $testImpactData,
+                                $selection,
+                                true,
+                            ),
+                        );
+                    },
+                );
+
                 if ($configuration->numberOfParallelWorkers() > 1) {
                     new ParallelTestRunner()->run(
                         $configuration,
@@ -370,157 +417,186 @@ final readonly class Application
                 }
             }
 
-            $duration = $timer->stop();
-
-            CodeCoverage::instance()->stopRecordingWhatIsExecutedOutsideOfTests();
-
-            $this->persistTestImpactData(
+            return $this->finish(
                 $configuration,
+                $cliConfiguration,
+                $extensionCapabilities,
+                $printer,
+                $testDoxResultCollector,
+                $timer,
+                $baselineGenerator,
+                $invocation,
+                $otrLogger,
+                $jsonLogger,
                 $testImpactData,
-                $this->testImpactDataMayBePruned($configuration, $cliConfiguration, $selection),
-            );
-
-            $testDoxResult = null;
-
-            if (isset($testDoxResultCollector)) {
-                $testDoxResult = $testDoxResultCollector->testMethodsGroupedByClass();
-            }
-
-            if ($testDoxResult !== null &&
-                $configuration->hasLogfileTestdoxHtml()) {
-                try {
-                    OutputFacade::printerFor($configuration->logfileTestdoxHtml())->print(
-                        (new TestDoxHtmlRenderer)->render($testDoxResult),
-                    );
-                } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
-                    $this->emitter->testRunnerTriggeredPhpunitWarning(
-                        sprintf(
-                            'Cannot log test results in TestDox HTML format to "%s": %s',
-                            $configuration->logfileTestdoxHtml(),
-                            $e->getMessage(),
-                        ),
-                    );
-                }
-            }
-
-            if ($testDoxResult !== null &&
-                $configuration->hasLogfileTestdoxText()) {
-                try {
-                    OutputFacade::printerFor($configuration->logfileTestdoxText())->print(
-                        (new TestDoxTextRenderer)->render($testDoxResult),
-                    );
-                } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
-                    $this->emitter->testRunnerTriggeredPhpunitWarning(
-                        sprintf(
-                            'Cannot log test results in TestDox plain text format to "%s": %s',
-                            $configuration->logfileTestdoxText(),
-                            $e->getMessage(),
-                        ),
-                    );
-                }
-            }
-
-            CodeCoverage::instance()->warnAboutFilesThatCouldNotBeParsed();
-
-            $result = TestResultFacade::result();
-
-            if (TestResultFacade::wasInterrupted()) {
-                $this->printAbortMessage($printer, $configuration, $extensionCapabilities, 'Test execution was interrupted by a signal.');
-            }
-
-            // the compact output prints the exceeded time limit as a record of its own
-            if ($result->wasTimeLimitExceeded() && !$configuration->outputIsCompact()) {
-                $timeLimit = $result->timeLimitExceededEvent()->timeLimit();
-                $unit      = 'seconds';
-
-                if ($timeLimit === 1) {
-                    $unit = 'second';
-                }
-
-                $this->printAbortMessage(
-                    $printer,
-                    $configuration,
-                    $extensionCapabilities,
-                    sprintf(
-                        'The time limit of %d %s for the test run was exceeded.',
-                        $timeLimit,
-                        $unit,
-                    ),
-                );
-            }
-
-            if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
-                OutputFacade::printResult(
-                    $result,
-                    $testDoxResult,
-                    $duration,
-                    $configuration->hasSpecificDeprecationToStopOn(),
-                );
-            }
-
-            if (!TestResultFacade::wasInterrupted() && !$result->wasTimeLimitExceeded()) {
-                CodeCoverage::instance()->generateReports($printer, $configuration);
-
-                if (isset($baselineGenerator)) {
-                    (new Writer)->write(
-                        $configuration->generateBaseline(),
-                        $baselineGenerator->baseline(),
-                    );
-
-                    $printer->print(
-                        sprintf(
-                            PHP_EOL . 'Baseline written to %s.' . PHP_EOL,
-                            realpath($configuration->generateBaseline()),
-                        ),
-                    );
-                }
-            }
-
-            $noTestCanBeAffectedByWhatChanged = false;
-
-            if ($selection !== null && $selection->isNothing()) {
-                $noTestCanBeAffectedByWhatChanged = true;
-            }
-
-            $shellExitCode = (new ShellExitCodeCalculator)->calculate(
-                $configuration,
-                $result,
-                $noTestCanBeAffectedByWhatChanged,
-            );
-
-            // the second part of the receipt of the test run is the last thing
-            // that is written, after the shell exit code is known
-            $outcome = (new OutcomeBuilder)->build(
-                $result,
-                $shellExitCode,
+                $selection,
                 $started,
-                TestResultFacade::wasInterrupted(),
-                TestResultFacade::stopCondition(),
-                $duration->asSeconds(),
             );
-
-            if ($otrLogger !== null) {
-                $otrLogger->finish($outcome);
-            }
-
-            if (!$extensionCapabilities->replacesResultOutput()) {
-                OutputFacade::printReceipt($invocation, $outcome);
-            }
-
-            $this->emitter->applicationFinished($outcome);
-
-            // the result of the test run is the last thing that is written, so
-            // that it is the last line of a stream that also carries other output
-            if ($jsonLogger !== null) {
-                $jsonLogger->finish($invocation, $outcome, $result, $noTestCanBeAffectedByWhatChanged);
-            }
-
-            return $shellExitCode;
             // @codeCoverageIgnoreStart
         } catch (Throwable $t) {
             $this->exitWithCrashMessage($t);
         }
         // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * Ends the test run: prints its result, writes what is written last, and
+     * returns the shell exit code.
+     *
+     * This is also how a test run is ended that has to be stopped because it
+     * does not end after its time limit was exceeded.
+     */
+    private function finish(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, ?TestImpactData $testImpactData, ?Selection $selection, bool $started): int
+    {
+        // the time limit for the test run does not apply to what follows
+        TimeLimitHandler::executionOfTestsHasEnded();
+
+        $duration = $timer->stop();
+
+        CodeCoverage::instance()->stopRecordingWhatIsExecutedOutsideOfTests();
+
+        $this->persistTestImpactData(
+            $configuration,
+            $testImpactData,
+            $this->testImpactDataMayBePruned($configuration, $cliConfiguration, $selection),
+        );
+
+        $testDoxResult = null;
+
+        if ($testDoxResultCollector !== null) {
+            $testDoxResult = $testDoxResultCollector->testMethodsGroupedByClass();
+        }
+
+        if ($testDoxResult !== null &&
+            $configuration->hasLogfileTestdoxHtml()) {
+            try {
+                OutputFacade::printerFor($configuration->logfileTestdoxHtml())->print(
+                    (new TestDoxHtmlRenderer)->render($testDoxResult),
+                );
+            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+                $this->emitter->testRunnerTriggeredPhpunitWarning(
+                    sprintf(
+                        'Cannot log test results in TestDox HTML format to "%s": %s',
+                        $configuration->logfileTestdoxHtml(),
+                        $e->getMessage(),
+                    ),
+                );
+            }
+        }
+
+        if ($testDoxResult !== null &&
+            $configuration->hasLogfileTestdoxText()) {
+            try {
+                OutputFacade::printerFor($configuration->logfileTestdoxText())->print(
+                    (new TestDoxTextRenderer)->render($testDoxResult),
+                );
+            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+                $this->emitter->testRunnerTriggeredPhpunitWarning(
+                    sprintf(
+                        'Cannot log test results in TestDox plain text format to "%s": %s',
+                        $configuration->logfileTestdoxText(),
+                        $e->getMessage(),
+                    ),
+                );
+            }
+        }
+
+        CodeCoverage::instance()->warnAboutFilesThatCouldNotBeParsed();
+
+        $result = TestResultFacade::result();
+
+        if (TestResultFacade::wasInterrupted()) {
+            $this->printAbortMessage($printer, $configuration, $extensionCapabilities, 'Test execution was interrupted by a signal.');
+        }
+
+        // the compact output prints the exceeded time limit as a record of its own
+        if ($result->wasTimeLimitExceeded() && !$configuration->outputIsCompact()) {
+            $timeLimit = $result->timeLimitExceededEvent()->timeLimit();
+            $unit      = 'seconds';
+
+            if ($timeLimit === 1) {
+                $unit = 'second';
+            }
+
+            $this->printAbortMessage(
+                $printer,
+                $configuration,
+                $extensionCapabilities,
+                sprintf(
+                    'The time limit of %d %s for the test run was exceeded.',
+                    $timeLimit,
+                    $unit,
+                ),
+            );
+        }
+
+        if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
+            OutputFacade::printResult(
+                $result,
+                $testDoxResult,
+                $duration,
+                $configuration->hasSpecificDeprecationToStopOn(),
+            );
+        }
+
+        if (!TestResultFacade::wasInterrupted() && !$result->wasTimeLimitExceeded()) {
+            CodeCoverage::instance()->generateReports($printer, $configuration);
+
+            if ($baselineGenerator !== null) {
+                (new Writer)->write(
+                    $configuration->generateBaseline(),
+                    $baselineGenerator->baseline(),
+                );
+
+                $printer->print(
+                    sprintf(
+                        PHP_EOL . 'Baseline written to %s.' . PHP_EOL,
+                        realpath($configuration->generateBaseline()),
+                    ),
+                );
+            }
+        }
+
+        $noTestCanBeAffectedByWhatChanged = false;
+
+        if ($selection !== null && $selection->isNothing()) {
+            $noTestCanBeAffectedByWhatChanged = true;
+        }
+
+        $shellExitCode = (new ShellExitCodeCalculator)->calculate(
+            $configuration,
+            $result,
+            $noTestCanBeAffectedByWhatChanged,
+        );
+
+        // the second part of the receipt of the test run is the last thing
+        // that is written, after the shell exit code is known
+        $outcome = (new OutcomeBuilder)->build(
+            $result,
+            $shellExitCode,
+            $started,
+            TestResultFacade::wasInterrupted(),
+            TestResultFacade::stopCondition(),
+            $duration->asSeconds(),
+        );
+
+        if ($otrLogger !== null) {
+            $otrLogger->finish($outcome);
+        }
+
+        if (!$extensionCapabilities->replacesResultOutput()) {
+            OutputFacade::printReceipt($invocation, $outcome);
+        }
+
+        $this->emitter->applicationFinished($outcome);
+
+        // the result of the test run is the last thing that is written, so
+        // that it is the last line of a stream that also carries other output
+        if ($jsonLogger !== null) {
+            $jsonLogger->finish($invocation, $outcome, $result, $noTestCanBeAffectedByWhatChanged);
+        }
+
+        return $shellExitCode;
     }
 
     private function execute(Command\Command $command, bool $requiresResultCollectedFromEvents = false): never

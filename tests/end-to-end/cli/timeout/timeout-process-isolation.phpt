@@ -1,5 +1,5 @@
 --TEST--
-The --timeout CLI option stops the test run after the test that exceeded the time limit when that test ran in a separate process
+The --timeout CLI option terminates the child process of the test that is running in a separate process when the time limit for the test run is exceeded
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
@@ -23,9 +23,10 @@ Test Runner Execution Started (2 tests)
 Test Suite Started (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest, 2 tests)
 Test Preparation Started (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest::testOne)
 Child Process Started (test requiring process isolation)
-Child Process Finished (test requiring process isolation)
-Test Prepared (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest::testOne)
-Test Passed (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest::testOne)
+Child Process Finished (test requiring process isolation, %s)
+Child Process Errored (test requiring process isolation, %s)
+Test Errored (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest::testOne)
+This test was aborted because the time limit of 1 second for the test run was exceeded
 Test Finished (PHPUnit\TestFixture\Timeout\SlowTestInSeparateProcessTest::testOne)
 Test Runner Time Limit Exceeded (1 second)
 Test Runner Execution Aborted

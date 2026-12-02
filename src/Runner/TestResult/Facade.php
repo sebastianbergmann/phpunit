@@ -15,6 +15,7 @@ use function str_contains;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollectorFacade;
 use PHPUnit\Runner\Receipt\StopCondition;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\IssueFilter;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
@@ -51,6 +52,27 @@ final class Facade
     }
 
     public static function shouldStop(): bool
+    {
+        if (self::$interrupted) {
+            return true;
+        }
+
+        // the time limit is not only exceeded by tests: it can also be
+        // exceeded by code that is run between two tests
+        TimeLimitHandler::check();
+
+        return self::shouldStopForWhatWasCollected();
+    }
+
+    /**
+     * Whether the test run should stop for what was collected so far, without
+     * checking whether the time limit for the test run was exceeded since.
+     *
+     * The parallel test runner checks the time limit itself while it waits
+     * for its worker processes: the tests that are running in them have to be
+     * reported as aborted before the event is emitted that stops the test run.
+     */
+    public static function shouldStopForWhatWasCollected(): bool
     {
         if (self::$interrupted) {
             return true;

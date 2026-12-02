@@ -556,6 +556,26 @@ final class BuilderTest extends TestCase
         $configuration->coverageJsonl();
     }
 
+    #[TestDox('--gaps-only')]
+    public function testGapsOnly(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--gaps-only']);
+
+        $this->assertTrue($configuration->hasGapsOnly());
+        $this->assertTrue($configuration->gapsOnly());
+    }
+
+    public function testGapsOnlyMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasGapsOnly());
+
+        $this->expectException(Exception::class);
+
+        $configuration->gapsOnly();
+    }
+
     #[TestDox('--coverage-crap4j file')]
     public function testCoverageCrap4j(): void
     {

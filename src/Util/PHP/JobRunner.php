@@ -41,6 +41,7 @@ use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestRunner\ChildProcessResultProcessor;
 use PHPUnit\Runner\CodeCoverage;
+use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use SebastianBergmann\Environment\Runtime;
 
 /**
@@ -116,6 +117,30 @@ final readonly class JobRunner
     {
         $result = $this->run($job);
 
+        if ($result->wasTerminatedAtDeadline()) {
+            // a child process that was terminated may have been terminated
+            // while it wrote its result
+            if (is_file($processResultFile)) {
+                @unlink($processResultFile);
+            }
+
+            $this->emitter->childProcessFinished(
+                $job->reason(),
+                $result->stdout(),
+                $result->stderr(),
+                $result->exitCode(),
+                $result->signal(),
+            );
+
+            $this->processor->processTerminationAtDeadline(
+                $test,
+                $result->exitCode(),
+                $result->signal(),
+            );
+
+            return;
+        }
+
         $processResult = '';
 
         if (is_file($processResultFile)) {
@@ -145,17 +170,24 @@ final readonly class JobRunner
     }
 
     /**
+     * A process that is still running when the time limit for the test run is
+     * exceeded is terminated.
+     *
      * @throws PhpProcessException
      */
     public function run(Job $job): Result
     {
-        $running = $this->startAsync($job);
+        $deadline = TimeLimitHandler::deadlineForChildProcess();
+
+        // a process can only be terminated at a deadline while it is waited
+        // for when its output does not have to be read from pipes
+        $running = $this->startOneShotProcess($job, $this->captureOutputInFiles || $deadline !== null);
 
         if ($this->whileWaiting !== null) {
-            return $running->waitInvoking($this->whileWaiting);
+            return $running->waitInvoking($this->whileWaiting, $deadline);
         }
 
-        return $running->wait();
+        return $running->wait($deadline);
     }
 
     /**
@@ -210,6 +242,14 @@ final readonly class JobRunner
      */
     public function startAsync(Job $job): RunningJob
     {
+        return $this->startOneShotProcess($job, $this->captureOutputInFiles);
+    }
+
+    /**
+     * @throws PhpProcessException
+     */
+    private function startOneShotProcess(Job $job, bool $captureOutputInFiles): RunningJob
+    {
         $temporaryFile = null;
 
         if ($job->hasInput()) {
@@ -238,7 +278,7 @@ final readonly class JobRunner
 
         assert($temporaryFile !== '');
 
-        $running = $this->startProcess($job, $temporaryFile, $this->captureOutputInFiles);
+        $running = $this->startProcess($job, $temporaryFile, $captureOutputInFiles);
 
         $running->write($job->code());
         $running->closeStdin();

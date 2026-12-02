@@ -345,7 +345,7 @@
             <xs:element name="cobertura" type="logToFileType" minOccurs="0"/>
             <xs:element name="crap4j" type="coverageReportCrap4JType" minOccurs="0" />
             <xs:element name="html" type="coverageReportHtmlType" minOccurs="0" />
-            <xs:element name="jsonl" type="logToDirectoryType" minOccurs="0"/>
+            <xs:element name="jsonl" type="coverageReportJsonlType" minOccurs="0"/>
             <xs:element name="openclover" type="logToFileType" minOccurs="0"/>
             <xs:element name="php" type="logToFileType" minOccurs="0" />
             <xs:element name="text" type="coverageReportTextType" minOccurs="0" />
@@ -409,6 +409,10 @@
         <xs:attribute name="colorDangerBarDark" type="xs:string" default="#b54400"/>
         <xs:attribute name="colorBreadcrumbsDark" type="xs:string" default="var(--bs-gray-800)"/>
         <xs:attribute name="customCssFile" type="xs:string"/>
+    </xs:complexType>
+    <xs:complexType name="coverageReportJsonlType">
+        <xs:attribute name="outputDirectory" type="xs:anyURI" use="required"/>
+        <xs:attribute name="gapsOnly" type="xs:boolean" default="false"/>
     </xs:complexType>
     <xs:complexType name="coverageReportTextType">
         <xs:attribute name="outputFile" type="xs:anyURI" use="required"/>

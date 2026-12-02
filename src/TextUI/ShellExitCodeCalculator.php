@@ -19,10 +19,10 @@ use PHPUnit\TextUI\Configuration\Configuration;
  */
 final readonly class ShellExitCodeCalculator
 {
+    public const int TIMEOUT_EXIT    = 124;
     private const int SUCCESS_EXIT   = 0;
     private const int FAILURE_EXIT   = 1;
     private const int EXCEPTION_EXIT = 2;
-    private const int TIMEOUT_EXIT   = 124;
 
     /**
      * @param bool $noTestCanBeAffectedByWhatChanged whether test impact analysis selected no test at all

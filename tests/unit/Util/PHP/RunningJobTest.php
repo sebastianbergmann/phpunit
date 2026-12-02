@@ -538,6 +538,63 @@ EOT,
         $this->assertSame(9, $result->signal());
     }
 
+    public function testTerminatesJobThatIsStillRunningAtDeadline(): void
+    {
+        $job = $this->jobRunner()->start(
+            new Job(
+                <<<'EOT'
+<?php declare(strict_types=1);
+print 'output';
+
+sleep(60);
+
+EOT,
+                ChildProcessReason::TestRequiringProcessIsolation,
+                [],
+                [],
+                [],
+                null,
+                true,
+            ),
+        );
+
+        $job->closeStdin();
+
+        $start  = hrtime(true);
+        $result = $job->wait($start + 500_000_000);
+
+        $this->assertTrue($result->wasTerminatedAtDeadline());
+        $this->assertSame('output', $result->stdout());
+        $this->assertLessThan(30_000_000_000, hrtime(true) - $start);
+    }
+
+    public function testDoesNotTerminateJobThatEndsBeforeDeadline(): void
+    {
+        $job = $this->jobRunner()->start(
+            new Job(
+                <<<'EOT'
+<?php declare(strict_types=1);
+print 'output';
+
+EOT,
+                ChildProcessReason::TestRequiringProcessIsolation,
+                [],
+                [],
+                [],
+                null,
+                true,
+            ),
+        );
+
+        $job->closeStdin();
+
+        $result = $job->wait(hrtime(true) + 60_000_000_000);
+
+        $this->assertFalse($result->wasTerminatedAtDeadline());
+        $this->assertSame('output', $result->stdout());
+        $this->assertSame(0, $result->exitCode());
+    }
+
     public function testCanDriveSeveralJobsThroughASingleSelectLoop(): void
     {
         $runner = $this->jobRunner();

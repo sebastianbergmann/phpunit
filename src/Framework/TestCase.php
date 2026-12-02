@@ -814,6 +814,14 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
     }
 
     /**
+     * @internal This method is not covered by the backward compatibility promise for PHPUnit
+     */
+    final public function wasPrepared(): bool
+    {
+        return $this->wasPrepared;
+    }
+
+    /**
      * @return positive-int
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit

@@ -420,6 +420,7 @@ final class LoaderTest extends TestCase
 
         $this->assertTrue($codeCoverage->hasJsonl());
         $this->assertSame(TEST_FILES_PATH . 'coverage-jsonl', $codeCoverage->jsonl()->target()->path());
+        $this->assertTrue($codeCoverage->jsonl()->gapsOnly());
 
         $defaultColors     = Colors::default();
         $defaultThresholds = Thresholds::default();
