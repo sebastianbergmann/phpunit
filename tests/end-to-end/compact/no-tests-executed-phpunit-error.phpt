@@ -25,8 +25,6 @@ Empty data set provided by data provider
 No tests found in class "PHPUnit\TestFixture\DataProvider\EmptyDatasetTest".
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
 Started: %s

@@ -32,8 +32,6 @@ ERRORS (1 test, 0 assertions, 1 error)
 The time limit of 1 second for the test run was exceeded.
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --timeout 1 %s
 Working directory: %s
 Started: %s

@@ -20,8 +20,6 @@ Extension:     phpunit/phpunit-test-extension 1.0.0
 OK (1 test, 1 assertion, 1 PHPUnit deprecation)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --compact --configuration %s
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)

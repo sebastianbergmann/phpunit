@@ -32,8 +32,6 @@ No tests executed!
 XDEBUG_MODE=coverage (environment variable) or xdebug.mode=coverage (PHP configuration setting) has to be set
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --do-not-fail-on-phpunit-warning --coverage-filter %s --coverage-text %s
 Working directory: %s
 Started: %s

@@ -19,8 +19,6 @@ Configuration: %s
 OK (2 tests, 2 assertions)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --compact
 Working directory: %sbootstrap-for-test-suite
 Configuration: phpunit.xml (SHA-256: %s)

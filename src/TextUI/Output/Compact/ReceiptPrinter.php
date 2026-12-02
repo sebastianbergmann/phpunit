@@ -29,6 +29,10 @@ use PHPUnit\TextUI\Output\Printer;
 /**
  * Prints the receipt of the test run as the last record of the compact output.
  *
+ * The versions of PHPUnit and PHP are not part of the record: they are what
+ * the compact output begins with, and the record is only printed when that
+ * is printed as well.
+ *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
@@ -48,8 +52,7 @@ final readonly class ReceiptPrinter
     {
         $this->printer->print(PHP_EOL . '--- RECEIPT' . PHP_EOL);
 
-        $this->printLine('PHPUnit', $this->phpunit($invocation));
-        $this->printLine('PHP', $invocation->phpVersion());
+        $this->printLine('PHAR', $this->phar($invocation));
         $this->printLine('Arguments', implode(' ', array_map($this->argument(...), $invocation->arguments())));
         $this->printLine('Working directory', $invocation->workingDirectory());
         $this->printLine('Configuration', $this->configuration($invocation));
@@ -79,23 +82,18 @@ final readonly class ReceiptPrinter
         $this->renderer->printLabelledLine($label, $value);
     }
 
-    private function phpunit(Invocation $invocation): string
+    private function phar(Invocation $invocation): string
     {
         if (!$invocation->hasPhar()) {
-            return $invocation->phpunitVersion();
+            return '';
         }
 
         if (!$invocation->hasPharChecksum()) {
-            return sprintf(
-                '%s (PHAR: %s)',
-                $invocation->phpunitVersion(),
-                $this->path($invocation, $invocation->phar()),
-            );
+            return $this->path($invocation, $invocation->phar());
         }
 
         return sprintf(
-            '%s (PHAR: %s, SHA-256: %s)',
-            $invocation->phpunitVersion(),
+            '%s (SHA-256: %s)',
             $this->path($invocation, $invocation->phar()),
             $invocation->pharChecksum(),
         );

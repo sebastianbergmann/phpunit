@@ -23,8 +23,6 @@ Runtime:       %s
 OK (1 test, 1 assertion)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --bootstrap %sbootstrap-that-prints.php --log-json php://stdout %sSuccessTest.php
 Working directory: %s
 Bootstrap: %sbootstrap-that-prints.php

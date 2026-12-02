@@ -26,8 +26,6 @@ deprecation message
 notice message
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --display-phpunit-deprecations --display-phpunit-notices %s
 Working directory: %s
 Started: %s

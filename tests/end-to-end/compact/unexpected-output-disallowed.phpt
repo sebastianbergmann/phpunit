@@ -34,8 +34,6 @@ Test code or tested code printed unexpected output: output of failing test
 Test code or tested code printed unexpected output: 
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --disallow-test-output %s
 Working directory: %s
 Started: %s

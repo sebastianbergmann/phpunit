@@ -20,8 +20,6 @@ Runtime: %s
 No tests executed!
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --filter doesNotMatch %s
 Working directory: %s
 Started: %s

@@ -36,8 +36,6 @@ FAILURES (4 tests, 3 assertions, 2 failures, 1 skipped)
 Skipped\u{001B}[2K\u{000D}Nothing to see here
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --display-skipped %s
 Working directory: %s
 Started: %s

@@ -20,8 +20,6 @@ progress output replaced by extension
 FAILURES (1 test, 1 assertion, 1 failure)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --compact --configuration %s
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)

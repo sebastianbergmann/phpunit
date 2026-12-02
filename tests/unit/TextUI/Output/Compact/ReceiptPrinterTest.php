@@ -43,8 +43,6 @@ final class ReceiptPrinterTest extends TestCase
                 [
                     '',
                     '--- RECEIPT',
-                    'PHPUnit: 13.5.0',
-                    'PHP: 8.5.0',
                     'Working directory: /path/to/project',
                     'Started: 2026-12-04T10:00:00+00:00',
                     'Ended: 2026-12-04T10:00:02+00:00 (completed)',
@@ -69,8 +67,7 @@ final class ReceiptPrinterTest extends TestCase
                 [
                     '',
                     '--- RECEIPT',
-                    'PHPUnit: 13.5.0 (PHAR: /path/to/phpunit.phar, SHA-256: checksum-of-phar)',
-                    'PHP: 8.5.0',
+                    'PHAR: /path/to/phpunit.phar (SHA-256: checksum-of-phar)',
                     'Arguments: --compact --timeout 60 tests',
                     'Working directory: /path/to/project',
                     'Configuration: phpunit.xml (SHA-256: checksum-of-configuration-file)',
@@ -143,10 +140,21 @@ final class ReceiptPrinterTest extends TestCase
         );
     }
 
+    public function testDoesNotPrintVersionsOfPhpunitAndPhp(): void
+    {
+        $output = $this->print(
+            $this->invocation(),
+            $this->outcome(),
+        );
+
+        $this->assertStringNotContainsString('13.5.0', $output);
+        $this->assertStringNotContainsString('8.5.0', $output);
+    }
+
     public function testPrintsPharWithoutChecksum(): void
     {
         $this->assertStringContainsString(
-            PHP_EOL . 'PHPUnit: 13.5.0 (PHAR: /path/to/phpunit.phar)' . PHP_EOL,
+            PHP_EOL . 'PHAR: /path/to/phpunit.phar' . PHP_EOL,
             $this->print(
                 $this->invocation(phar: '/path/to/phpunit.phar'),
                 $this->outcome(),
@@ -178,7 +186,7 @@ final class ReceiptPrinterTest extends TestCase
             $this->outcome(),
         );
 
-        $this->assertStringContainsString(PHP_EOL . 'PHPUnit: 13.5.0 (PHAR: tools/phpunit.phar, SHA-256: checksum-of-phar)' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'PHAR: tools/phpunit.phar (SHA-256: checksum-of-phar)' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Working directory: /path/to/project' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Configuration: build/phpunit.xml' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Bootstrap: tests/bootstrap.php' . PHP_EOL, $output);
@@ -197,7 +205,7 @@ final class ReceiptPrinterTest extends TestCase
             $this->outcome(),
         );
 
-        $this->assertStringContainsString(PHP_EOL . 'PHPUnit: 13.5.0 (PHAR: /path/to/phpunit.phar)' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'PHAR: /path/to/phpunit.phar' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Configuration: /path/to/project-two/phpunit.xml' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Bootstrap: tests/bootstrap.php, /path/to/bootstrap.php' . PHP_EOL, $output);
         $this->assertStringContainsString(PHP_EOL . 'Extensions: /path/to/projects/extension.phar' . PHP_EOL, $output);

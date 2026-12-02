@@ -32,8 +32,6 @@ output of failing test
 FAILURES (3 tests, 3 assertions, 1 failure)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
 Started: %s

@@ -26,8 +26,6 @@ Runtime: %s
 OK (1 test, 1 assertion)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --log-junit %s %s
 Working directory: %s
 Started: %s

@@ -18,8 +18,6 @@ Runtime: %s
 OK (3 tests, 3 assertions, 1 PHPUnit deprecation, 1 PHPUnit notice)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
 Started: %s

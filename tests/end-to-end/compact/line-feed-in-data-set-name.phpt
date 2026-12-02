@@ -24,8 +24,6 @@ Failed asserting that true is false.
 FAILURES (1 test, 1 assertion, 1 failure)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
 Started: %s

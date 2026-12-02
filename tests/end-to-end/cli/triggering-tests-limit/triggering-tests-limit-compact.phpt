@@ -32,8 +32,6 @@ Triggered 3 times (self) by 3 tests
 Triggered by: PHPUnit\TestFixture\TriggeringTestsLimit\OneTest::testFour (3 data sets)
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --configuration %s --compact --triggering-tests-limit 2
 Working directory: %s
 Configuration: %sphpunit.xml (SHA-256: %s)

@@ -46,8 +46,6 @@ This test did not perform any assertions
 This test did not perform any assertions
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact %s
 Working directory: %s
 Started: %s

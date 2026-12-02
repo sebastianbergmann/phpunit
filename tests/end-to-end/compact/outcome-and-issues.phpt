@@ -116,8 +116,6 @@ skipped message
 skipped message
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --display-all-issues %s
 Working directory: %s
 Started: %s

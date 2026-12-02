@@ -22,8 +22,6 @@ OK (3 tests, 3 assertions, 1 PHPUnit deprecation, 1 PHPUnit notice)
 notice message
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --fail-on-phpunit-notice %s
 Working directory: %s
 Started: %s
