@@ -13,6 +13,7 @@ use const PHP_EOL;
 use const PHP_VERSION;
 use const SIGINT;
 use function array_reverse;
+use function assert;
 use function class_exists;
 use function count;
 use function defined;
@@ -28,7 +29,6 @@ use function ob_get_clean;
 use function ob_get_level;
 use function pcntl_async_signals;
 use function pcntl_signal;
-use function printf;
 use function realpath;
 use function sprintf;
 use function str_ends_with;
@@ -72,6 +72,7 @@ use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\InvocationBuilder;
 use PHPUnit\Runner\Receipt\OutcomeBuilder;
+use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\Runner\ShutdownHandler;
 use PHPUnit\Runner\TestIndex\DefaultTestFileSkipper;
 use PHPUnit\Runner\TestIndex\GroupPruner;
@@ -188,6 +189,11 @@ final readonly class Application
             // a document then shows that the test run did not reach its end
             $jsonLogger = $this->registerJsonLogfileWriter($configuration);
 
+            // from here on, and until the second part of the receipt is
+            // written or the test runner ends the process on purpose, a
+            // test run that does not reach its end is reported as such
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $jsonLogger);
+
             DifferBuilder::configureComparatorFactory();
 
             if ($configuration->hasTimeout()) {
@@ -222,11 +228,13 @@ final readonly class Application
 
             new PhpHandler($this->emitter)->handle($configuration->php());
 
-            $this->reportPrematureEndWhileCodeIsLoaded(
+            $this->reportTestRunThatDoesNotReachItsEndUsing(
                 'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
                 'bootstrap',
                 false,
                 $configuration,
+                null,
+                null,
                 null,
                 $invocation,
                 $jsonLogger,
@@ -238,7 +246,7 @@ final readonly class Application
                 $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'bootstrap');
             }
 
-            ShutdownHandler::doNotReportPrematureEnd();
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $jsonLogger);
 
             $this->executeCommandsThatDoNotRequireTheTestSuite($configuration, $cliConfiguration);
 
@@ -246,11 +254,13 @@ final readonly class Application
             $extensionCapabilities = ExtensionCapabilities::none();
 
             if (!$configuration->noExtensions()) {
-                $this->reportPrematureEndWhileCodeIsLoaded(
+                $this->reportTestRunThatDoesNotReachItsEndUsing(
                     'Fatal error: Premature end of PHP process while extensions were loaded.',
                     null,
                     false,
                     $configuration,
+                    null,
+                    null,
                     null,
                     $invocation,
                     $jsonLogger,
@@ -263,9 +273,9 @@ final readonly class Application
                 }
 
                 $extensionCapabilities = $this->bootstrapExtensions($configuration);
-
-                ShutdownHandler::doNotReportPrematureEnd();
             }
+
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
 
             $printer = OutputFacade::init(
                 $configuration,
@@ -283,6 +293,8 @@ final readonly class Application
 
             TestResultFacade::init();
             DeprecationCollector::init();
+
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
 
             $this->registerLogfileWriters($configuration);
 
@@ -309,19 +321,21 @@ final readonly class Application
 
             ErrorHandler::instance()->registerForNonTestCaseContext();
 
-            $this->reportPrematureEndWhileCodeIsLoaded(
+            $this->reportTestRunThatDoesNotReachItsEndUsing(
                 'Fatal error: Premature end of PHP process while the test suite was loaded.',
                 'test-suite-loading',
                 true,
                 $configuration,
                 $extensionCapabilities,
+                null,
+                null,
                 $invocation,
                 $jsonLogger,
             );
 
             $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $invocation, $jsonLogger);
 
-            ShutdownHandler::doNotReportPrematureEnd();
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
 
             if ($configuration->hasTestIdFilterFile() && !is_file($configuration->testIdFilterFile())) {
                 $this->exitBecauseTestRunCannotBeStarted(
@@ -414,25 +428,15 @@ final readonly class Application
                     },
                 );
 
-                // from here on, and until the tests have been executed, a
-                // PHP process that ends is a test run that ended prematurely
-                ShutdownHandler::reportPrematureEndUsing(
-                    /**
-                     * @param non-empty-string $message
-                     */
-                    function (string $message) use ($configuration, $extensionCapabilities, $timer, $invocation, $jsonLogger): void
-                    {
-                        $this->reportPrematureEnd($message, null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $jsonLogger);
-                    },
-                );
+                // the tests are executed: the time it takes to do so is
+                // part of what is reported
+                $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $jsonLogger);
 
                 $runner->run(
                     $configuration,
                     $testRunHistory,
                     $testSuite,
                 );
-
-                ShutdownHandler::doNotReportPrematureEnd();
             }
 
             return $this->finish(
@@ -468,19 +472,18 @@ final readonly class Application
 
         $duration = $timer->stop();
 
-        // from here on, and until the receipt of the test run is written, a
-        // PHP process that ends is a test run that ended prematurely: writing
-        // a code coverage report can exhaust the memory limit, for instance
-        ShutdownHandler::setMessage('Fatal error: Premature end of PHP process while the result of the test run was reported.');
-
-        ShutdownHandler::reportPrematureEndUsing(
-            /**
-             * @param non-empty-string $message
-             */
-            function (string $message) use ($configuration, $extensionCapabilities, $duration, $invocation, $jsonLogger): void
-            {
-                $this->reportPrematureEnd($message, null, true, $configuration, $extensionCapabilities, null, $duration, $invocation, $jsonLogger);
-            },
+        // writing a code coverage report can exhaust the memory limit, for
+        // instance
+        $this->reportTestRunThatDoesNotReachItsEndUsing(
+            'Fatal error: Premature end of PHP process while the result of the test run was reported.',
+            null,
+            true,
+            $configuration,
+            $extensionCapabilities,
+            null,
+            $duration,
+            $invocation,
+            $jsonLogger,
         );
 
         $testDoxResult = null;
@@ -628,6 +631,10 @@ final readonly class Application
 
     private function execute(Command\Command $command, bool $requiresResultCollectedFromEvents = false): never
     {
+        // a command is executed instead of tests: the test runner ends
+        // the process itself when it has done that
+        ShutdownHandler::doNotReportPrematureEnd();
+
         $errored = false;
 
         if ($requiresResultCollectedFromEvents) {
@@ -1375,7 +1382,7 @@ final readonly class Application
 
             // a second signal ends the test run at once
             if (TestResultFacade::wasInterrupted()) {
-                ShutdownHandler::doNotReportPrematureEnd();
+                ShutdownHandler::report(Status::Interrupted, 'Test execution was interrupted by a second signal and ended at once.', null);
 
                 exit(ShellExitCodeCalculator::INTERRUPTED_EXIT);
             }
@@ -1386,45 +1393,55 @@ final readonly class Application
 
     /**
      * From now on, and until ShutdownHandler::doNotReportPrematureEnd() is
-     * called, a PHP process that ends is a test run that ended prematurely,
-     * although no test is executed yet: code that the configuration names is
-     * loaded, and this code can end the process.
+     * called, a test run that does not reach its end is reported as such: the
+     * PHP process ends although the test runner did not end it, the test
+     * runner crashes, or a second signal ends the test run at once.
      *
-     * @param non-empty-string  $message
-     * @param ?non-empty-string $phase
-     * @param bool              $hasResult whether the test runner is prepared to run tests, and to collect their result
-     */
-    private function reportPrematureEndWhileCodeIsLoaded(string $message, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?JsonLogger $jsonLogger): void
-    {
-        ShutdownHandler::setMessage($message);
-
-        ShutdownHandler::reportPrematureEndUsing(
-            /**
-             * @param non-empty-string $message
-             */
-            function (string $message) use ($phase, $hasResult, $configuration, $extensionCapabilities, $invocation, $jsonLogger): void
-            {
-                $this->reportPrematureEnd($message, $phase, $hasResult, $configuration, $extensionCapabilities, null, null, $invocation, $jsonLogger);
-            },
-        );
-    }
-
-    /**
-     * Called while PHP shuts down, when the PHP process ends before the test
-     * run did and it is not the test runner that ends it. The test run then
-     * has no result that can be printed, but it has a receipt: what was run,
-     * and that it did not reach its end.
+     * What is passed here is what is known about the test run right now. It
+     * changes while the test run makes progress, which is why this is called
+     * more than once.
      *
-     * @param non-empty-string       $message
+     * @param string                 $message               how the end of the PHP process is described when code that the configuration names is loaded right now, an empty string otherwise
      * @param ?non-empty-string      $phase                 the phase of the test run when tests are not executed yet, when it is known
      * @param bool                   $hasResult             whether the test runner is prepared to run tests, and to collect their result
      * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
      * @param ?Timer                 $timer                 the timer that is running while tests are executed, null before and after that
      * @param ?Duration              $duration              the time it took to execute the tests, null before they have been executed
+     */
+    private function reportTestRunThatDoesNotReachItsEndUsing(string $message, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    {
+        ShutdownHandler::resetMessage();
+
+        if ($message !== '') {
+            ShutdownHandler::setMessage($message);
+        }
+
+        ShutdownHandler::reportPrematureEndUsing(
+            /**
+             * @param non-empty-string $message
+             */
+            function (Status $status, string $message, ?Throwable $throwable) use ($phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $jsonLogger): void
+            {
+                $this->reportTestRunThatDidNotReachItsEnd($status, $message, $throwable, $phase, $hasResult, $configuration, $extensionCapabilities, $timer, $duration, $invocation, $jsonLogger);
+            },
+        );
+    }
+
+    /**
+     * The test run has no result that can be printed, but it has a receipt:
+     * what was run, and that it did not reach its end.
+     *
+     * This is called while PHP shuts down when the PHP process ends although
+     * the test runner did not end it, and right before the test runner ends
+     * the process when it crashed or when a second signal was received.
+     *
+     * @param non-empty-string  $message
+     * @param ?Throwable        $throwable what made the test runner crash, when it crashed
+     * @param ?non-empty-string $phase
      *
      * @codeCoverageIgnore
      */
-    private function reportPrematureEnd(string $message, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    private function reportTestRunThatDidNotReachItsEnd(Status $status, string $message, ?Throwable $throwable, ?string $phase, bool $hasResult, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, ?Timer $timer, ?Duration $duration, Invocation $invocation, ?JsonLogger $jsonLogger): void
     {
         // what was printed and not yet reported is printed before what is
         // printed here, and not after it when the process ends
@@ -1442,29 +1459,43 @@ final readonly class Application
             }
         }
 
-        $result  = null;
-        $outcome = (new OutcomeBuilder)->buildForTestRunThatEndedPrematurelyBeforeItHadResult(Result::EXCEPTION);
+        $seconds = 0.0;
+
+        if ($timer !== null) {
+            $seconds = $timer->stop()->asSeconds();
+        }
+
+        if ($duration !== null) {
+            $seconds = $duration->asSeconds();
+        }
+
+        $shellExitCode = Result::EXCEPTION;
+
+        if ($status === Status::Crashed) {
+            $shellExitCode = Result::CRASH;
+        }
+
+        if ($status === Status::Interrupted) {
+            $shellExitCode = ShellExitCodeCalculator::INTERRUPTED_EXIT;
+        }
+
+        $result = null;
 
         if ($hasResult) {
-            $seconds = 0.0;
-
-            if ($timer !== null) {
-                $seconds = $timer->stop()->asSeconds();
-            }
-
-            if ($duration !== null) {
-                $seconds = $duration->asSeconds();
-            }
-
-            $result  = TestResultFacade::result();
-            $outcome = (new OutcomeBuilder)->buildForTestRunThatEndedPrematurely($result, Result::EXCEPTION, $seconds);
+            $result = TestResultFacade::result();
         }
+
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd($status, $result, $shellExitCode, $seconds);
 
         $replacesResultOutput = false;
 
         if ($extensionCapabilities !== null) {
             $replacesResultOutput = $extensionCapabilities->replacesResultOutput();
         }
+
+        // the runtime information, which begins with the version, is
+        // printed when the tests are about to be executed
+        $versionWasPrinted = $timer !== null || $duration !== null;
 
         if ($configuration->outputIsJson()) {
             print $output;
@@ -1474,19 +1505,30 @@ final readonly class Application
             if ($output !== '' && !str_ends_with($output, "\n")) {
                 print PHP_EOL;
             }
-        } else {
-            // the version is printed together with the runtime information
-            // when the tests are about to be executed
-            if ($timer === null && $duration === null) {
+        } elseif (!$replacesResultOutput && $configuration->outputIsCompact()) {
+            if (!$versionWasPrinted) {
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;
             }
 
-            if ($replacesResultOutput || !OutputFacade::printPrematureEnd($configuration, $output, $message, $invocation, $outcome)) {
-                print $output;
+            $text = trim($message);
 
+            assert($text !== '');
+
+            OutputFacade::printPrematureEnd($configuration, $output, $text, $invocation, $outcome);
+        } else {
+            if (!$versionWasPrinted && $status === Status::EndedPrematurely) {
+                print Version::getVersionString() . PHP_EOL . PHP_EOL;
+            }
+
+            print $output;
+
+            if ($status === Status::Crashed) {
+                // the message begins and ends with line breaks of its own
+                print $message;
+            } else {
                 // the progress that was printed while the tests were
                 // executed does not end with a line break
-                if ($duration !== null) {
+                if ($duration !== null || $status === Status::Interrupted) {
                     print PHP_EOL . PHP_EOL;
                 }
 
@@ -1494,29 +1536,35 @@ final readonly class Application
             }
         }
 
-        if ($jsonLogger !== null) {
-            $jsonLogger->finishForTestRunThatEndedPrematurely(
-                $invocation,
-                $outcome,
-                $result,
-                $message,
-                $phase,
-            );
+        if ($jsonLogger === null) {
+            return;
         }
+
+        if ($status === Status::Crashed && $throwable !== null) {
+            $jsonLogger->finishForTestRunThatCrashed($invocation, $outcome, $result, $throwable);
+
+            return;
+        }
+
+        if ($status === Status::Interrupted && $result !== null) {
+            $jsonLogger->finish($invocation, $outcome, $result);
+
+            return;
+        }
+
+        $jsonLogger->finishForTestRunThatEndedPrematurely($invocation, $outcome, $result, $message, $phase);
     }
 
     private function exitWithCrashMessage(Throwable $t): never
     {
-        // a test runner that crashes reports this itself
-        ShutdownHandler::doNotReportPrematureEnd();
-
-        $message = $t->getMessage();
+        $throwable = $t;
+        $message   = $t->getMessage();
 
         if (trim($message) === '') {
             $message = '(no message)';
         }
 
-        printf(
+        $text = sprintf(
             '%s%sAn error occurred inside PHPUnit.%s%sMessage:  %s',
             PHP_EOL,
             PHP_EOL,
@@ -1532,7 +1580,7 @@ final readonly class Application
         }
 
         do {
-            printf(
+            $text .= sprintf(
                 '%s%s: %s:%d%s%s%s%s',
                 PHP_EOL,
                 $first ? 'Location' : 'Caused by',
@@ -1547,11 +1595,21 @@ final readonly class Application
             $first = false;
         } while (($t = $t->getPrevious()) !== null);
 
+        // a test run that crashes has a receipt as well, unless the test
+        // runner crashes before it knows what is run or after the receipt
+        // was written
+        if (!ShutdownHandler::report(Status::Crashed, $text, $throwable)) {
+            print $text;
+        }
+
         exit(Result::CRASH);
     }
 
     private function exitWithErrorMessage(string $message): never
     {
+        // the test runner ends the process itself
+        ShutdownHandler::doNotReportPrematureEnd();
+
         print Version::getVersionString() . PHP_EOL . PHP_EOL . $message . PHP_EOL;
 
         exit(Result::EXCEPTION);

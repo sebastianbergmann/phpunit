@@ -44,17 +44,6 @@ final readonly class OutcomeBuilder
     }
 
     /**
-     * The numbers are those of the tests that had ended when the PHP process
-     * ended: the test that was running then is not one of them.
-     *
-     * @param float $duration the time it took to run the tests, in seconds
-     */
-    public function buildForTestRunThatEndedPrematurely(TestResult $result, int $shellExitCode, float $duration): Outcome
-    {
-        return $this->outcome($result, Status::EndedPrematurely, $shellExitCode, null, $duration);
-    }
-
-    /**
      * The order mirrors the precedence of the shell exit code: an exceeded
      * time limit ends the test run no matter what else happened.
      *
@@ -83,15 +72,27 @@ final readonly class OutcomeBuilder
     }
 
     /**
-     * There is no result to take numbers from when the PHP process ends before
-     * the test runner is prepared to run tests, for instance while the
-     * bootstrap script is loaded.
+     * A test run that did not reach its end: the PHP process ended although
+     * the test runner did not end it, the test runner crashed, or a second
+     * signal ended the test run at once.
+     *
+     * The numbers are those of the tests that had ended by then: a test that
+     * was running is not one of them. There is no result to take numbers
+     * from when the test runner was not yet prepared to run tests, for
+     * instance while the bootstrap script was loaded.
+     *
+     * @param ?TestResult $result   null when the test runner was not yet prepared to run tests
+     * @param float       $duration the time it took to run the tests, in seconds
      */
-    public function buildForTestRunThatEndedPrematurelyBeforeItHadResult(int $shellExitCode): Outcome
+    public function buildForTestRunThatDidNotReachItsEnd(Status $status, ?TestResult $result, int $shellExitCode, float $duration): Outcome
     {
+        if ($result !== null) {
+            return $this->outcome($result, $status, $shellExitCode, null, $duration);
+        }
+
         return new Outcome(
             new DateTimeImmutable,
-            Status::EndedPrematurely,
+            $status,
             $shellExitCode,
             0,
             0,
@@ -103,7 +104,7 @@ final readonly class OutcomeBuilder
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             null,
-            0.0,
+            $duration,
         );
     }
 

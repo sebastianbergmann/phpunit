@@ -16,9 +16,9 @@ use PHPUnit\TextUI\Output\Printer;
 
 /**
  * Prints, as records of the compact output, what is known about a test run
- * that did not reach its end because the PHP process ended while tests were
- * executed: what was printed and not yet reported until then, and the message
- * that describes the end of the PHP process.
+ * that did not reach its end, for instance because the PHP process ended
+ * although the test runner did not end it: what was printed and not yet
+ * reported until then, and the message that describes how the test run ended.
  *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
@@ -36,10 +36,11 @@ final readonly class PrematureEndPrinter
     }
 
     /**
-     * @param string           $output  what was printed and not yet reported when the PHP process ended
+     * @param non-empty-string $type    the type of the record for the message
+     * @param string           $output  what was printed and not yet reported when the test run ended
      * @param non-empty-string $message
      */
-    public function print(string $output, string $message): void
+    public function print(string $type, string $output, string $message): void
     {
         $output = rtrim($output, "\r\n");
 
@@ -49,7 +50,7 @@ final readonly class PrematureEndPrinter
             $this->renderer->printBody($output);
         }
 
-        $this->printer->print(PHP_EOL . '--- ENDED PREMATURELY' . PHP_EOL);
+        $this->printer->print(PHP_EOL . '--- ' . $type . PHP_EOL);
 
         $this->renderer->printBody($message);
     }

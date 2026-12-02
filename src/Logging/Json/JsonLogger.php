@@ -30,6 +30,7 @@ use function strrpos;
 use function substr;
 use DateTimeImmutable;
 use DateTimeZone;
+use Error;
 use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
@@ -252,6 +253,75 @@ final class JsonLogger
         }
 
         $observation['message'] = $message;
+
+        $this->observations[] = $observation;
+
+        if ($result !== null) {
+            $this->collectObservationsFromResult($result, $outcome);
+        }
+
+        $this->writeDocument($invocation, $outcome);
+    }
+
+    /**
+     * Writes the document for a test run that did not reach its end because
+     * an error occurred inside the test runner.
+     *
+     * @param ?TestResult $result null when the test runner crashed before it was prepared to run tests
+     */
+    public function finishForTestRunThatCrashed(Invocation $invocation, Outcome $outcome, ?TestResult $result, \Throwable $throwable): void
+    {
+        if ($this->finished) {
+            return;
+        }
+
+        $type = 'exception';
+
+        if ($throwable instanceof Error) {
+            $type = 'error';
+        }
+
+        $observation = [
+            'kind'      => 'crash',
+            'origin'    => 'test-runner',
+            'failsRun'  => true,
+            'throwable' => [
+                'class' => $throwable::class,
+                'type'  => $type,
+            ],
+        ];
+
+        $previous = [];
+        $current  = $throwable->getPrevious();
+
+        while ($current !== null) {
+            $previous[] = [
+                'class'   => $current::class,
+                'message' => $current->getMessage(),
+            ];
+
+            $current = $current->getPrevious();
+        }
+
+        if ($previous !== []) {
+            $observation['throwable']['previous'] = $previous;
+        }
+
+        $observation['message'] = $throwable->getMessage();
+        $observation['file']    = $throwable->getFile();
+        $observation['line']    = $throwable->getLine();
+
+        $trace = [];
+
+        foreach ($throwable->getTrace() as $frame) {
+            if (isset($frame['file'], $frame['line'])) {
+                $trace[] = $frame['file'] . ':' . $frame['line'];
+            }
+        }
+
+        if ($trace !== []) {
+            $observation['trace'] = $trace;
+        }
 
         $this->observations[] = $observation;
 
@@ -721,6 +791,7 @@ final class JsonLogger
         // not started or that ended before its tests were loaded
         if ($outcome->status() !== Status::NotStarted &&
             $outcome->status() !== Status::EndedPrematurely &&
+            $outcome->status() !== Status::Crashed &&
             !$result->hasTests()) {
             $this->observations[] = [
                 'kind'     => 'no-tests',

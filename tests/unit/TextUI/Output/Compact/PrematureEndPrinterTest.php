@@ -37,6 +37,16 @@ final class PrematureEndPrinterTest extends TestCase
         );
     }
 
+    public function testPrintsMessageAsRecordOfTheGivenType(): void
+    {
+        $this->assertSame(
+            PHP_EOL .
+            '--- CRASHED' . PHP_EOL .
+            '  An error occurred inside PHPUnit.' . PHP_EOL,
+            $this->print(null, '', 'An error occurred inside PHPUnit.', 'CRASHED'),
+        );
+    }
+
     public function testPrintsOutputAsRecordBeforeMessage(): void
     {
         $this->assertSame(
@@ -75,8 +85,9 @@ final class PrematureEndPrinterTest extends TestCase
 
     /**
      * @param non-empty-string $message
+     * @param non-empty-string $type
      */
-    private function print(?DetailsLimit $detailsLimit, string $output, string $message): string
+    private function print(?DetailsLimit $detailsLimit, string $output, string $message, string $type = 'ENDED PREMATURELY'): string
     {
         $buffer  = '';
         $printer = $this->createStub(Printer::class);
@@ -90,7 +101,7 @@ final class PrematureEndPrinterTest extends TestCase
                 },
             );
 
-        new PrematureEndPrinter($printer, $detailsLimit)->print($output, $message);
+        new PrematureEndPrinter($printer, $detailsLimit)->print($type, $output, $message);
 
         return $buffer;
     }

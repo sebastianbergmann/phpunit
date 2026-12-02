@@ -45,6 +45,11 @@ enum Status: string
     case EndedPrematurely = 'ended-prematurely';
 
     /**
+     * An error occurred inside the test runner.
+     */
+    case Crashed = 'crashed';
+
+    /**
      * No test was run because the test run could not be started, for instance
      * because code coverage was requested and cannot be collected.
      */

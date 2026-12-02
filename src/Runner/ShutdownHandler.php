@@ -15,6 +15,8 @@ use function register_shutdown_function;
 use function rtrim;
 use function str_repeat;
 use Closure;
+use PHPUnit\Runner\Receipt\Status;
+use Throwable;
 
 /**
  * Takes care of a PHP process that ends although the test runner did not end
@@ -32,7 +34,7 @@ final class ShutdownHandler
     private static string $message             = '';
 
     /**
-     * @var ?Closure(non-empty-string): void
+     * @var ?Closure(Status, non-empty-string, ?Throwable): void
      */
     private static ?Closure $report = null;
 
@@ -54,10 +56,12 @@ final class ShutdownHandler
      * no test is running: when a method that is called before the first or
      * after the last test of a test class is running, for instance.
      *
-     * The callable is passed the message that describes the premature end.
-     * It prints this message and writes what records how the test run ended.
+     * The callable is passed how the test run ended, the message that
+     * describes this, and the throwable that made the test runner crash, if
+     * that is how the test run ended. It prints the message and writes what
+     * records how the test run ended.
      *
-     * @param Closure(non-empty-string): void $report
+     * @param Closure(Status, non-empty-string, ?Throwable): void $report
      */
     public static function reportPrematureEndUsing(Closure $report): void
     {
@@ -74,6 +78,32 @@ final class ShutdownHandler
     {
         self::$report  = null;
         self::$message = '';
+    }
+
+    /**
+     * Reports a test run that does not reach its end for a reason that the
+     * test runner knows, because it is about to end the PHP process itself:
+     * it crashed, or a second signal ended the test run at once.
+     *
+     * Nothing is reported by this class when the PHP process ends after that.
+     *
+     * @param non-empty-string $message
+     *
+     * @return bool false when there is nothing to report with: the test run has not begun, or it has reached its end
+     */
+    public static function report(Status $status, string $message, ?Throwable $throwable): bool
+    {
+        $report = self::$report;
+
+        self::doNotReportPrematureEnd();
+
+        if ($report === null) {
+            return false;
+        }
+
+        $report($status, $message, $throwable);
+
+        return true;
     }
 
     private static function register(): void
@@ -114,7 +144,7 @@ final class ShutdownHandler
                     // the report must not be made again should it end the process
                     self::$report = null;
 
-                    $report($message);
+                    $report(Status::EndedPrematurely, $message, null);
                 } else {
                     print $message . PHP_EOL;
                 }

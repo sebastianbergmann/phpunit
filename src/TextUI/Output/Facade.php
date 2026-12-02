@@ -152,14 +152,15 @@ final class Facade
     }
 
     /**
-     * A test run that did not reach its end because the PHP process ended has
-     * no result that can be printed. The compact output prints what is known
-     * about it as records, followed by the receipt of the test run.
+     * A test run that did not reach its end, because the PHP process ended, the
+     * test runner crashed, or a second signal ended it at once, has no result
+     * that can be printed. The compact output prints what is known about it as
+     * records, followed by the receipt of the test run.
      *
      * This also works before init() was called: the PHP process can end while
      * the bootstrap script is loaded.
      *
-     * @param string           $output  what was printed and not yet reported when the PHP process ended
+     * @param string           $output  what was printed and not yet reported when the test run ended
      * @param non-empty-string $message
      *
      * @return bool false when the output is not the compact output and nothing was printed
@@ -188,7 +189,17 @@ final class Facade
             $detailsLimit = new DetailsLimit($configuration->detailsLimit());
         }
 
-        new CompactPrematureEndPrinter($printer, $detailsLimit)->print($output, $message);
+        $type = 'ENDED PREMATURELY';
+
+        if ($outcome->status() === Status::Crashed) {
+            $type = 'CRASHED';
+        }
+
+        if ($outcome->status() === Status::Interrupted) {
+            $type = 'INTERRUPTED';
+        }
+
+        new CompactPrematureEndPrinter($printer, $detailsLimit)->print($type, $output, $message);
         new CompactReceiptPrinter($printer)->print($invocation, $outcome);
 
         return true;

@@ -18,7 +18,9 @@ use function str_repeat;
 use function substr;
 use function substr_count;
 use DateTimeImmutable;
+use Error;
 use Exception;
+use LogicException;
 use PHPUnit\Event\AbstractEventTestCase;
 use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\ComparisonFailure;
@@ -80,6 +82,7 @@ use PHPUnit\TextUI\FailurePolicy;
 use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use RuntimeException;
 
 #[CoversClass(JsonLogger::class)]
 #[UsesClass(FailurePolicy::class)]
@@ -1357,7 +1360,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         $logger->finishForTestRunThatEndedPrematurely(
             $this->invocationWithNothingOptional(),
-            (new OutcomeBuilder)->buildForTestRunThatEndedPrematurelyBeforeItHadResult(2),
+            (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::EndedPrematurely, null, 2, 0.0),
             null,
             'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
             'bootstrap',
@@ -1403,6 +1406,94 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         $this->assertSame(['premature-end'], array_column($observations, 'kind'));
         $this->assertSame('test-suite-loading', $observations[0]['phase']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashed(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new RuntimeException('message', 0, new LogicException('previous message'));
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::Crashed, null, 255, 0.0),
+            null,
+            $throwable,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('crashed', $document['outcome']['status']);
+        $this->assertSame(255, $document['outcome']['shellExitCode']);
+        $this->assertCount(1, $document['observations']);
+
+        $observation = $document['observations'][0];
+
+        $this->assertSame('crash', $observation['kind']);
+        $this->assertSame('test-runner', $observation['origin']);
+        $this->assertTrue($observation['failsRun']);
+
+        $this->assertSame(
+            [
+                'class'    => RuntimeException::class,
+                'type'     => 'exception',
+                'previous' => [
+                    [
+                        'class'   => LogicException::class,
+                        'message' => 'previous message',
+                    ],
+                ],
+            ],
+            $observation['throwable'],
+        );
+
+        $this->assertSame('message', $observation['message']);
+        $this->assertSame(__FILE__, $observation['file']);
+        $this->assertSame($throwable->getLine(), $observation['line']);
+        $this->assertNotEmpty($observation['trace']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashedBecauseOfErrorAndThatHasResult(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Crashed, 255),
+            $this->testResult(),
+            new Error('message'),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['crash'], array_column($observations, 'kind'));
+        $this->assertSame('error', $observations[0]['throwable']['type']);
+        $this->assertArrayNotHasKey('previous', $observations[0]['throwable']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashedOnlyOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(),
+        );
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Crashed, 255),
+            $this->testResult(),
+            new Error('message'),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(1, substr_count($output->buffer(), "\n"));
     }
 
     public function testWritesDocumentForTestRunThatEndedPrematurelyOnlyOnce(): void
