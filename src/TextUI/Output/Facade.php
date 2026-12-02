@@ -18,6 +18,7 @@ use PHPUnit\Runner\DirectoryDoesNotExistException;
 use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\Outcome;
+use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CannotOpenSocketException;
 use PHPUnit\TextUI\Configuration\Configuration;
@@ -118,12 +119,12 @@ final class Facade
     /**
      * @param ?array<class-string, TestResultCollection> $testDoxResult
      */
-    public static function printResult(TestResult $result, ?array $testDoxResult, Duration $duration, bool $stackTraceForDeprecations): void
+    public static function printResult(TestResult $result, ?array $testDoxResult, Duration $duration, bool $stackTraceForDeprecations, Status $status): void
     {
         assert(self::$printer !== null);
 
         if (self::$compactResultPrinter !== null) {
-            self::$compactResultPrinter->print($result);
+            self::$compactResultPrinter->print($result, $status);
 
             return;
         }

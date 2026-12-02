@@ -79,8 +79,11 @@ final readonly class OutcomeBuilder
     /**
      * The order mirrors the precedence of the shell exit code: an exceeded
      * time limit ends the test run no matter what else happened.
+     *
+     * @param bool $started     whether the test runner got to the point at which it runs tests
+     * @param bool $interrupted whether a signal ended the test run
      */
-    private function status(TestResult $result, bool $started, bool $interrupted): Status
+    public function status(TestResult $result, bool $started, bool $interrupted): Status
     {
         if ($result->wasTimeLimitExceeded()) {
             return Status::TimeLimitExceeded;

@@ -25,6 +25,7 @@ use PHPUnit\Event\TestRunner\Issue as TestRunnerIssue;
 use PHPUnit\Event\TestRunner\PhpDeprecationTriggered;
 use PHPUnit\Event\TestRunner\PhpNoticeTriggered;
 use PHPUnit\Event\TestRunner\PhpWarningTriggered;
+use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\Output\DetailsLimit;
@@ -72,14 +73,18 @@ final readonly class ResultPrinter
         $this->triggeringTestsLimit                         = $triggeringTestsLimit;
     }
 
-    public function print(TestResult $result): void
+    /**
+     * @param Status $status how the test run ended
+     */
+    public function print(TestResult $result, Status $status): void
     {
         if ($result->numberOfTestsRun() === 0) {
             $this->printer->print('No tests executed!' . PHP_EOL);
         } else {
-            $this->printSummaryLine($result);
+            $this->printSummaryLine($result, $status);
         }
 
+        $this->printInterruption($status);
         $this->printTimeLimitExceeded($result);
         $this->printPhpunitErrors($result);
         $this->printTestRunnerWarnings($result);
@@ -136,7 +141,7 @@ final readonly class ResultPrinter
         }
     }
 
-    private function printSummaryLine(TestResult $result): void
+    private function printSummaryLine(TestResult $result, Status $status): void
     {
         $counts = [];
 
@@ -201,12 +206,52 @@ final readonly class ResultPrinter
         $countString = implode(', ', $counts);
 
         if ($result->wasSuccessful()) {
-            $this->printer->print(sprintf('OK (%s)' . PHP_EOL, $countString));
+            $this->printer->print(sprintf('%s (%s)' . PHP_EOL, $this->summaryOfSuccessfulResult($status), $countString));
         } elseif ($result->hasTestErroredEvents() || $result->hasTestTriggeredPhpunitErrorEvents()) {
             $this->printer->print(sprintf('ERRORS (%s)' . PHP_EOL, $countString));
         } else {
             $this->printer->print(sprintf('FAILURES (%s)' . PHP_EOL, $countString));
         }
+    }
+
+    /**
+     * "OK" says that the tests that were selected were run and that none of
+     * them failed or errored. It is not what the summary line begins with
+     * when the test run was cut short: the tests that were run until then
+     * say nothing about the tests that were not run.
+     *
+     * @return non-empty-string
+     */
+    private function summaryOfSuccessfulResult(Status $status): string
+    {
+        if ($status === Status::Stopped) {
+            return 'STOPPED';
+        }
+
+        if ($status === Status::Interrupted) {
+            return 'INTERRUPTED';
+        }
+
+        if ($status === Status::TimeLimitExceeded) {
+            return 'TIME LIMIT EXCEEDED';
+        }
+
+        if ($status === Status::NotStarted) {
+            return 'NOT STARTED';
+        }
+
+        return 'OK';
+    }
+
+    private function printInterruption(Status $status): void
+    {
+        if ($status !== Status::Interrupted) {
+            return;
+        }
+
+        $this->printer->print(PHP_EOL . '--- INTERRUPTED' . PHP_EOL);
+
+        $this->renderer->printBody('Test execution was interrupted by a signal.');
     }
 
     private function printDeprecations(TestResult $result): void

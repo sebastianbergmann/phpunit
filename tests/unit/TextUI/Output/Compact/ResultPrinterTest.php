@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\TextUI\Output\Compact;
 
+use const PHP_EOL;
 use function hrtime;
 use Exception;
 use PHPUnit\Event\Code\ClassMethod;
@@ -56,6 +57,7 @@ use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\IncompleteTestError;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
+use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\Output\Printer;
@@ -1083,6 +1085,26 @@ final class ResultPrinterTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{0: non-empty-string, 1: Status}>
+     */
+    public static function statusProvider(): array
+    {
+        return [
+            'completed'           => ['OK (1 test, 1 assertion)' . PHP_EOL, Status::Completed],
+            'stopped'             => ['STOPPED (1 test, 1 assertion)' . PHP_EOL, Status::Stopped],
+            'time limit exceeded' => ['TIME LIMIT EXCEEDED (1 test, 1 assertion)' . PHP_EOL, Status::TimeLimitExceeded],
+            'not started'         => ['NOT STARTED (1 test, 1 assertion)' . PHP_EOL, Status::NotStarted],
+            'interrupted'         => [
+                'INTERRUPTED (1 test, 1 assertion)' . PHP_EOL .
+                PHP_EOL .
+                '--- INTERRUPTED' . PHP_EOL .
+                '  Test execution was interrupted by a signal.' . PHP_EOL,
+                Status::Interrupted,
+            ],
+        ];
+    }
+
     #[DataProvider('provider')]
     public function testPrintsExpectedOutputForTestResultObject(string $expectationFile, TestResult $result, bool $displayDetailsOnIncompleteTests, bool $displayDetailsOnSkippedTests, bool $displayDetailsOnTestsThatTriggerDeprecations, bool $displayDetailsOnTestsThatTriggerErrors, bool $displayDetailsOnTestsThatTriggerNotices, bool $displayDetailsOnTestsThatTriggerWarnings, bool $displayDetailsOnPhpunitDeprecations, bool $displayDetailsOnPhpunitNotices, int $triggeringTestsLimit = 0): void
     {
@@ -1102,13 +1124,54 @@ final class ResultPrinterTest extends TestCase
             null,
         );
 
-        $resultPrinter->print($result);
+        $resultPrinter->print($result, Status::Completed);
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertStringMatchesFormatFile(
             __DIR__ . '/expectations/result/' . $expectationFile,
             $printer->buffer(),
         );
+    }
+
+    #[DataProvider('statusProvider')]
+    public function testSummaryLineOnlyBeginsWithOkWhenTestRunWasNotCutShort(string $expected, Status $status): void
+    {
+        $printer = $this->printer();
+
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+            self::createTestResult(),
+            $status,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame($expected, $printer->buffer());
+    }
+
+    #[DataProvider('statusProvider')]
+    public function testSummaryLineOfTestRunWithFailureDoesNotDependOnHowTestRunEnded(string $expected, Status $status): void
+    {
+        $printer = $this->printer();
+
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+            self::createTestResult(testFailedEvents: [self::failedTest()]),
+            $status,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertStringStartsWith('FAILURES (1 test, 1 assertion, 1 failure)' . PHP_EOL, $printer->buffer());
+    }
+
+    public function testPrintsNoTestsExecutedForTestRunThatWasCutShortBeforeItsFirstTest(): void
+    {
+        $printer = $this->printer();
+
+        new ResultPrinter($printer, false, false, false, false, false, false, false, false, 0, null)->print(
+            self::createTestResult(numberOfTestsRun: 0),
+            Status::Stopped,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame('No tests executed!' . PHP_EOL, $printer->buffer());
     }
 
     private function printer(): Printer

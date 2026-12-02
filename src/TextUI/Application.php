@@ -441,11 +441,18 @@ final readonly class Application
 
         $result = TestResultFacade::result();
 
-        if (TestResultFacade::wasInterrupted()) {
+        $status = (new OutcomeBuilder)->status(
+            $result,
+            $started,
+            TestResultFacade::wasInterrupted(),
+        );
+
+        // the compact output prints the interruption and the exceeded time
+        // limit as records of their own
+        if (TestResultFacade::wasInterrupted() && !$configuration->outputIsCompact()) {
             $this->printAbortMessage($printer, $configuration, $extensionCapabilities, 'Test execution was interrupted by a signal.');
         }
 
-        // the compact output prints the exceeded time limit as a record of its own
         if ($result->wasTimeLimitExceeded() && !$configuration->outputIsCompact()) {
             $timeLimit = $result->timeLimitExceededEvent()->timeLimit();
             $unit      = 'seconds';
@@ -472,6 +479,7 @@ final readonly class Application
                 $testDoxResult,
                 $duration,
                 $configuration->hasSpecificDeprecationToStopOn(),
+                $status,
             );
         }
 
