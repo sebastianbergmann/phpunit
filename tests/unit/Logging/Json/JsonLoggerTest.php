@@ -33,6 +33,7 @@ use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
+use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
 use PHPUnit\Event\Test\BeforeTestMethodErrored;
 use PHPUnit\Event\Test\Errored;
 use PHPUnit\Event\Test\Failed;
@@ -57,6 +58,7 @@ use PHPUnit\Event\TestRunner\PhpNoticeTriggered as TestRunnerIssuePhpNoticeTrigg
 use PHPUnit\Event\TestRunner\PhpWarningTriggered as TestRunnerIssuePhpWarningTriggered;
 use PHPUnit\Event\TestRunner\TimeLimitExceeded;
 use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
+use PHPUnit\Event\TestSuite\TestSuiteForTestClass;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -1145,6 +1147,115 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $this->assertSame('FooTest::testOne', $observations[0]['test']['id']);
         $this->assertSame(2, $observations[0]['count']);
         $this->assertSame(['FooTest::testOne', 'BarTest::testOne'], $observations[0]['tests']);
+    }
+
+    public function testListsWhatIsObservedInTheSameWayForMoreThanOneTestClassOnce(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new Throwable('RuntimeException', 'message', 'RuntimeException: message', "TestCase.php:1\n", null, false);
+
+        foreach (['FooTest', 'BarTest', 'FooTest'] as $className) {
+            $logger->hookMethodForTestClassFailedOrErrored(
+                'before-first-test-method',
+                new BeforeFirstTestMethodErrored(
+                    $this->telemetryInfo(),
+                    $className,
+                    new ClassMethod(self::class, 'setUpBeforeClass'),
+                    $throwable,
+                ),
+            );
+        }
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(
+            [
+                [
+                    'kind'        => 'error',
+                    'origin'      => 'test',
+                    'phase'       => 'before-first-test-method',
+                    'hookMethod'  => TestCase::class . '::setUpBeforeClass',
+                    'failsRun'    => true,
+                    'testClass'   => 'FooTest',
+                    'count'       => 3,
+                    'testClasses' => ['FooTest', 'BarTest'],
+                    'throwable'   => [
+                        'class' => 'RuntimeException',
+                        'type'  => 'exception',
+                    ],
+                    'message' => 'message',
+                    'file'    => 'TestCase.php',
+                    'line'    => 1,
+                    'trace'   => ['TestCase.php:1'],
+                ],
+            ],
+            $observations,
+        );
+    }
+
+    public function testAddsUpNumberOfTestsOfTestClassesThatAreSkippedInTheSameWay(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        foreach (['FooTest' => 2, 'BarTest' => 3] as $className => $numberOfTests) {
+            $logger->testSuiteSkipped(
+                new TestSuiteSkipped(
+                    $this->telemetryInfo(),
+                    new TestSuiteForTestClass($className, $numberOfTests, TestCollection::fromArray([]), $className, $className . '.php', 1),
+                    'message',
+                ),
+            );
+        }
+
+        $logger->testSuiteSkipped(
+            new TestSuiteSkipped(
+                $this->telemetryInfo(),
+                new TestSuiteForTestClass('BazTest', 4, TestCollection::fromArray([]), 'BazTest', 'BazTest.php', 1),
+                'another message',
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(numberOfTests: 9),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(
+            [
+                [
+                    'kind'          => 'skipped',
+                    'origin'        => 'test',
+                    'failsRun'      => false,
+                    'testClass'     => 'FooTest',
+                    'count'         => 2,
+                    'testClasses'   => ['FooTest', 'BarTest'],
+                    'numberOfTests' => 5,
+                    'message'       => 'message',
+                ],
+                [
+                    'kind'          => 'skipped',
+                    'origin'        => 'test',
+                    'failsRun'      => false,
+                    'testClass'     => 'BazTest',
+                    'numberOfTests' => 4,
+                    'message'       => 'another message',
+                ],
+            ],
+            $observations,
+        );
     }
 
     /**

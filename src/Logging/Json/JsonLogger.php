@@ -20,6 +20,7 @@ use function count;
 use function explode;
 use function hash;
 use function is_array;
+use function is_int;
 use function is_numeric;
 use function is_string;
 use function json_encode;
@@ -98,11 +99,12 @@ use ReflectionMethod;
  * the size of the document does not depend on the size of the test suite
  * when nothing went wrong.
  *
- * What is observed in the same way for more than one test, for instance the
- * same failure for each data set of a data provider or the same error for
- * each test of a test class whose setUp() method raises an exception, is one
- * observation that lists these tests, so that the size of the document does
- * not depend on the number of tests that one problem affects.
+ * What is observed in the same way for more than one test or test class, for
+ * instance the same failure for each data set of a data provider or the same
+ * error for each test of the test classes that inherit a setUp() method that
+ * raises an exception, is one observation that lists these tests or test
+ * classes, so that the size of the document does not depend on the number of
+ * tests that one problem affects.
  *
  * Everything a consumer is meant to make a decision on is an enumerated
  * string: no decision requires the text of a message to be interpreted.
@@ -991,23 +993,26 @@ final class JsonLogger
     }
 
     /**
-     * Observations that do not differ in anything but the test they were
-     * made for become one observation: the one for the first of these tests,
-     * which then has "count", the number of observations it stands for, and
-     * "tests", the tests they were made for.
+     * Observations that do not differ in anything but the test, or the test
+     * class, they were made for become one observation: the one for the
+     * first of these tests or test classes, which then has "count", the
+     * number of observations it stands for, and "tests" or "testClasses",
+     * the tests or test classes they were made for.
      *
-     * Such observations have the same kind, the same phase, the same
-     * throwable, the same message, the same diff, and the same stack trace:
-     * the tests they were made for are affected by the same problem, be they
-     * the data sets of one test method, the test methods of one test class,
-     * or tests of test classes that have something in common. An observation
-     * whose message names the data set it was made for, or whose stack trace
-     * has the line of the test method it was made for, is not the same as
-     * any other and is listed on its own.
+     * Such observations have the same kind, the same phase, the same hook
+     * method, the same throwable, the same message, the same diff, and the
+     * same stack trace: what they were made for is affected by the same
+     * problem, be it the data sets of one test method, the test methods of
+     * one test class, or test classes that have something in common, for
+     * instance a method that is called before their first test and that
+     * they inherit. An observation whose message names the data set it was
+     * made for, or whose stack trace has the line of the test method it was
+     * made for, is not the same as any other and is listed on its own.
      *
      * What is not kept is where the tests other than the first one are
      * declared: "tests" has their identifiers, which name their test class
-     * and their test method.
+     * and their test method. The number of tests of test classes that are
+     * skipped as a whole is kept as their sum.
      *
      * @param list<Observation> $observations
      *
@@ -1019,35 +1024,41 @@ final class JsonLogger
         $seen   = [];
 
         foreach ($observations as $index => $observation) {
-            $testId = $this->idOfTest($observation);
+            $subject = $this->subjectOf($observation);
 
-            if ($testId === null) {
+            if ($subject === null) {
                 // the hash that is the key of a group does not contain this character
-                $groups['#' . $index] = ['observation' => $observation, 'count' => 1, 'tests' => []];
+                $groups['#' . $index] = ['observation' => $observation, 'count' => 1, 'subject' => '', 'subjects' => []];
 
                 continue;
             }
 
-            $withoutTest = $observation;
+            $compared = $observation;
 
-            unset($withoutTest['test']);
+            unset($compared[$subject['key']], $compared['numberOfTests']);
 
-            $group = hash('sha256', serialize($withoutTest));
+            $group = hash('sha256', $subject['key'] . "\0" . serialize($compared));
 
             if (!isset($groups[$group])) {
-                $groups[$group] = ['observation' => $observation, 'count' => 1, 'tests' => [$testId]];
+                $groups[$group] = ['observation' => $observation, 'count' => 1, 'subject' => $subject['key'], 'subjects' => [$subject['id']]];
 
-                $seen[$group . $testId] = true;
+                $seen[$group . $subject['id']] = true;
 
                 continue;
             }
 
             $groups[$group]['count']++;
 
-            if (!isset($seen[$group . $testId])) {
-                $groups[$group]['tests'][] = $testId;
+            if (isset($observation['numberOfTests'], $groups[$group]['observation']['numberOfTests']) &&
+                is_int($observation['numberOfTests']) &&
+                is_int($groups[$group]['observation']['numberOfTests'])) {
+                $groups[$group]['observation']['numberOfTests'] += $observation['numberOfTests'];
+            }
 
-                $seen[$group . $testId] = true;
+            if (!isset($seen[$group . $subject['id']])) {
+                $groups[$group]['subjects'][] = $subject['id'];
+
+                $seen[$group . $subject['id']] = true;
             }
         }
 
@@ -1060,14 +1071,20 @@ final class JsonLogger
                 continue;
             }
 
+            $subjects = 'tests';
+
+            if ($group['subject'] === 'testClass') {
+                $subjects = 'testClasses';
+            }
+
             $observation = [];
 
             foreach ($group['observation'] as $key => $value) {
                 $observation[$key] = $value;
 
-                if ($key === 'test') {
-                    $observation['count'] = $group['count'];
-                    $observation['tests'] = $group['tests'];
+                if ($key === $group['subject']) {
+                    $observation['count']   = $group['count'];
+                    $observation[$subjects] = $group['subjects'];
                 }
             }
 
@@ -1078,12 +1095,18 @@ final class JsonLogger
     }
 
     /**
+     * What an observation was made for: a test or a test class.
+     *
      * @param Observation $observation
      *
-     * @return ?non-empty-string
+     * @return ?array{key: 'test'|'testClass', id: non-empty-string}
      */
-    private function idOfTest(array $observation): ?string
+    private function subjectOf(array $observation): ?array
     {
+        if (isset($observation['testClass']) && is_string($observation['testClass']) && $observation['testClass'] !== '') {
+            return ['key' => 'testClass', 'id' => $observation['testClass']];
+        }
+
         if (!isset($observation['test']) || !is_array($observation['test'])) {
             return null;
         }
@@ -1096,7 +1119,7 @@ final class JsonLogger
             return null;
         }
 
-        return $observation['test']['id'];
+        return ['key' => 'test', 'id' => $observation['test']['id']];
     }
 
     /**
