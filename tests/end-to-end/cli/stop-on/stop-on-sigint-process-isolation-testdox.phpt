@@ -32,4 +32,5 @@ Time: %s, Memory: %s
 Interrupt Process Isolation (PHPUnit\TestFixture\TestRunnerStopping\InterruptProcessIsolation)
  ✔ One
 
-OK (1 test, 1 assertion)
+INTERRUPTED!
+Tests: 1, Assertions: 1.

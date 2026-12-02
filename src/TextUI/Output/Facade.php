@@ -146,7 +146,7 @@ final class Facade
         }
 
         if (self::$summaryPrinter !== null) {
-            self::$summaryPrinter->print($result);
+            self::$summaryPrinter->print($result, $status);
         }
     }
 

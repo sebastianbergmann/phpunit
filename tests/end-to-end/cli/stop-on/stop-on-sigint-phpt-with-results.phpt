@@ -27,4 +27,5 @@ Test execution was interrupted by a signal.
 
 Time: %s, Memory: %s
 
-OK (1 test, 0 assertions)
+INTERRUPTED!
+Tests: 1, Assertions: 0.
