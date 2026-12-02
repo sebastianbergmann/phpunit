@@ -55,6 +55,10 @@ use Throwable;
  * the execution of the tests has not ended when the grace period that follows
  * the exceeded time limit is over, the test run is stopped right where it is.
  *
+ * All of this requires that the test runner's process executes PHP code. A
+ * watchdog process takes care of the cases in which it does not, as well as
+ * of the case in which the pcntl extension is not available.
+ *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
@@ -106,7 +110,8 @@ final class TimeLimitHandler
     /**
      * @var ?Closure(non-empty-string): never
      */
-    private ?Closure $stop = null;
+    private ?Closure $stop      = null;
+    private ?Watchdog $watchdog = null;
 
     /**
      * @param positive-int $timeLimit
@@ -114,6 +119,8 @@ final class TimeLimitHandler
     public static function init(Facade $facade, int $timeLimit): void
     {
         self::$instance = new self($facade, $timeLimit);
+
+        self::$instance->watchdog = Watchdog::start($timeLimit, self::GRACE_PERIOD_IN_SECONDS);
 
         self::$instance->setAlarm();
     }
@@ -372,12 +379,20 @@ final class TimeLimitHandler
         $this->limitReached    = true;
         $this->pointOfNoReturn = hrtime(true) + (self::GRACE_PERIOD_IN_SECONDS * 1_000_000_000);
 
+        if ($this->watchdog !== null) {
+            $this->watchdog->testRunnerNoticedThatTimeLimitWasExceeded();
+        }
+
         $this->setAlarm();
     }
 
     private function end(): void
     {
         $this->ended = true;
+
+        if ($this->watchdog !== null) {
+            $this->watchdog->stop();
+        }
 
         if (!$this->canUseAlarm) {
             return;
