@@ -21,9 +21,14 @@ use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 
 /**
  * Prints the receipt of the test run as the last record of the compact output.
+ *
+ * The versions of PHPUnit and PHP are not part of the record: they are what
+ * the compact output begins with, and the record is only printed when that
+ * is printed as well.
  *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
@@ -44,40 +49,49 @@ final readonly class ReceiptPrinter
     {
         $this->printer->print(PHP_EOL . '--- RECEIPT' . PHP_EOL);
 
-        $this->renderer->printLabelledLine('PHPUnit', $this->phpunit($invocation));
-        $this->renderer->printLabelledLine('PHP', $invocation->phpVersion());
-        $this->renderer->printLabelledLine('Arguments', $this->listOrNone(array_map($this->argument(...), $invocation->arguments()), ' '));
-        $this->renderer->printLabelledLine('Working directory', $invocation->workingDirectory());
-        $this->renderer->printLabelledLine('Configuration', $this->configuration($invocation));
-        $this->renderer->printLabelledLine('Bootstrap', $this->listOrNone($invocation->bootstrapScripts(), ', '));
-        $this->renderer->printLabelledLine('Extensions', $this->listOrNone($invocation->extensionClasses(), ', '));
-        $this->renderer->printLabelledLine('Started', $this->time($invocation->startTime()));
-        $this->renderer->printLabelledLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
-        $this->renderer->printLabelledLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
-        $this->renderer->printLabelledLine('Shell exit code', (string) $outcome->shellExitCode());
-        $this->renderer->printLabelledLine('Tests', $this->tests($outcome));
-        $this->renderer->printLabelledLine('Issues triggered by tests', $this->issues($outcome->issuesTriggeredByTests()));
-        $this->renderer->printLabelledLine('Issues triggered by the test runner', $this->issues($outcome->issuesTriggeredByTestRunner()));
+        $this->printLine('PHAR', $this->phar($invocation));
+        $this->printLine('Arguments', implode(' ', array_map($this->argument(...), $invocation->arguments())));
+        $this->printLine('Working directory', $invocation->workingDirectory());
+        $this->printLine('Configuration', $this->configuration($invocation));
+        $this->printLine('Bootstrap', implode(', ', $this->paths($invocation, $invocation->bootstrapScripts())));
+        $this->printLine('Extensions', implode(', ', $invocation->extensionClasses()));
+        $this->printLine('Started', $this->time($invocation->startTime()));
+        $this->printLine('Ended', $this->time($outcome->endTime()) . ' (' . $this->status($outcome) . ')');
+        $this->printLine('Duration', sprintf('%.3F seconds', $outcome->duration()));
+        $this->printLine('Shell exit code', (string) $outcome->shellExitCode());
+        $this->printLine('Tests', $this->tests($outcome));
+        $this->printLine('Issues triggered by tests', $this->issues($outcome->issuesTriggeredByTests()));
+        $this->printLine('Issues triggered by the test runner', $this->issues($outcome->issuesTriggeredByTestRunner()));
     }
 
-    private function phpunit(Invocation $invocation): string
+    /**
+     * A line that has no value is not printed: that the test run has no
+     * bootstrap script, for instance, is what the absence of the line says.
+     *
+     * @param non-empty-string $label
+     */
+    private function printLine(string $label, string $value): void
+    {
+        if ($value === '') {
+            return;
+        }
+
+        $this->renderer->printLabelledLine($label, $value);
+    }
+
+    private function phar(Invocation $invocation): string
     {
         if (!$invocation->hasPhar()) {
-            return $invocation->phpunitVersion();
+            return '';
         }
 
         if (!$invocation->hasPharChecksum()) {
-            return sprintf(
-                '%s (PHAR: %s)',
-                $invocation->phpunitVersion(),
-                $invocation->phar(),
-            );
+            return $this->path($invocation, $invocation->phar());
         }
 
         return sprintf(
-            '%s (PHAR: %s, SHA-256: %s)',
-            $invocation->phpunitVersion(),
-            $invocation->phar(),
+            '%s (SHA-256: %s)',
+            $this->path($invocation, $invocation->phar()),
             $invocation->pharChecksum(),
         );
     }
@@ -97,18 +111,44 @@ final readonly class ReceiptPrinter
     private function configuration(Invocation $invocation): string
     {
         if (!$invocation->hasConfigurationFile()) {
-            return '(none)';
+            return '';
         }
 
         if (!$invocation->hasConfigurationFileChecksum()) {
-            return $invocation->configurationFile();
+            return $this->path($invocation, $invocation->configurationFile());
         }
 
         return sprintf(
             '%s (SHA-256: %s)',
-            $invocation->configurationFile(),
+            $this->path($invocation, $invocation->configurationFile()),
             $invocation->configurationFileChecksum(),
         );
+    }
+
+    /**
+     * @param list<non-empty-string> $paths
+     *
+     * @return list<string>
+     */
+    private function paths(Invocation $invocation, array $paths): array
+    {
+        $result = [];
+
+        foreach ($paths as $path) {
+            $result[] = $this->path($invocation, $path);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A path inside the working directory is printed relative to it: the
+     * working directory is a line of the record. Every other path is printed
+     * as it is, which makes a file outside the working directory stand out.
+     */
+    private function path(Invocation $invocation, string $path): string
+    {
+        return Filesystem::pathRelativeToDirectory($path, $invocation->workingDirectory());
     }
 
     /**
@@ -123,19 +163,6 @@ final readonly class ReceiptPrinter
         }
 
         return "'" . str_replace("'", "'\\''", $argument) . "'";
-    }
-
-    /**
-     * @param list<string>     $elements
-     * @param non-empty-string $separator
-     */
-    private function listOrNone(array $elements, string $separator): string
-    {
-        if ($elements === []) {
-            return '(none)';
-        }
-
-        return implode($separator, $elements);
     }
 
     private function time(DateTimeImmutable $time): string
@@ -184,7 +211,7 @@ final readonly class ReceiptPrinter
             }
         }
 
-        return $this->listOrNone($counts, ', ');
+        return implode(', ', $counts);
     }
 
     /**

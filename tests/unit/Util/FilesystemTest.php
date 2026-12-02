@@ -26,6 +26,7 @@ use function sys_get_temp_dir;
 use function touch;
 use function unlink;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -37,6 +38,25 @@ final class FilesystemTest extends TestCase
     private string $temporaryDirectory;
     private string $directory;
     private string $target;
+
+    /**
+     * @return non-empty-array<non-empty-string, array{string, string, string}>
+     */
+    public static function pathRelativeToDirectoryProvider(): array
+    {
+        return [
+            'path inside directory'                     => ['/path/to/project/tests/ExampleTest.php', '/path/to/project', 'tests/ExampleTest.php'],
+            'directory with trailing separator'         => ['/path/to/project/tests/ExampleTest.php', '/path/to/project/', 'tests/ExampleTest.php'],
+            'directory is root directory'               => ['/project/ExampleTest.php', '/', 'project/ExampleTest.php'],
+            'sibling directory with longer name'        => ['/path/to/project-two/ExampleTest.php', '/path/to/project', '/path/to/project-two/ExampleTest.php'],
+            'another directory'                         => ['/path/to/another/ExampleTest.php', '/path/to/project', '/path/to/another/ExampleTest.php'],
+            'path is directory'                         => ['/path/to/project', '/path/to/project', '/path/to/project'],
+            'path is directory with trailing separator' => ['/path/to/project/', '/path/to/project', '/path/to/project/'],
+            'no directory'                              => ['/path/to/project/ExampleTest.php', '', '/path/to/project/ExampleTest.php'],
+            'relative path'                             => ['tests/ExampleTest.php', '/path/to/project', 'tests/ExampleTest.php'],
+            'path with scheme'                          => ['phar:///path/to/project/phpunit.phar/src/Example.php', '/path/to/project', 'phar:///path/to/project/phpunit.phar/src/Example.php'],
+        ];
+    }
 
     protected function setUp(): void
     {
@@ -144,5 +164,11 @@ final class FilesystemTest extends TestCase
         touch($this->directory);
 
         $this->assertFalse(Filesystem::createPrivateDirectory($this->directory, Filesystem::currentUserId()));
+    }
+
+    #[DataProvider('pathRelativeToDirectoryProvider')]
+    public function testReturnsPathRelativeToDirectoryWhenPathIsInsideDirectory(string $path, string $directory, string $expected): void
+    {
+        $this->assertSame($expected, Filesystem::pathRelativeToDirectory($path, $directory));
     }
 }

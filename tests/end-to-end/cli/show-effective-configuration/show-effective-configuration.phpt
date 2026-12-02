@@ -25,6 +25,19 @@ register_shutdown_function(
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Executes:
+  Bootstrap scripts:
+    - %s_files%ebootstrap.php
+  Extensions:
+    - PHPUnit\TestFixture\ShowEffectiveConfiguration\Extension
+  PHP configuration settings:
+    - memory_limit=-1
+  Include paths:
+    - %s_files%esrc
+  Test files: 2
+
+Writes: (none)
+
 Settings:
 %A
   bootstrap: %s_files%ebootstrap.php

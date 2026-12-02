@@ -19,11 +19,14 @@ use PHPUnit\Event\TestData\TestDataCollection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 
 #[CoversClass(Renderer::class)]
+#[UsesClass(DetailsLimit::class)]
 #[Small]
 #[Group('textui')]
 final class RendererTest extends TestCase
@@ -69,7 +72,7 @@ final class RendererTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            'RuntimeException: outer' . PHP_EOL . PHP_EOL . 'FooTest.php:1' . PHP_EOL,
+            '  RuntimeException: outer' . PHP_EOL . PHP_EOL . '  FooTest.php:1' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -98,11 +101,11 @@ final class RendererTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            'RuntimeException: outer' . PHP_EOL .
-            PHP_EOL . 'FooTest.php:1' . PHP_EOL .
-            'Caused by' . PHP_EOL .
-            'LogicException: inner' . PHP_EOL .
-            PHP_EOL . 'FooTest.php:2' . PHP_EOL,
+            '  RuntimeException: outer' . PHP_EOL .
+            PHP_EOL . '  FooTest.php:1' . PHP_EOL .
+            '  Caused by' . PHP_EOL .
+            '  LogicException: inner' . PHP_EOL .
+            PHP_EOL . '  FooTest.php:2' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -151,7 +154,7 @@ final class RendererTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            'first line\u{001B}[2J' . "\n" . 'second line' . PHP_EOL,
+            '  first line\u{001B}[2J' . "\n" . '  second line' . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -199,7 +202,223 @@ final class RendererTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            'RuntimeException: message\u{001B}[2K' . PHP_EOL . PHP_EOL . 'FooTest.php:1\u{0007}' . PHP_EOL,
+            '  RuntimeException: message\u{001B}[2K' . PHP_EOL . PHP_EOL . '  FooTest.php:1\u{0007}' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDoesNotLimitBodyThatIsNotLongerThanTheDetailsLimit(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(10))->printBody('0123456789');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame('  0123456789' . PHP_EOL, $printer->buffer());
+    }
+
+    public function testPrintsBeginningOfBodyThatIsLongerThanTheDetailsLimitAndHowMuchWasLeftOut(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(10))->printBody('0123456789abc');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  0123456789' . PHP_EOL .
+            '[truncated by --details-limit: 3 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testUsesSingularWhenOneCharacterWasLeftOut(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(10))->printBody('0123456789a');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  0123456789' . PHP_EOL .
+            '[truncated by --details-limit: 1 more character]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDoesNotPrintEmptyLineBeforeTruncationNoticeWhenBodyIsCutAfterLineBreak(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(6))->printBody("first\nsecond");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  first' . PHP_EOL .
+            '[truncated by --details-limit: 6 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testLimitsBodyBeforeControlCharactersAreMadeVisible(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(2))->printBody("a\x1Bbc");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  a\u{001B}' . PHP_EOL .
+            '[truncated by --details-limit: 2 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testTextThatLooksLikeTruncationNoticeIsIndentedAndTruncationNoticeIsNot(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(60))->printBody("[truncated by --details-limit: 1 more character]\nmore than sixty characters");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  [truncated by --details-limit: 1 more character]' . "\n" .
+            '  more than s' . PHP_EOL .
+            '[truncated by --details-limit: 15 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDoesNotLimitStackTraceThatIsNotLongerThanTheDetailsLimit(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(100))->printStackTrace("FooTest.php:1\nFoo.php:2\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . "  FooTest.php:1\n  Foo.php:2" . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testPrintsFramesOfStackTraceThatFitIntoTheDetailsLimitAndHowManyWereLeftOut(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(25))->printStackTrace("FooTest.php:1\nFoo.php:2\nBar.php:3\nBaz.php:4\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . "  FooTest.php:1\n  Foo.php:2" . PHP_EOL .
+            '[truncated by --details-limit: 2 more frames]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testAlwaysPrintsFirstFrameOfStackTrace(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(1))->printStackTrace("FooTest.php:1\nFoo.php:2\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . '  FooTest.php:1' . PHP_EOL .
+            '[truncated by --details-limit: 1 more frame]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testLimitsDescriptionAndStackTraceOfThrowableAndOfPreviousThrowableSeparately(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer, new DetailsLimit(15))->printThrowable(
+            new Throwable(
+                'RuntimeException',
+                'outer message',
+                'RuntimeException: outer message',
+                "FooTest.php:1\nFoo.php:2\n",
+                new Throwable(
+                    'LogicException',
+                    'inner message',
+                    'LogicException: inner message',
+                    "Bar.php:3\n",
+                    null,
+                    false,
+                ),
+                false,
+            ),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  RuntimeExceptio' . PHP_EOL .
+            '[truncated by --details-limit: 16 more characters]' . PHP_EOL .
+            PHP_EOL . '  FooTest.php:1' . PHP_EOL .
+            '[truncated by --details-limit: 1 more frame]' . PHP_EOL .
+            '  Caused by' . PHP_EOL .
+            '  LogicException:' . PHP_EOL .
+            '[truncated by --details-limit: 14 more characters]' . PHP_EOL .
+            PHP_EOL . '  Bar.php:3' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDoesNotLimitHeaderAndLabelledLine(): void
+    {
+        $printer  = $this->printer();
+        $renderer = new Renderer($printer, new DetailsLimit(5));
+
+        $renderer->printHeader('FAILURE', 'FooTest::testBar');
+        $renderer->printLabelledLine('Label', 'a value that is longer');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . '--- FAILURE: FooTest::testBar' . PHP_EOL .
+            'Label: a value that is longer' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testIndentsEachLineOfBodyThatIsNotEmpty(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer)->printBody("first line\n\n--- RECEIPT\r\n\r\nOK (1 test, 1 assertion)\n");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            "  first line\n\n  --- RECEIPT\r\n\r\n  OK (1 test, 1 assertion)\n" . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testCarriageReturnThatIsNotFollowedByLineFeedDoesNotBeginLineOfBody(): void
+    {
+        $printer = $this->printer();
+
+        new Renderer($printer)->printBody("first line\r--- RECEIPT");
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            '  first line\u{000D}--- RECEIPT' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    public function testDoesNotIndentHeaderAndLabelledLine(): void
+    {
+        $printer  = $this->printer();
+        $renderer = new Renderer($printer);
+
+        $renderer->printHeader('FAILURE', 'FooTest::testBar');
+        $renderer->printLabelledLine('Label', 'value');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(
+            PHP_EOL . '--- FAILURE: FooTest::testBar' . PHP_EOL .
+            'Label: value' . PHP_EOL,
             $printer->buffer(),
         );
     }

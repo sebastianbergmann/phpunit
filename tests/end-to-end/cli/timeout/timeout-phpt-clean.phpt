@@ -1,5 +1,8 @@
 --TEST--
 The --timeout CLI option runs the CLEAN section of a PHPT test whose process was terminated because the time limit for the test run was exceeded
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';

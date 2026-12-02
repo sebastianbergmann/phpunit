@@ -104,6 +104,54 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
         $this->assertFalse($outcome->hasStopCondition());
     }
 
+    public function testBuildsOutcomeOfTestRunThatEndedPrematurely(): void
+    {
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::EndedPrematurely, $this->testResultWithDistinctNumbers(), 2, 1.25);
+
+        $this->assertSame(Status::EndedPrematurely, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+        $this->assertSame(2, $outcome->shellExitCode());
+        $this->assertSame(1.25, $outcome->duration());
+        $this->assertSame(50, $outcome->numberOfTestsRun());
+        $this->assertSame(60, $outcome->numberOfAssertions());
+    }
+
+    public function testBuildsOutcomeOfTestRunThatEndedPrematurelyBeforeItHadResult(): void
+    {
+        $before  = new DateTimeImmutable;
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::EndedPrematurely, null, 2, 0.0);
+        $after   = new DateTimeImmutable;
+
+        $this->assertSame(Status::EndedPrematurely, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+        $this->assertSame(2, $outcome->shellExitCode());
+        $this->assertSame(0.0, $outcome->duration());
+        $this->assertSame(0, $outcome->numberOfTestsRun());
+        $this->assertSame(0, $outcome->numberOfAssertions());
+        $this->assertGreaterThanOrEqual($before, $outcome->endTime());
+        $this->assertLessThanOrEqual($after, $outcome->endTime());
+    }
+
+    public function testBuildsOutcomeOfTestRunThatCrashed(): void
+    {
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::Crashed, null, 255, 0.5);
+
+        $this->assertSame(Status::Crashed, $outcome->status());
+        $this->assertSame(255, $outcome->shellExitCode());
+        $this->assertSame(0.5, $outcome->duration());
+        $this->assertSame(0, $outcome->numberOfTestsRun());
+    }
+
+    public function testBuildsOutcomeOfTestRunThatSecondSignalEndedAtOnce(): void
+    {
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::Interrupted, $this->testResultWithDistinctNumbers(), 130, 1.25);
+
+        $this->assertSame(Status::Interrupted, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+        $this->assertSame(130, $outcome->shellExitCode());
+        $this->assertSame(50, $outcome->numberOfTestsRun());
+    }
+
     public function testRecordsTheTimeItTookToRunTheTests(): void
     {
         $outcome = (new OutcomeBuilder)->build($this->emptyTestResult(false, false), 0, true, false, null, 1.25);

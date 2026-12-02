@@ -74,6 +74,12 @@ unlink($logfile);
                 "file": "%sTestWithMoreThanOneOutcomeTest.php",
                 "line": 42
             },
+            "count": 3,
+            "tests": [
+                "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testExceptionAndAssertionFailureInTearDown",
+                "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testAssertionFailureAndAssertionFailureInTearDown",
+                "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testExceptionInSetUpAndAssertionFailureInTearDown"
+            ],
             "throwable": {
                 "class": "PHPUnit\\Framework\\AssertionFailedError",
                 "type": "assertion"
@@ -108,6 +114,11 @@ unlink($logfile);
                 "file": "%sTestWithMoreThanOneOutcomeTest.php",
                 "line": 47
             },
+            "count": 2,
+            "tests": [
+                "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testSkippedAndExceptionInTearDown",
+                "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testSkippedInSetUpAndExceptionInTearDown"
+            ],
             "throwable": {
                 "class": "Exception",
                 "type": "exception"
@@ -141,28 +152,6 @@ unlink($logfile);
             ]
         },
         {
-            "kind": "failure",
-            "origin": "test",
-            "phase": "after-test-method",
-            "hookMethod": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::tearDown",
-            "failsRun": true,
-            "test": {
-                "id": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testAssertionFailureAndAssertionFailureInTearDown",
-                "file": "%sTestWithMoreThanOneOutcomeTest.php",
-                "line": 52
-            },
-            "throwable": {
-                "class": "PHPUnit\\Framework\\AssertionFailedError",
-                "type": "assertion"
-            },
-            "message": "assertion failure in tearDown()",
-            "file": "%sTestWithMoreThanOneOutcomeTest.php",
-            "line": 39,
-            "trace": [
-                "%sTestWithMoreThanOneOutcomeTest.php:39"
-            ]
-        },
-        {
             "kind": "error",
             "origin": "test",
             "phase": "before-test-method",
@@ -185,28 +174,6 @@ unlink($logfile);
             ]
         },
         {
-            "kind": "failure",
-            "origin": "test",
-            "phase": "after-test-method",
-            "hookMethod": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::tearDown",
-            "failsRun": true,
-            "test": {
-                "id": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testExceptionInSetUpAndAssertionFailureInTearDown",
-                "file": "%sTestWithMoreThanOneOutcomeTest.php",
-                "line": 57
-            },
-            "throwable": {
-                "class": "PHPUnit\\Framework\\AssertionFailedError",
-                "type": "assertion"
-            },
-            "message": "assertion failure in tearDown()",
-            "file": "%sTestWithMoreThanOneOutcomeTest.php",
-            "line": 39,
-            "trace": [
-                "%sTestWithMoreThanOneOutcomeTest.php:39"
-            ]
-        },
-        {
             "kind": "skipped",
             "origin": "test",
             "phase": "before-test-method",
@@ -217,28 +184,6 @@ unlink($logfile);
                 "line": 62
             },
             "message": "skipped in setUp()"
-        },
-        {
-            "kind": "error",
-            "origin": "test",
-            "phase": "after-test-method",
-            "hookMethod": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::tearDown",
-            "failsRun": true,
-            "test": {
-                "id": "PHPUnit\\TestFixture\\Logging\\TestWithMoreThanOneOutcomeTest::testSkippedInSetUpAndExceptionInTearDown",
-                "file": "%sTestWithMoreThanOneOutcomeTest.php",
-                "line": 62
-            },
-            "throwable": {
-                "class": "Exception",
-                "type": "exception"
-            },
-            "message": "exception in tearDown()",
-            "file": "%sTestWithMoreThanOneOutcomeTest.php",
-            "line": 36,
-            "trace": [
-                "%sTestWithMoreThanOneOutcomeTest.php:36"
-            ]
         }
     ]
 }

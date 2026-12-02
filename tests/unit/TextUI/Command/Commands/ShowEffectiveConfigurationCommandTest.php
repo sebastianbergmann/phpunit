@@ -9,9 +9,12 @@
  */
 namespace PHPUnit\TextUI\Command;
 
+use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
+use function getcwd;
 use function preg_quote;
 use function realpath;
+use function sys_get_temp_dir;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +54,213 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
             'duration-ascending,defects' => ['duration-ascending,defects', '  executionOrder:' . PHP_EOL . '    - duration-ascending' . PHP_EOL . '    - defects' . PHP_EOL],
             'defects,duration-ascending' => ['defects,duration-ascending', '  executionOrder:' . PHP_EOL . '    - defects' . PHP_EOL . '    - duration-ascending' . PHP_EOL],
         ];
+    }
+
+    /**
+     * @return non-empty-array<non-empty-string, array{0: non-empty-string, 1: bool}>
+     */
+    public static function pathProvider(): array
+    {
+        return [
+            'relative path'                                          => ['build/junit.xml', false],
+            'relative path that leaves and enters working directory' => ['build/../build/./junit.xml', false],
+            'relative path that leaves working directory'            => ['build/../../junit.xml', true],
+            'parent of working directory'                            => ['../junit.xml', true],
+            'absolute path'                                          => ['/path/outside/of/working/directory/junit.xml', true],
+            'absolute path with drive letter'                        => ['Z:\path\outside\of\working\directory\junit.xml', true],
+            'absolute path on another computer'                      => ['\\\\computer\share\junit.xml', true],
+            'stream'                                                 => ['socket://127.0.0.1:1234', false],
+        ];
+    }
+
+    public function testShowsWhatIsExecutedBeforeTheSettings(): void
+    {
+        $this->assertStringStartsWith(
+            'Executes:' . PHP_EOL .
+            '  Bootstrap scripts:' . PHP_EOL .
+            '    - ' . $this->fixturePath('bootstrap.php') . PHP_EOL .
+            '  Extensions:' . PHP_EOL .
+            '    - PHPUnit\TestFixture\ShowEffectiveConfiguration\Extension' . PHP_EOL .
+            '  PHP configuration settings:' . PHP_EOL .
+            '    - memory_limit=-1' . PHP_EOL .
+            '  Include paths:' . PHP_EOL .
+            '    - ' . $this->fixturePath('src') . PHP_EOL .
+            '  Test files: 2' . PHP_EOL .
+            PHP_EOL .
+            'Writes:',
+            $this->execute($this->configuration()),
+        );
+    }
+
+    public function testShowsThatNothingIsExecutedAndThatNothingIsWritten(): void
+    {
+        $configuration = new Merger($this->createStub(Emitter::class))->merge(
+            new CliConfigurationBuilder($this->createStub(Emitter::class))->fromParameters(['--do-not-record-test-run-history']),
+            DefaultConfiguration::create(),
+        );
+
+        $this->assertStringStartsWith(
+            'Executes:' . PHP_EOL .
+            '  Bootstrap scripts: (none)' . PHP_EOL .
+            '  Extensions: (none)' . PHP_EOL .
+            '  PHP configuration settings: (none)' . PHP_EOL .
+            '  Include paths: (none)' . PHP_EOL .
+            '  Test files: 0' . PHP_EOL .
+            PHP_EOL .
+            'Writes: (none)' . PHP_EOL .
+            PHP_EOL .
+            'Settings:' . PHP_EOL,
+            $this->execute($configuration),
+        );
+    }
+
+    public function testDoesNotShowExtensionsAsExecutedWhenExtensionsAreNotLoaded(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL . '  Extensions: (none)' . PHP_EOL,
+            $this->execute($this->configuration('--no-extensions')),
+        );
+    }
+
+    public function testShowsWhyNumberOfTestFilesThatAreExecutedIsNotKnown(): void
+    {
+        $result = new ShowEffectiveConfigurationCommand(
+            $this->configuration('phpunit', 'does-not-exist'),
+            $this->createStub(Emitter::class),
+        )->execute();
+
+        $this->assertStringContainsString(
+            PHP_EOL . '  Test files: Test file "does-not-exist" not found' . PHP_EOL,
+            $result->output(),
+        );
+    }
+
+    public function testShowsWhereTestRunWritesTo(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL .
+            'Writes:' . PHP_EOL .
+            '  Test run history: ' . $this->fixturePath() . DIRECTORY_SEPARATOR . '.phpunit.result.cache' . PHP_EOL .
+            '  Code coverage report (Clover XML): build/clover.xml' . PHP_EOL .
+            '  Code coverage report (Cobertura XML): build/cobertura.xml' . PHP_EOL .
+            '  Code coverage report (Crap4J XML): build/crap4j.xml' . PHP_EOL .
+            '  Code coverage report (HTML): build/html' . PHP_EOL .
+            '  Code coverage report (JSONL): build/jsonl' . PHP_EOL .
+            '  Code coverage report (OpenClover XML): build/openclover.xml' . PHP_EOL .
+            '  Code coverage report (PHP): build/coverage.php' . PHP_EOL .
+            '  Code coverage report (text): build/coverage.txt' . PHP_EOL .
+            '  Code coverage report (XML): build/xml' . PHP_EOL .
+            '  Logfile (JSON): build/result.json' . PHP_EOL .
+            '  Logfile (JUnit XML): build/junit.xml' . PHP_EOL .
+            '  Logfile (Open Test Reporting XML): build/otr.xml' . PHP_EOL .
+            '  Logfile (TeamCity): build/teamcity.txt' . PHP_EOL .
+            '  Logfile (TestDox HTML): build/testdox.html' . PHP_EOL .
+            '  Logfile (TestDox text): build/testdox.txt' . PHP_EOL .
+            '  Baseline: build/baseline.xml' . PHP_EOL .
+            PHP_EOL .
+            'Settings:' . PHP_EOL,
+            $this->execute(
+                $this->configuration(
+                    '--coverage-clover',
+                    'build/clover.xml',
+                    '--coverage-cobertura',
+                    'build/cobertura.xml',
+                    '--coverage-crap4j',
+                    'build/crap4j.xml',
+                    '--coverage-html',
+                    'build/html',
+                    '--coverage-jsonl',
+                    'build/jsonl',
+                    '--coverage-openclover',
+                    'build/openclover.xml',
+                    '--coverage-php',
+                    'build/coverage.php',
+                    '--coverage-text=build/coverage.txt',
+                    '--coverage-xml',
+                    'build/xml',
+                    '--log-json',
+                    'build/result.json',
+                    '--log-junit',
+                    'build/junit.xml',
+                    '--log-otr',
+                    'build/otr.xml',
+                    '--log-teamcity',
+                    'build/teamcity.txt',
+                    '--testdox-html',
+                    'build/testdox.html',
+                    '--testdox-text',
+                    'build/testdox.txt',
+                    '--generate-baseline',
+                    'build/baseline.xml',
+                ),
+            ),
+        );
+    }
+
+    public function testShowsLogfileForEventsAsSomethingThatIsWritten(): void
+    {
+        $directory = realpath(sys_get_temp_dir());
+
+        $this->assertIsString($directory);
+
+        $this->assertStringContainsString(
+            PHP_EOL .
+            '  Logfile (events): ' . $directory . DIRECTORY_SEPARATOR . 'events.txt (outside of the working directory)' . PHP_EOL,
+            $this->execute(
+                $this->configuration(
+                    '--log-events-text',
+                    $directory . DIRECTORY_SEPARATOR . 'events.txt',
+                ),
+            ),
+        );
+    }
+
+    public function testDoesNotShowStandardOutputAsSomethingThatIsWritten(): void
+    {
+        $output = $this->execute(
+            $this->configuration('--do-not-record-test-run-history', '--log-json', 'php://stdout', '--coverage-text'),
+        );
+
+        $this->assertStringContainsString(PHP_EOL . 'Writes: (none)' . PHP_EOL, $output);
+    }
+
+    #[DataProvider('pathProvider')]
+    public function testMarksPathThatIsNotInsideWorkingDirectory(string $path, bool $outside): void
+    {
+        $expected = '  Logfile (JUnit XML): ' . $path;
+
+        if ($outside) {
+            $expected .= ' (outside of the working directory)';
+        }
+
+        $this->assertStringContainsString(
+            PHP_EOL . $expected . PHP_EOL,
+            $this->execute($this->configuration('--log-junit', $path)),
+        );
+    }
+
+    public function testMarksAbsolutePathInsideWorkingDirectoryAsInside(): void
+    {
+        $workingDirectory = getcwd();
+
+        $this->assertIsString($workingDirectory);
+
+        $path = $workingDirectory . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR . 'junit.xml';
+
+        $this->assertStringContainsString(
+            PHP_EOL . '  Logfile (JUnit XML): ' . $path . PHP_EOL,
+            $this->execute($this->configuration('--log-junit', $path)),
+        );
+    }
+
+    public function testMarksBootstrapScriptThatIsNotInsideWorkingDirectory(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL .
+            '  Bootstrap scripts:' . PHP_EOL .
+            '    - ../bootstrap.php (outside of the working directory)' . PHP_EOL,
+            $this->execute($this->configuration('--bootstrap', '../bootstrap.php')),
+        );
     }
 
     public function testShowsEverySettingOfTheConfiguration(): void

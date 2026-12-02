@@ -18,13 +18,19 @@ use function array_keys;
 use function array_sum;
 use function count;
 use function explode;
+use function hash;
+use function is_array;
+use function is_int;
 use function is_numeric;
+use function is_string;
 use function json_encode;
 use function round;
+use function serialize;
 use function strrpos;
 use function substr;
 use DateTimeImmutable;
 use DateTimeZone;
+use Error;
 use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
@@ -79,7 +85,11 @@ use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\FailurePolicy;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
+use ReflectionException;
+use ReflectionMethod;
 
 /**
  * Writes the result of a test run as a single JSON document on a single line.
@@ -89,6 +99,13 @@ use PHPUnit\TextUI\Output\Printer;
  * that simply passed. Tests that passed are counted and not listed, so that
  * the size of the document does not depend on the size of the test suite
  * when nothing went wrong.
+ *
+ * What is observed in the same way for more than one test or test class, for
+ * instance the same failure for each data set of a data provider or the same
+ * error for each test of the test classes that inherit a setUp() method that
+ * raises an exception, is one observation that lists these tests or test
+ * classes, so that the size of the document does not depend on the number of
+ * tests that one problem affects.
  *
  * Everything a consumer is meant to make a decision on is an enumerated
  * string: no decision requires the text of a message to be interpreted.
@@ -106,11 +123,9 @@ final class JsonLogger
      * relies on this version. Adding an optional key does not break one.
      */
     private const int SCHEMA_VERSION = 1;
-
-    /**
-     * @var non-empty-list<Printer>
-     */
-    private readonly array $printers;
+    private readonly ?Printer $logfile;
+    private readonly ?Printer $output;
+    private readonly ?DetailsLimit $detailsLimit;
     private readonly FailurePolicy $failurePolicy;
     private int $numberOfSelectedTests = 0;
     private int $numberOfPassedTests   = 0;
@@ -162,14 +177,23 @@ final class JsonLogger
     private bool $finished       = false;
 
     /**
-     * @param non-empty-list<Printer> $printers the document is written to each of these
+     * The document that is written to the logfile is complete. The details
+     * of the document that is the output of the test runner can be limited:
+     * it is read as a whole by whatever runs the test runner, and what is
+     * left out of it can be looked up in the logfile.
+     *
+     * @param ?Printer      $logfile      the document is written to this as it is
+     * @param ?Printer      $output       the document is written to this after its details were limited
+     * @param ?DetailsLimit $detailsLimit the limit for the details of the document that is written to $output
      *
      * @throws EventFacadeIsSealedException
      * @throws UnknownSubscriberTypeException
      */
-    public function __construct(Facade $facade, array $printers, FailurePolicy $failurePolicy)
+    public function __construct(Facade $facade, ?Printer $logfile, ?Printer $output, ?DetailsLimit $detailsLimit, FailurePolicy $failurePolicy)
     {
-        $this->printers      = $printers;
+        $this->logfile       = $logfile;
+        $this->output        = $output;
+        $this->detailsLimit  = $detailsLimit;
         $this->failurePolicy = $failurePolicy;
 
         $this->registerSubscribers($facade);
@@ -190,37 +214,132 @@ final class JsonLogger
         $this->reportHowChildProcessEnded();
         $this->collectObservationsFromResult($result, $outcome, $noTestCanBeAffectedByWhatChanged);
 
-        $outcomeAsArray = [
-            'status' => $outcome->status()->value,
-        ];
+        $this->writeDocument($invocation, $outcome);
+    }
 
-        if ($outcome->hasStopCondition()) {
-            $outcomeAsArray['stoppedBy'] = $outcome->stopCondition()->value;
+    /**
+     * Writes the document for a test run that did not reach its end because
+     * the PHP process ended and it was not the test runner that ended it: a
+     * bootstrap script, a data provider, or a test called exit(), for
+     * instance, or PHP raised an error that ends the process.
+     *
+     * The test that was running, when there was one, is not counted as a
+     * test that was run. It is what the observation of the premature end is
+     * about.
+     *
+     * @param ?TestResult       $result  null when the PHP process ended before the test runner was prepared to run tests
+     * @param non-empty-string  $message
+     * @param ?non-empty-string $phase   the phase of the test run when no test was running, when it is known
+     */
+    public function finishForTestRunThatEndedPrematurely(Invocation $invocation, Outcome $outcome, ?TestResult $result, string $message, ?string $phase): void
+    {
+        if ($this->finished) {
+            return;
         }
 
-        $outcomeAsArray['shellExitCode'] = $outcome->shellExitCode();
-        $outcomeAsArray['time']          = $this->format($outcome->endTime());
-        $outcomeAsArray['duration']      = round($outcome->duration(), 3);
+        $this->reportHowChildProcessEnded();
 
-        $this->write(
-            [
-                'schemaVersion' => self::SCHEMA_VERSION,
-                'invocation'    => $this->invocation($invocation),
-                'outcome'       => $outcomeAsArray,
-                'tests'         => [
-                    'selected'   => $this->numberOfSelectedTests,
-                    'run'        => $outcome->numberOfTestsRun(),
-                    'passed'     => $this->numberOfPassedTests,
-                    'failed'     => $outcome->numberOfFailedTests(),
-                    'errored'    => $outcome->numberOfErroredTests(),
-                    'skipped'    => $outcome->numberOfSkippedTests(),
-                    'incomplete' => $outcome->numberOfIncompleteTests(),
-                    'risky'      => $outcome->numberOfRiskyTests(),
-                    'assertions' => $outcome->numberOfAssertions(),
-                ],
-                'observations' => $this->observations,
+        $observation = [
+            'kind'   => 'premature-end',
+            'origin' => 'test-runner',
+        ];
+
+        if ($this->currentTest !== null) {
+            $observation['origin'] = 'test';
+
+            $phase = $this->phase;
+        }
+
+        if ($phase !== null) {
+            $observation['phase'] = $phase;
+        }
+
+        $observation['failsRun'] = true;
+
+        if ($this->currentTest !== null) {
+            $observation['test'] = $this->test($this->currentTest);
+        }
+
+        $observation['message'] = $message;
+
+        $this->observations[] = $observation;
+
+        if ($result !== null) {
+            $this->collectObservationsFromResult($result, $outcome, false);
+        }
+
+        $this->writeDocument($invocation, $outcome);
+    }
+
+    /**
+     * Writes the document for a test run that did not reach its end because
+     * an error occurred inside the test runner.
+     *
+     * @param ?TestResult $result null when the test runner crashed before it was prepared to run tests
+     */
+    public function finishForTestRunThatCrashed(Invocation $invocation, Outcome $outcome, ?TestResult $result, \Throwable $throwable): void
+    {
+        if ($this->finished) {
+            return;
+        }
+
+        $this->reportHowChildProcessEnded();
+
+        $type = 'exception';
+
+        if ($throwable instanceof Error) {
+            $type = 'error';
+        }
+
+        $observation = [
+            'kind'      => 'crash',
+            'origin'    => 'test-runner',
+            'failsRun'  => true,
+            'throwable' => [
+                'class' => $throwable::class,
+                'type'  => $type,
             ],
-        );
+        ];
+
+        $previous = [];
+        $current  = $throwable->getPrevious();
+
+        while ($current !== null) {
+            $previous[] = [
+                'class'   => $current::class,
+                'message' => $current->getMessage(),
+            ];
+
+            $current = $current->getPrevious();
+        }
+
+        if ($previous !== []) {
+            $observation['throwable']['previous'] = $previous;
+        }
+
+        $observation['message'] = $throwable->getMessage();
+        $observation['file']    = $throwable->getFile();
+        $observation['line']    = $throwable->getLine();
+
+        $trace = [];
+
+        foreach ($throwable->getTrace() as $frame) {
+            if (isset($frame['file'], $frame['line'])) {
+                $trace[] = $frame['file'] . ':' . $frame['line'];
+            }
+        }
+
+        if ($trace !== []) {
+            $observation['trace'] = $trace;
+        }
+
+        $this->observations[] = $observation;
+
+        if ($result !== null) {
+            $this->collectObservationsFromResult($result, $outcome, false);
+        }
+
+        $this->writeDocument($invocation, $outcome);
     }
 
     /**
@@ -590,6 +709,87 @@ final class JsonLogger
         $this->observations[] = $observation;
     }
 
+    private function writeDocument(Invocation $invocation, Outcome $outcome): void
+    {
+        $outcomeAsArray = [
+            'status' => $outcome->status()->value,
+        ];
+
+        if ($outcome->hasStopCondition()) {
+            $outcomeAsArray['stoppedBy'] = $outcome->stopCondition()->value;
+        }
+
+        $outcomeAsArray['shellExitCode'] = $outcome->shellExitCode();
+        $outcomeAsArray['time']          = $this->format($outcome->endTime());
+        $outcomeAsArray['duration']      = round($outcome->duration(), 3);
+
+        $this->write(
+            [
+                'schemaVersion' => self::SCHEMA_VERSION,
+                'invocation'    => $this->invocation($invocation),
+                'outcome'       => $outcomeAsArray,
+                'tests'         => [
+                    'selected'   => $this->numberOfSelectedTests,
+                    'run'        => $outcome->numberOfTestsRun(),
+                    'passed'     => $this->numberOfPassedTests,
+                    'failed'     => $outcome->numberOfFailedTests(),
+                    'errored'    => $outcome->numberOfErroredTests(),
+                    'skipped'    => $outcome->numberOfSkippedTests(),
+                    'incomplete' => $outcome->numberOfIncompleteTests(),
+                    'risky'      => $outcome->numberOfRiskyTests(),
+                    'assertions' => $outcome->numberOfAssertions(),
+                ],
+                'observations' => $this->withPathsRelativeToWorkingDirectory(
+                    $this->grouped($this->observations),
+                    $invocation->workingDirectory(),
+                ),
+            ],
+        );
+    }
+
+    /**
+     * A path inside the working directory is recorded relative to it: the
+     * working directory is part of the document, and the path to a project
+     * is otherwise repeated for the test, the file, and each frame of the
+     * stack trace of every observation. Every other path is recorded as it
+     * is.
+     *
+     * The identifier of a test is not a path, also when it looks like one,
+     * as the identifier of a PHPT test does: it is recorded as it is.
+     *
+     * @param list<Observation> $observations
+     *
+     * @return list<Observation>
+     */
+    private function withPathsRelativeToWorkingDirectory(array $observations, string $workingDirectory): array
+    {
+        foreach ($observations as $index => $observation) {
+            if (isset($observation['file']) && is_string($observation['file'])) {
+                $observation['file'] = Filesystem::pathRelativeToDirectory($observation['file'], $workingDirectory);
+            }
+
+            if (isset($observation['test']) &&
+                is_array($observation['test']) &&
+                isset($observation['test']['file']) &&
+                is_string($observation['test']['file'])) {
+                $observation['test']['file'] = Filesystem::pathRelativeToDirectory($observation['test']['file'], $workingDirectory);
+            }
+
+            if (isset($observation['trace']) && is_array($observation['trace'])) {
+                foreach ($observation['trace'] as $frameIndex => $frame) {
+                    if (is_string($frame)) {
+                        // a frame is a path that is followed by a line number
+                        $observation['trace'][$frameIndex] = Filesystem::pathRelativeToDirectory($frame, $workingDirectory);
+                    }
+                }
+            }
+
+            $observations[$index] = $observation;
+        }
+
+        return $observations;
+    }
+
     /**
      * @param 'error'|'failure' $kind
      */
@@ -653,7 +853,12 @@ final class JsonLogger
             ];
         }
 
-        if ($outcome->status() !== Status::NotStarted && !$result->hasTests()) {
+        // whether tests were selected is not known for a test run that was
+        // not started or that ended before its tests were loaded
+        if ($outcome->status() !== Status::NotStarted &&
+            $outcome->status() !== Status::EndedPrematurely &&
+            $outcome->status() !== Status::Crashed &&
+            !$result->hasTests()) {
             $failsRun = $this->failurePolicy->failOnEmptyTestSuite();
 
             // a test run for which test impact analysis found that no test
@@ -998,11 +1203,153 @@ final class JsonLogger
     }
 
     /**
+     * Observations that do not differ in anything but the test, or the test
+     * class, they were made for become one observation: the one for the
+     * first of these tests or test classes, which then has "count", the
+     * number of observations it stands for, and "tests" or "testClasses",
+     * the tests or test classes they were made for.
+     *
+     * Such observations have the same kind, the same phase, the same hook
+     * method, the same throwable, the same message, the same diff, and the
+     * same stack trace: what they were made for is affected by the same
+     * problem, be it the data sets of one test method, the test methods of
+     * one test class, or test classes that have something in common, for
+     * instance a method that is called before their first test and that
+     * they inherit. An observation whose message names the data set it was
+     * made for, or whose stack trace has the line of the test method it was
+     * made for, is not the same as any other and is listed on its own.
+     *
+     * What is not kept is where the tests other than the first one are
+     * declared: "tests" has their identifiers, which name their test class
+     * and their test method. The number of tests of test classes that are
+     * skipped as a whole is kept as their sum.
+     *
+     * @param list<Observation> $observations
+     *
+     * @return list<Observation>
+     */
+    private function grouped(array $observations): array
+    {
+        $groups = [];
+        $seen   = [];
+
+        foreach ($observations as $index => $observation) {
+            $subject = $this->subjectOf($observation);
+
+            if ($subject === null) {
+                // the hash that is the key of a group does not contain this character
+                $groups['#' . $index] = ['observation' => $observation, 'count' => 1, 'subject' => '', 'subjects' => []];
+
+                continue;
+            }
+
+            $compared = $observation;
+
+            unset($compared[$subject['key']], $compared['numberOfTests']);
+
+            $group = hash('sha256', $subject['key'] . "\0" . serialize($compared));
+
+            if (!isset($groups[$group])) {
+                $groups[$group] = ['observation' => $observation, 'count' => 1, 'subject' => $subject['key'], 'subjects' => [$subject['id']]];
+
+                $seen[$group . $subject['id']] = true;
+
+                continue;
+            }
+
+            $groups[$group]['count']++;
+
+            if (isset($observation['numberOfTests'], $groups[$group]['observation']['numberOfTests']) &&
+                is_int($observation['numberOfTests']) &&
+                is_int($groups[$group]['observation']['numberOfTests'])) {
+                $groups[$group]['observation']['numberOfTests'] += $observation['numberOfTests'];
+            }
+
+            if (!isset($seen[$group . $subject['id']])) {
+                $groups[$group]['subjects'][] = $subject['id'];
+
+                $seen[$group . $subject['id']] = true;
+            }
+        }
+
+        $result = [];
+
+        foreach ($groups as $group) {
+            if ($group['count'] === 1) {
+                $result[] = $group['observation'];
+
+                continue;
+            }
+
+            $subjects = 'tests';
+
+            if ($group['subject'] === 'testClass') {
+                $subjects = 'testClasses';
+            }
+
+            $observation = [];
+
+            foreach ($group['observation'] as $key => $value) {
+                $observation[$key] = $value;
+
+                if ($key === $group['subject']) {
+                    $observation['count']   = $group['count'];
+                    $observation[$subjects] = $group['subjects'];
+                }
+            }
+
+            $result[] = $observation;
+        }
+
+        return $result;
+    }
+
+    /**
+     * What an observation was made for: a test or a test class.
+     *
+     * @param Observation $observation
+     *
+     * @return ?array{key: 'test'|'testClass', id: non-empty-string}
+     */
+    private function subjectOf(array $observation): ?array
+    {
+        if (isset($observation['testClass']) && is_string($observation['testClass']) && $observation['testClass'] !== '') {
+            return ['key' => 'testClass', 'id' => $observation['testClass']];
+        }
+
+        if (!isset($observation['test']) || !is_array($observation['test'])) {
+            return null;
+        }
+
+        if (!isset($observation['test']['id']) || !is_string($observation['test']['id'])) {
+            return null;
+        }
+
+        if ($observation['test']['id'] === '') {
+            return null;
+        }
+
+        return ['key' => 'test', 'id' => $observation['test']['id']];
+    }
+
+    /**
+     * The class is the one that declares the method, which is not the test
+     * class when the method is inherited: this is where the method is found,
+     * and it is the same for every test class that inherits the method.
+     *
      * @return non-empty-string
      */
     private function classMethod(ClassMethod $method): string
     {
-        return $method->className() . '::' . $method->methodName();
+        $className = $method->className();
+
+        try {
+            $className = new ReflectionMethod($className, $method->methodName())->getDeclaringClass()->getName();
+        } catch (ReflectionException) {
+            // the method is named as it was reported when it cannot be found
+        }
+
+        return $className . '::' . $method->methodName();
     }
 
     private function signature(Throwable $throwable): string
@@ -1022,8 +1369,10 @@ final class JsonLogger
             'time'             => $this->format($invocation->startTime()),
         ];
 
+        $workingDirectory = $invocation->workingDirectory();
+
         if ($invocation->hasPhar()) {
-            $result['phar'] = ['path' => $invocation->phar()];
+            $result['phar'] = ['path' => Filesystem::pathRelativeToDirectory($invocation->phar(), $workingDirectory)];
 
             if ($invocation->hasPharChecksum()) {
                 $result['phar']['sha256'] = $invocation->pharChecksum();
@@ -1033,14 +1382,20 @@ final class JsonLogger
         $result['arguments'] = $invocation->arguments();
 
         if ($invocation->hasConfigurationFile()) {
-            $result['configurationFile'] = ['path' => $invocation->configurationFile()];
+            $result['configurationFile'] = ['path' => Filesystem::pathRelativeToDirectory($invocation->configurationFile(), $workingDirectory)];
 
             if ($invocation->hasConfigurationFileChecksum()) {
                 $result['configurationFile']['sha256'] = $invocation->configurationFileChecksum();
             }
         }
 
-        $result['bootstrap'] = $invocation->bootstrapScripts();
+        $bootstrapScripts = [];
+
+        foreach ($invocation->bootstrapScripts() as $bootstrapScript) {
+            $bootstrapScripts[] = Filesystem::pathRelativeToDirectory($bootstrapScript, $workingDirectory);
+        }
+
+        $result['bootstrap'] = $bootstrapScripts;
 
         $extensions = [];
 
@@ -1057,21 +1412,117 @@ final class JsonLogger
      * The document is a single line, so that a consumer that reads it from a
      * stream that also carries other output can find it as the last line.
      *
-     * @param array<non-empty-string, mixed> $document
+     * @param array{schemaVersion: int, invocation: array<non-empty-string, mixed>, outcome: array<non-empty-string, mixed>, tests: array<non-empty-string, int>, observations: list<Observation>} $document
      */
     private function write(array $document): void
     {
         $this->finished = true;
 
-        $line = json_encode(
-            $document,
-            JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
-        ) . PHP_EOL;
-
-        foreach ($this->printers as $printer) {
-            $printer->print($line);
-            $printer->flush();
+        if ($this->logfile !== null) {
+            $this->print($this->logfile, $document);
         }
+
+        if ($this->output === null) {
+            return;
+        }
+
+        if ($this->detailsLimit !== null) {
+            foreach ($document['observations'] as $index => $observation) {
+                $document['observations'][$index] = $this->withLimitedDetails($observation, $this->detailsLimit);
+            }
+        }
+
+        $this->print($this->output, $document);
+    }
+
+    /**
+     * @param array<non-empty-string, mixed> $document
+     */
+    private function print(Printer $printer, array $document): void
+    {
+        $printer->print(
+            json_encode(
+                $document,
+                JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+            ) . PHP_EOL,
+        );
+
+        $printer->flush();
+    }
+
+    /**
+     * The texts of an observation that the code under test and the tests
+     * write, and for the size of which there is no limit, are cut: the
+     * message, the diff, the stack trace, and the messages of the previous
+     * throwables. The stack trace loses frames from its end, and no frame is
+     * cut.
+     *
+     * "truncated" names what was cut and records how long it was: the number
+     * of characters of a text and the number of frames of the stack trace.
+     *
+     * @param Observation $observation
+     *
+     * @return Observation
+     */
+    private function withLimitedDetails(array $observation, DetailsLimit $detailsLimit): array
+    {
+        $truncated = [];
+
+        foreach (['message', 'diff'] as $key) {
+            if (!isset($observation[$key]) || !is_string($observation[$key])) {
+                continue;
+            }
+
+            $leftOut = $detailsLimit->numberOfCharactersLeftOutOf($observation[$key]);
+
+            if ($leftOut === 0) {
+                continue;
+            }
+
+            $observation[$key] = $detailsLimit->text($observation[$key]);
+            $truncated[$key]   = $detailsLimit->numberOfCharacters() + $leftOut;
+        }
+
+        if (isset($observation['trace']) && is_array($observation['trace'])) {
+            $trace = [];
+
+            foreach ($observation['trace'] as $frame) {
+                if (is_string($frame)) {
+                    $trace[] = $frame;
+                }
+            }
+
+            $frames = $detailsLimit->lines($trace);
+
+            if (count($frames) < count($trace)) {
+                $observation['trace'] = $frames;
+                $truncated['trace']   = count($trace);
+            }
+        }
+
+        if (isset($observation['throwable']) &&
+            is_array($observation['throwable']) &&
+            isset($observation['throwable']['previous']) &&
+            is_array($observation['throwable']['previous'])) {
+            foreach ($observation['throwable']['previous'] as $index => $previous) {
+                if (is_array($previous) && isset($previous['message']) && is_string($previous['message'])) {
+                    $leftOut = $detailsLimit->numberOfCharactersLeftOutOf($previous['message']);
+
+                    if ($leftOut > 0) {
+                        $previous['message']   = $detailsLimit->text($previous['message']);
+                        $previous['truncated'] = ['message' => $detailsLimit->numberOfCharacters() + $leftOut];
+
+                        $observation['throwable']['previous'][$index] = $previous;
+                    }
+                }
+            }
+        }
+
+        if ($truncated !== []) {
+            $observation['truncated'] = $truncated;
+        }
+
+        return $observation;
     }
 
     private function format(DateTimeImmutable $time): string

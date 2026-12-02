@@ -278,7 +278,7 @@ final class ProgressPrinterTest extends TestCase
     public function testSubscriberForwardsEventToProgressPrinter(string $subscriberClassName, Event $event): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         $subscriber = new $subscriberClassName($progressPrinter);
 
@@ -292,7 +292,7 @@ final class ProgressPrinterTest extends TestCase
     public function testPrintsExpectedOutputForEvent(string $expectationFile, Closure $trigger): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         $trigger($progressPrinter);
 
@@ -306,7 +306,7 @@ final class ProgressPrinterTest extends TestCase
     public function testPrintsUnexpectedOutputAsRecordAttributedToCurrentTest(): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         new TestPreparationStartedSubscriber($progressPrinter)->notify(
             new PreparationStarted(self::telemetryInfo(), self::testMethod()),
@@ -322,7 +322,7 @@ final class ProgressPrinterTest extends TestCase
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(
-            PHP_EOL . '--- OUTPUT: FooTest::testBar' . PHP_EOL . 'unexpected output' . PHP_EOL . PHP_EOL,
+            PHP_EOL . '--- OUTPUT: FooTest::testBar' . PHP_EOL . '  unexpected output' . PHP_EOL . PHP_EOL,
             $printer->buffer(),
         );
     }
@@ -330,7 +330,7 @@ final class ProgressPrinterTest extends TestCase
     public function testPrintsOnlyHeaderWhenUnexpectedOutputConsistsOfLineFeedsOnly(): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         $progressPrinter->testPreparationStarted(new PreparationStarted(self::telemetryInfo(), self::testMethod()));
         $progressPrinter->testPrintedUnexpectedOutput(new PrintedUnexpectedOutput(self::telemetryInfo(), "\n\n"));
@@ -345,7 +345,7 @@ final class ProgressPrinterTest extends TestCase
     public function testDoesNotPrintUnexpectedOutputWhenItIsReportedAsRisky(): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, false);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, false, null);
 
         $progressPrinter->testPreparationStarted(new PreparationStarted(self::telemetryInfo(), self::testMethod()));
         $progressPrinter->testPrintedUnexpectedOutput(new PrintedUnexpectedOutput(self::telemetryInfo(), "unexpected output\n"));
@@ -358,7 +358,7 @@ final class ProgressPrinterTest extends TestCase
     public function testDoesNotPrintSeparatorWhenNoRecordsWerePrinted(): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         $progressPrinter->testRunnerExecutionFinished();
 
@@ -369,7 +369,7 @@ final class ProgressPrinterTest extends TestCase
     public function testPrintsSeparatorAfterRecords(): void
     {
         $printer         = $this->printer();
-        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true);
+        $progressPrinter = new ProgressPrinter($printer, new EventFacade, true, null);
 
         $progressPrinter->testFailed(
             new Failed(

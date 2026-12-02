@@ -1,7 +1,7 @@
 
 --- ERROR: FooTest::testBar
-RuntimeException: outer
+  RuntimeException: outer
 %A
-Caused by
-LogicException: inner
+  Caused by
+  LogicException: inner
 %A

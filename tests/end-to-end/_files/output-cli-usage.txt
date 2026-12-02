@@ -163,6 +163,7 @@ Reporting:
 
   --compact                            Replace default progress and result output with compact format
   --json                               Replace all output with the result of the test run as a single JSON document
+  --details-limit <n>                  For --compact and --json: limit each message, stack trace, and test output to <n> characters
   --teamcity                           Replace default progress and result output with TeamCity format
   --testdox                            Replace default result output with TestDox format
   --testdox-summary                    Repeat TestDox output for tests with errors, failures, or issues

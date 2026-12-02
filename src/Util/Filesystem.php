@@ -21,6 +21,8 @@ use function is_link;
 use function mkdir;
 use function realpath;
 use function str_starts_with;
+use function strlen;
+use function substr;
 use function tmpfile;
 
 /**
@@ -33,6 +35,37 @@ final readonly class Filesystem
     public static function createDirectory(string $directory): bool
     {
         return !(!is_dir($directory) && !@mkdir($directory, 0o777, true) && !is_dir($directory));
+    }
+
+    /**
+     * Returns the path relative to the directory when the path is inside the
+     * directory, and the path as it is otherwise.
+     *
+     * The paths are compared as strings and are not resolved using the
+     * filesystem: the file does not have to exist.
+     */
+    public static function pathRelativeToDirectory(string $path, string $directory): string
+    {
+        if ($directory === '' || !str_starts_with($path, $directory)) {
+            return $path;
+        }
+
+        $relativePath = substr($path, strlen($directory));
+
+        if (!self::isDirectorySeparator(substr($directory, -1))) {
+            // /path/to/project-two is not inside /path/to/project
+            if (!self::isDirectorySeparator(substr($relativePath, 0, 1))) {
+                return $path;
+            }
+
+            $relativePath = substr($relativePath, 1);
+        }
+
+        if ($relativePath === '') {
+            return $path;
+        }
+
+        return $relativePath;
     }
 
     /**
@@ -108,5 +141,10 @@ final readonly class Filesystem
         }
 
         return false;
+    }
+
+    private static function isDirectorySeparator(string $character): bool
+    {
+        return $character === '/' || $character === DIRECTORY_SEPARATOR;
     }
 }

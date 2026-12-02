@@ -18,10 +18,12 @@ use PHPUnit\Runner\DirectoryDoesNotExistException;
 use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\Outcome;
+use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CannotOpenSocketException;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\InvalidSocketException;
+use PHPUnit\TextUI\Output\Compact\PrematureEndPrinter as CompactPrematureEndPrinter;
 use PHPUnit\TextUI\Output\Compact\ProgressPrinter\ProgressPrinter as CompactProgressPrinter;
 use PHPUnit\TextUI\Output\Compact\ReceiptPrinter as CompactReceiptPrinter;
 use PHPUnit\TextUI\Output\Compact\ResultPrinter as CompactResultPrinter;
@@ -64,6 +66,12 @@ final class Facade
         }
 
         if ($configuration->outputIsCompact()) {
+            $detailsLimit = null;
+
+            if ($configuration->hasDetailsLimit()) {
+                $detailsLimit = new DetailsLimit($configuration->detailsLimit());
+            }
+
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
                 $configuration->displayDetailsOnIncompleteTests() || $configuration->displayDetailsOnAllIssues(),
@@ -76,6 +84,7 @@ final class Facade
                 $configuration->displayDetailsOnPhpunitNotices() || $configuration->displayDetailsOnAllIssues(),
                 $configuration->triggeringTestsLimit(),
                 $configuration->displayPropertyStatistics(),
+                $detailsLimit,
             );
 
             if (!$extensionCapabilities->replacesProgressOutput()) {
@@ -83,6 +92,7 @@ final class Facade
                     $printer,
                     EventFacade::instance(),
                     !$configuration->disallowTestOutput(),
+                    $detailsLimit,
                 );
             }
         } else {
@@ -111,12 +121,12 @@ final class Facade
     /**
      * @param ?array<class-string, TestResultCollection> $testDoxResult
      */
-    public static function printResult(TestResult $result, ?array $testDoxResult, Duration $duration, bool $stackTraceForDeprecations): void
+    public static function printResult(TestResult $result, ?array $testDoxResult, Duration $duration, bool $stackTraceForDeprecations, Status $status): void
     {
         assert(self::$printer !== null);
 
         if (self::$compactResultPrinter !== null) {
-            self::$compactResultPrinter->print($result);
+            self::$compactResultPrinter->print($result, $status);
 
             return;
         }
@@ -138,8 +148,62 @@ final class Facade
         }
 
         if (self::$summaryPrinter !== null) {
-            self::$summaryPrinter->print($result);
+            self::$summaryPrinter->print($result, $status);
         }
+    }
+
+    /**
+     * A test run that did not reach its end, because the PHP process ended, the
+     * test runner crashed, or a second signal ended it at once, has no result
+     * that can be printed. The compact output prints what is known about it as
+     * records, followed by the receipt of the test run.
+     *
+     * This also works before init() was called: the PHP process can end while
+     * the bootstrap script is loaded.
+     *
+     * @param string           $output  what was printed and not yet reported when the test run ended
+     * @param non-empty-string $message
+     *
+     * @return bool false when the output is not the compact output and nothing was printed
+     *
+     * @codeCoverageIgnore This is called while PHP shuts down, after code coverage data was collected; it is covered by end-to-end tests
+     */
+    public static function printPrematureEnd(Configuration $configuration, string $output, string $message, Invocation $invocation, Outcome $outcome): bool
+    {
+        if (!$configuration->outputIsCompact()) {
+            return false;
+        }
+
+        $printer = self::$printer;
+
+        if ($printer === null) {
+            if ($configuration->outputToStandardErrorStream()) {
+                $printer = DefaultPrinter::standardError();
+            } else {
+                $printer = DefaultPrinter::standardOutput();
+            }
+        }
+
+        $detailsLimit = null;
+
+        if ($configuration->hasDetailsLimit()) {
+            $detailsLimit = new DetailsLimit($configuration->detailsLimit());
+        }
+
+        $type = 'ENDED PREMATURELY';
+
+        if ($outcome->status() === Status::Crashed) {
+            $type = 'CRASHED';
+        }
+
+        if ($outcome->status() === Status::Interrupted) {
+            $type = 'INTERRUPTED';
+        }
+
+        new CompactPrematureEndPrinter($printer, $detailsLimit)->print($type, $output, $message);
+        new CompactReceiptPrinter($printer)->print($invocation, $outcome);
+
+        return true;
     }
 
     /**

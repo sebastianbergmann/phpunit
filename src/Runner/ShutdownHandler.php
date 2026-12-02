@@ -13,18 +13,30 @@ use const PHP_EOL;
 use function getmypid;
 use function register_shutdown_function;
 use function rtrim;
+use function str_repeat;
 use Closure;
+use PHPUnit\Runner\Receipt\Status;
 use Throwable;
 
 /**
+ * Takes care of a PHP process that ends although the test runner did not end
+ * it: because a test calls exit(), for instance, or because PHP raises an
+ * error that ends the process.
+ *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
 final class ShutdownHandler
 {
-    private static bool $registered = false;
-    private static string $message  = '';
+    private const int RESERVED_MEMORY_IN_BYTES = 1048576;
+    private static bool $registered            = false;
+    private static string $message             = '';
+
+    /**
+     * @var ?Closure(Status, non-empty-string, ?Throwable): void
+     */
+    private static ?Closure $report = null;
 
     /**
      * @var ?Closure(): iterable<string>
@@ -48,6 +60,62 @@ final class ShutdownHandler
         self::$details = null;
     }
 
+    /**
+     * From now on, and until doNotReportPrematureEnd() is called, tests are
+     * executed, and the end of the PHP process is a premature end also when
+     * no test is running: when a method that is called before the first or
+     * after the last test of a test class is running, for instance.
+     *
+     * The callable is passed how the test run ended, the message that
+     * describes this, and the throwable that made the test runner crash, if
+     * that is how the test run ended. It prints the message and writes what
+     * records how the test run ended.
+     *
+     * @param Closure(Status, non-empty-string, ?Throwable): void $report
+     */
+    public static function reportPrematureEndUsing(Closure $report): void
+    {
+        self::register();
+
+        self::$report = $report;
+    }
+
+    /**
+     * Must be called before the test runner ends the PHP process while tests
+     * are executed, and when the tests have been executed.
+     */
+    public static function doNotReportPrematureEnd(): void
+    {
+        self::$report  = null;
+        self::$message = '';
+    }
+
+    /**
+     * Reports a test run that does not reach its end for a reason that the
+     * test runner knows, because it is about to end the PHP process itself:
+     * it crashed, or a second signal ended the test run at once.
+     *
+     * Nothing is reported by this class when the PHP process ends after that.
+     *
+     * @param non-empty-string $message
+     *
+     * @return bool false when there is nothing to report with: the test run has not begun, or it has reached its end
+     */
+    public static function report(Status $status, string $message, ?Throwable $throwable): bool
+    {
+        $report = self::$report;
+
+        self::doNotReportPrematureEnd();
+
+        if ($report === null) {
+            return false;
+        }
+
+        $report($status, $message, $throwable);
+
+        return true;
+    }
+
     private static function register(): void
     {
         if (self::$registered) {
@@ -57,19 +125,39 @@ final class ShutdownHandler
         self::$registered = true;
         $pid              = getmypid();
 
+        // memory that is given back when the PHP process ends, so that there
+        // is memory to report the premature end with when the process ends
+        // because the memory limit was exhausted
+        $reservedMemory = str_repeat('x', self::RESERVED_MEMORY_IN_BYTES);
+
         register_shutdown_function(
-            static function () use ($pid): void
+            static function () use ($pid, &$reservedMemory): void
             {
                 // This runs during PHP's shutdown sequence, after code coverage
                 // data has been collected; it is covered by end-to-end tests
                 // @codeCoverageIgnoreStart
+                $reservedMemory = '';
+
                 $message = rtrim(self::$message);
+
+                if ($message === '' && self::$report !== null) {
+                    $message = 'Fatal error: Premature end of PHP process.';
+                }
 
                 if ($message === '' || $pid !== getmypid()) {
                     return;
                 }
 
-                print $message . PHP_EOL;
+                if (self::$report !== null) {
+                    $report = self::$report;
+
+                    // the report must not be made again should it end the process
+                    self::$report = null;
+
+                    $report(Status::EndedPrematurely, $message, null);
+                } else {
+                    print $message . PHP_EOL;
+                }
 
                 if (self::$details !== null) {
                     try {

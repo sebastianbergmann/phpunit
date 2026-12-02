@@ -23,12 +23,14 @@ use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TextUI\Output\Printer;
+use PHPUnit\Util\Filesystem;
 
 #[CoversClass(ReceiptPrinter::class)]
 #[UsesClass(Renderer::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
 #[UsesClass(IssueCounts::class)]
+#[UsesClass(Filesystem::class)]
 #[Small]
 #[Group('textui')]
 #[Group('textui/output')]
@@ -43,20 +45,12 @@ final class ReceiptPrinterTest extends TestCase
                 [
                     '',
                     '--- RECEIPT',
-                    'PHPUnit: 13.5.0',
-                    'PHP: 8.5.0',
-                    'Arguments: (none)',
                     'Working directory: /path/to/project',
-                    'Configuration: (none)',
-                    'Bootstrap: (none)',
-                    'Extensions: (none)',
                     'Started: 2026-12-04T10:00:00+00:00',
                     'Ended: 2026-12-04T10:00:02+00:00 (completed)',
                     'Duration: 0.000 seconds',
                     'Shell exit code: 0',
                     'Tests: 0 run, 0 assertions',
-                    'Issues triggered by tests: (none)',
-                    'Issues triggered by the test runner: (none)',
                     '',
                 ],
             ),
@@ -75,12 +69,11 @@ final class ReceiptPrinterTest extends TestCase
                 [
                     '',
                     '--- RECEIPT',
-                    'PHPUnit: 13.5.0 (PHAR: /path/to/phpunit.phar, SHA-256: checksum-of-phar)',
-                    'PHP: 8.5.0',
+                    'PHAR: /path/to/phpunit.phar (SHA-256: checksum-of-phar)',
                     'Arguments: --compact --timeout 60 tests',
                     'Working directory: /path/to/project',
-                    'Configuration: /path/to/project/phpunit.xml (SHA-256: checksum-of-configuration-file)',
-                    'Bootstrap: /path/to/project/tests/bootstrap.php, /path/to/project/tests/unit/bootstrap.php',
+                    'Configuration: phpunit.xml (SHA-256: checksum-of-configuration-file)',
+                    'Bootstrap: tests/bootstrap.php, tests/unit/bootstrap.php',
                     'Extensions: Vendor\Extension\Bootstrap, Vendor\AnotherExtension\Bootstrap',
                     'Started: 2026-12-04T10:00:00+00:00',
                     'Ended: 2026-12-04T10:00:02+00:00 (stopped by --stop-on-failure)',
@@ -148,10 +141,21 @@ final class ReceiptPrinterTest extends TestCase
         );
     }
 
+    public function testDoesNotPrintVersionsOfPhpunitAndPhp(): void
+    {
+        $output = $this->print(
+            $this->invocation(),
+            $this->outcome(),
+        );
+
+        $this->assertStringNotContainsString('13.5.0', $output);
+        $this->assertStringNotContainsString('8.5.0', $output);
+    }
+
     public function testPrintsPharWithoutChecksum(): void
     {
         $this->assertStringContainsString(
-            PHP_EOL . 'PHPUnit: 13.5.0 (PHAR: /path/to/phpunit.phar)' . PHP_EOL,
+            PHP_EOL . 'PHAR: /path/to/phpunit.phar' . PHP_EOL,
             $this->print(
                 $this->invocation(phar: '/path/to/phpunit.phar'),
                 $this->outcome(),
@@ -162,9 +166,82 @@ final class ReceiptPrinterTest extends TestCase
     public function testPrintsConfigurationFileWithoutChecksum(): void
     {
         $this->assertStringContainsString(
-            PHP_EOL . 'Configuration: /path/to/project/phpunit.xml' . PHP_EOL,
+            PHP_EOL . 'Configuration: phpunit.xml' . PHP_EOL,
             $this->print(
                 $this->invocation(configurationFile: '/path/to/project/phpunit.xml'),
+                $this->outcome(),
+            ),
+        );
+    }
+
+    public function testPrintsPathInsideWorkingDirectoryRelativeToWorkingDirectory(): void
+    {
+        $output = $this->print(
+            $this->invocation(
+                phar: '/path/to/project/tools/phpunit.phar',
+                pharChecksum: 'checksum-of-phar',
+                configurationFile: '/path/to/project/build/phpunit.xml',
+                bootstrapScripts: ['/path/to/project/tests/bootstrap.php'],
+            ),
+            $this->outcome(),
+        );
+
+        $this->assertStringContainsString(PHP_EOL . 'PHAR: tools/phpunit.phar (SHA-256: checksum-of-phar)' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'Working directory: /path/to/project' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'Configuration: build/phpunit.xml' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'Bootstrap: tests/bootstrap.php' . PHP_EOL, $output);
+    }
+
+    public function testPrintsPathOutsideWorkingDirectoryAsItIs(): void
+    {
+        $output = $this->print(
+            $this->invocation(
+                phar: '/path/to/phpunit.phar',
+                configurationFile: '/path/to/project-two/phpunit.xml',
+                bootstrapScripts: ['/path/to/project/tests/bootstrap.php', '/path/to/bootstrap.php'],
+            ),
+            $this->outcome(),
+        );
+
+        $this->assertStringContainsString(PHP_EOL . 'PHAR: /path/to/phpunit.phar' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'Configuration: /path/to/project-two/phpunit.xml' . PHP_EOL, $output);
+        $this->assertStringContainsString(PHP_EOL . 'Bootstrap: tests/bootstrap.php, /path/to/bootstrap.php' . PHP_EOL, $output);
+    }
+
+    public function testPrintsPathThatIsTheWorkingDirectoryAsItIs(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL . 'Bootstrap: /path/to/project/' . PHP_EOL,
+            $this->print(
+                $this->invocation(bootstrapScripts: ['/path/to/project/']),
+                $this->outcome(),
+            ),
+        );
+    }
+
+    public function testPrintsPathRelativeToWorkingDirectoryThatIsRootDirectory(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL . 'Configuration: project/phpunit.xml' . PHP_EOL,
+            $this->print(
+                $this->invocation(
+                    workingDirectory: '/',
+                    configurationFile: '/project/phpunit.xml',
+                ),
+                $this->outcome(),
+            ),
+        );
+    }
+
+    public function testPrintsPathAsItIsWhenWorkingDirectoryIsNotKnown(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL . 'Configuration: /path/to/project/phpunit.xml' . PHP_EOL,
+            $this->print(
+                $this->invocation(
+                    workingDirectory: '',
+                    configurationFile: '/path/to/project/phpunit.xml',
+                ),
                 $this->outcome(),
             ),
         );

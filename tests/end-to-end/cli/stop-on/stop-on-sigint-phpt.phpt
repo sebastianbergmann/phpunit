@@ -35,4 +35,4 @@ Test Suite Finished (%sInterruptPhptTest.phpt, 1 test)
 Test Runner Execution Finished
 Test Runner Finished
 Test execution was interrupted by a signal.
-PHPUnit Finished (Shell Exit Code: 0)
+PHPUnit Finished (Shell Exit Code: 130)

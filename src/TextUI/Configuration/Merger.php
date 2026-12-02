@@ -1197,6 +1197,12 @@ final readonly class Merger
             $timeout = $cliConfiguration->timeout();
         }
 
+        $detailsLimit = 0;
+
+        if ($cliConfiguration->hasDetailsLimit()) {
+            $detailsLimit = $cliConfiguration->detailsLimit();
+        }
+
         $numberOfParallelWorkers = 1;
 
         if ($cliConfiguration->hasNumberOfParallelWorkers()) {
@@ -1615,6 +1621,7 @@ final readonly class Merger
             $repeat,
             $retry,
             $timeout,
+            $detailsLimit,
             $propertyExamples,
             $propertyExamplesMultiplier,
             $maximumShrinkingAttempts,

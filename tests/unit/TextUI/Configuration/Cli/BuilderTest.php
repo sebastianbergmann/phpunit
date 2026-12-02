@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\TextUI\CliArguments;
 
+use function sprintf;
 use Fidry\CpuCoreCounter\CpuCoreCounter;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -43,6 +44,19 @@ final class BuilderTest extends TestCase
             '--testdox'         => ['--testdox'],
             '--testdox-summary' => ['--testdox-summary'],
             '--debug'           => ['--debug'],
+        ];
+    }
+
+    /**
+     * @return non-empty-array<non-empty-string, array{string}>
+     */
+    public static function valuesThatAreNotPositiveIntegers(): array
+    {
+        return [
+            'zero'             => ['0'],
+            'negative integer' => ['-1'],
+            'not an integer'   => ['1.5'],
+            'not a number'     => ['many'],
         ];
     }
 
@@ -3583,6 +3597,42 @@ final class BuilderTest extends TestCase
         $configuration = new Builder($emitter)->fromParameters(['--timeout', '0']);
 
         $this->assertFalse($configuration->hasTimeout());
+    }
+
+    #[TestDox('--details-limit <n>')]
+    public function testDetailsLimit(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--details-limit', '2000']);
+
+        $this->assertTrue($configuration->hasDetailsLimit());
+        $this->assertSame(2000, $configuration->detailsLimit());
+    }
+
+    public function testDetailsLimitMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasDetailsLimit());
+
+        $this->expectException(Exception::class);
+
+        $configuration->detailsLimit();
+    }
+
+    #[TestDox('--details-limit with a value that is not a positive integer is ignored')]
+    #[DataProvider('valuesThatAreNotPositiveIntegers')]
+    public function testDetailsLimitIsIgnoredWhenValueIsNotAPositiveInteger(string $value): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with(sprintf('Option "--details-limit %s" ignored because "%s" is not a positive integer', $value, $value));
+
+        $configuration = new Builder($emitter)->fromParameters(['--details-limit', $value]);
+
+        $this->assertFalse($configuration->hasDetailsLimit());
     }
 
     public function testInvalidOption(): void

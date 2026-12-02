@@ -48,6 +48,7 @@ final class ShellExitCodeCalculatorTest extends TestCase
             (new ShellExitCodeCalculator)->calculate(
                 $this->configuration(['--fail-on-phpunit-notice']),
                 $this->testResultWithPhpunitNotice(),
+                false,
             ),
         );
     }
@@ -62,6 +63,7 @@ final class ShellExitCodeCalculatorTest extends TestCase
                     '--do-not-fail-on-phpunit-notice',
                 ]),
                 $this->testResultWithPhpunitNotice(),
+                false,
             ),
         );
     }
@@ -73,6 +75,43 @@ final class ShellExitCodeCalculatorTest extends TestCase
             (new ShellExitCodeCalculator)->calculate(
                 $this->configuration([]),
                 $this->testResultWithExceededTimeLimit(),
+                false,
+            ),
+        );
+    }
+
+    public function testSignalsInterruptionUsingDedicatedExitCode(): void
+    {
+        $this->assertSame(
+            130,
+            (new ShellExitCodeCalculator)->calculate(
+                $this->configuration([]),
+                $this->testResultWithPhpunitNotice(),
+                true,
+            ),
+        );
+    }
+
+    public function testSignalsInterruptionUsingDedicatedExitCodeAlsoWhenTestRunIsNotSuccessful(): void
+    {
+        $this->assertSame(
+            130,
+            (new ShellExitCodeCalculator)->calculate(
+                $this->configuration(['--fail-on-phpunit-notice']),
+                $this->testResultWithPhpunitNotice(),
+                true,
+            ),
+        );
+    }
+
+    public function testExceededTimeLimitTakesPrecedenceOverInterruption(): void
+    {
+        $this->assertSame(
+            124,
+            (new ShellExitCodeCalculator)->calculate(
+                $this->configuration([]),
+                $this->testResultWithExceededTimeLimit(),
+                true,
             ),
         );
     }
@@ -84,6 +123,7 @@ final class ShellExitCodeCalculatorTest extends TestCase
             (new ShellExitCodeCalculator)->calculate(
                 $this->configuration(['--fail-on-empty-test-suite']),
                 $this->testResultWithoutTests(),
+                false,
             ),
         );
     }
@@ -95,6 +135,7 @@ final class ShellExitCodeCalculatorTest extends TestCase
             (new ShellExitCodeCalculator)->calculate(
                 $this->configuration(['--fail-on-empty-test-suite']),
                 $this->testResultWithoutTests(),
+                false,
                 true,
             ),
         );

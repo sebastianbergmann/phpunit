@@ -35,4 +35,4 @@ Test Suite Finished (PHPUnit\TestFixture\TestRunnerStopping\InterruptTest, 2 tes
 Test Runner Execution Finished
 Test Runner Finished
 Test execution was interrupted by a signal.
-PHPUnit Finished (Shell Exit Code: 0)
+PHPUnit Finished (Shell Exit Code: 130)

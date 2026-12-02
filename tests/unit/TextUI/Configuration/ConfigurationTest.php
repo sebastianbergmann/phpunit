@@ -480,6 +480,30 @@ final class ConfigurationTest extends TestCase
         $this->assertTrue($configuration->coverageXmlIncludeSource());
     }
 
+    public function testDetailsLimitThrowsWhenNotConfigured(): void
+    {
+        $configuration = $this->defaultConfiguration();
+
+        $this->assertFalse($configuration->hasDetailsLimit());
+
+        $this->expectException(DetailsLimitNotConfiguredException::class);
+
+        $configuration->detailsLimit();
+    }
+
+    public function testReturnsConfiguredDetailsLimit(): void
+    {
+        $emitter = $this->createStub(Emitter::class);
+
+        $configuration = new Merger($emitter)->merge(
+            new CliBuilder($emitter)->fromParameters(['--details-limit', '2000']),
+            DefaultConfiguration::create(),
+        );
+
+        $this->assertTrue($configuration->hasDetailsLimit());
+        $this->assertSame(2000, $configuration->detailsLimit());
+    }
+
     public function testCoverageJsonlGapsOnlyDefaultsToFalse(): void
     {
         $configuration = $this->defaultConfiguration();

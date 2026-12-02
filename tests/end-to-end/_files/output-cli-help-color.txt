@@ -277,6 +277,9 @@
                                        output with compact format
   [32m--json                              [0m Replace all output with the result of
                                        the test run as a single JSON document
+  [32m--details-limit [36m<n>[0m                 [0m For --compact and --json: limit each
+                                       message, stack trace, and test output to
+                                       <n> characters
   [32m--teamcity                          [0m Replace default progress and result
                                        output with TeamCity format
   [32m--testdox                           [0m Replace default result output with

@@ -18,19 +18,33 @@ use function str_repeat;
 use function substr;
 use function substr_count;
 use DateTimeImmutable;
+use Error;
 use Exception;
+use LogicException;
 use PHPUnit\Event\AbstractEventTestCase;
+use PHPUnit\Event\Code\ClassMethod;
+use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\Code;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
+use PHPUnit\Event\Code\Phpt;
+use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestCollection;
+use PHPUnit\Event\Code\TestDoxBuilder;
+use PHPUnit\Event\Code\TestMethod;
+use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
+use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
+use PHPUnit\Event\Test\BeforeTestMethodErrored;
 use PHPUnit\Event\Test\Errored;
+use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\PhpunitDeprecationTriggered;
 use PHPUnit\Event\Test\PhpunitNoticeTriggered;
 use PHPUnit\Event\Test\PreparationStarted;
 use PHPUnit\Event\Test\Skipped;
+use PHPUnit\Event\TestData\DataFromDataProvider;
+use PHPUnit\Event\TestData\TestDataCollection;
 use PHPUnit\Event\TestRunner\ChildProcessErrored;
 use PHPUnit\Event\TestRunner\ChildProcessFinished;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
@@ -45,14 +59,18 @@ use PHPUnit\Event\TestRunner\PhpWarningTriggered as TestRunnerIssuePhpWarningTri
 use PHPUnit\Event\TestRunner\TimeLimitExceeded;
 use PHPUnit\Event\TestRunner\WarningTriggered as TestRunnerIssueWarningTriggered;
 use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
+use PHPUnit\Event\TestSuite\TestSuiteForTestClass;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
+use PHPUnit\Runner\Receipt\OutcomeBuilder;
 use PHPUnit\Runner\Receipt\Status;
 use PHPUnit\Runner\Receipt\StopCondition;
 use PHPUnit\TestRunner\TestResult\Issues\Issue;
@@ -60,13 +78,19 @@ use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CliArguments\Builder as CliBuilder;
 use PHPUnit\TextUI\Configuration\Merger;
 use PHPUnit\TextUI\FailurePolicy;
+use PHPUnit\TextUI\Output\DetailsLimit;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use PHPUnit\Util\Filesystem;
+use RuntimeException;
 
 #[CoversClass(JsonLogger::class)]
 #[UsesClass(FailurePolicy::class)]
+#[UsesClass(DetailsLimit::class)]
 #[UsesClass(Invocation::class)]
 #[UsesClass(Outcome::class)]
+#[UsesClass(Filesystem::class)]
+#[UsesClass(OutcomeBuilder::class)]
 #[UsesClass(IssueCounts::class)]
 #[Medium]
 #[Group('logging')]
@@ -159,10 +183,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 ],
                 'arguments'         => ['--log-json', 'build/result.json'],
                 'configurationFile' => [
-                    'path'   => '/path/to/project/phpunit.xml',
+                    'path'   => 'phpunit.xml',
                     'sha256' => str_repeat('b', 64),
                 ],
-                'bootstrap'  => ['/path/to/project/tests/bootstrap.php'],
+                'bootstrap'  => ['tests/bootstrap.php'],
                 'extensions' => [
                     ['className' => 'Vendor\Extension\Bootstrap'],
                 ],
@@ -195,7 +219,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         $invocation = $this->section('invocation');
 
         $this->assertSame(['path' => '/path/to/phpunit.phar'], $invocation['phar']);
-        $this->assertSame(['path' => '/path/to/project/phpunit.xml'], $invocation['configurationFile']);
+        $this->assertSame(['path' => 'phpunit.xml'], $invocation['configurationFile']);
     }
 
     public function testNamesTheSettingThatStoppedTheTestRun(): void
@@ -729,6 +753,973 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testLimitsDetailsOfDocumentThatIsWrittenToOutputAndRecordsHowLongTheyWere(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(10), $this->failurePolicy());
+        $info   = $this->telemetryInfo();
+        $test   = $this->testValueObject();
+
+        $logger->testFailed(
+            new Failed(
+                $info,
+                $test,
+                new Throwable(
+                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    'message that is long',
+                    'message that is long',
+                    "FooTest.php:1\nFoo.php:2\nBar.php:3\n",
+                    null,
+                    false,
+                ),
+                new ComparisonFailure('expected', 'actual', 'diff that is long'),
+            ),
+        );
+
+        $logger->testErrored(
+            new Errored(
+                $info,
+                $test,
+                new Throwable(
+                    'RuntimeException',
+                    'äöüäöüäöüäöü',
+                    'RuntimeException: äöüäöüäöüäöü',
+                    "FooTest.php:1\n",
+                    new Throwable(
+                        'LogicException',
+                        'previous message that is long',
+                        'LogicException: previous message that is long',
+                        "Foo.php:2\n",
+                        new Throwable(
+                            'LogicException',
+                            'short',
+                            'LogicException: short',
+                            "Bar.php:3\n",
+                            null,
+                            false,
+                        ),
+                        false,
+                    ),
+                    false,
+                ),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame('message th', $observations[0]['message']);
+        $this->assertSame('diff that ', $observations[0]['diff']);
+        $this->assertSame(['FooTest.php:1'], $observations[0]['trace']);
+        $this->assertSame('FooTest.php', $observations[0]['file']);
+        $this->assertSame(1, $observations[0]['line']);
+
+        $this->assertSame(
+            [
+                'message' => 20,
+                'diff'    => 17,
+                'trace'   => 3,
+            ],
+            $observations[0]['truncated'],
+        );
+
+        $this->assertSame('äöüäöüäöüä', $observations[1]['message']);
+        $this->assertSame(['FooTest.php:1'], $observations[1]['trace']);
+        $this->assertSame(['message' => 12], $observations[1]['truncated']);
+
+        $this->assertSame(
+            [
+                [
+                    'class'     => 'LogicException',
+                    'message'   => 'previous m',
+                    'truncated' => ['message' => 29],
+                ],
+                [
+                    'class'   => 'LogicException',
+                    'message' => 'short',
+                ],
+            ],
+            $observations[1]['throwable']['previous'],
+        );
+    }
+
+    public function testDoesNotRecordThatDetailsWereLimitedWhenTheyAreNotLongerThanTheLimit(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(100), $this->failurePolicy());
+
+        $logger->testFailed(
+            new Failed(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new Throwable(
+                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    'message',
+                    'message',
+                    "FooTest.php:1\nFoo.php:2\n",
+                    null,
+                    false,
+                ),
+                new ComparisonFailure('expected', 'actual', 'diff'),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message', $observation['message']);
+        $this->assertSame('diff', $observation['diff']);
+        $this->assertSame(['FooTest.php:1', 'Foo.php:2'], $observation['trace']);
+        $this->assertArrayNotHasKey('truncated', $observation);
+    }
+
+    public function testDoesNotLimitDetailsOfDocumentThatIsWrittenToLogfile(): void
+    {
+        $logfile = $this->bufferingPrinter();
+        $output  = $this->bufferingPrinter();
+        $logger  = new JsonLogger(new Facade, $logfile, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->testErrored(
+            new Errored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new Throwable(
+                    'RuntimeException',
+                    'message that is long',
+                    'RuntimeException: message that is long',
+                    "FooTest.php:1\nFoo.php:2\n",
+                    null,
+                    false,
+                ),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $complete = $this->decode($logfile->buffer())['observations'][0];
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $limited = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message that is long', $complete['message']);
+        $this->assertSame(['FooTest.php:1', 'Foo.php:2'], $complete['trace']);
+        $this->assertArrayNotHasKey('truncated', $complete);
+
+        $this->assertSame('message th', $limited['message']);
+        $this->assertSame(['FooTest.php:1'], $limited['trace']);
+        $this->assertSame(['message' => 20, 'trace' => 2], $limited['truncated']);
+    }
+
+    public function testDoesNotLimitDetailsOfDocumentThatIsWrittenToOutputWhenThereIsNoLimit(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatWasNotStarted(
+            $this->invocationWithNothingOptional(),
+            2,
+            'message that is long',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message that is long', $observation['message']);
+        $this->assertArrayNotHasKey('truncated', $observation);
+    }
+
+    public function testLimitsDetailsOfDocumentForTestRunThatWasNotStarted(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->finishForTestRunThatWasNotStarted(
+            $this->invocationWithNothingOptional(),
+            2,
+            'message that is long',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('message th', $observation['message']);
+        $this->assertSame(['message' => 20], $observation['truncated']);
+    }
+
+    public function testListsWhatIsObservedInTheSameWayForMoreThanOneTestOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 1), 'another message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 2), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testTwo', 0), 'message'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 'name'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 5),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(2, $observations);
+
+        $this->assertSame(
+            [
+                'kind'     => 'failure',
+                'origin'   => 'test',
+                'failsRun' => true,
+                'test'     => [
+                    'id'   => 'FooTest::testOne#0',
+                    'file' => 'FooTest.php',
+                    'line' => 1,
+                ],
+                'count' => 4,
+                'tests' => [
+                    'FooTest::testOne#0',
+                    'FooTest::testOne#2',
+                    'FooTest::testTwo#0',
+                    'FooTest::testOne#name',
+                ],
+                'throwable' => [
+                    'class' => 'PHPUnit\Framework\ExpectationFailedException',
+                    'type'  => 'assertion',
+                ],
+                'message' => 'message',
+                'file'    => 'FooTest.php',
+                'line'    => 1,
+                'trace'   => ['FooTest.php:1'],
+            ],
+            $observations[0],
+        );
+
+        $this->assertSame('FooTest::testOne#1', $observations[1]['test']['id']);
+        $this->assertSame('another message', $observations[1]['message']);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+        $this->assertArrayNotHasKey('tests', $observations[1]);
+    }
+
+    public function testCountsWhatIsObservedInTheSameWayMoreThanOnceForTheSameTest(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $test, 'message'));
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $test, 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['FooTest::testBar'], $observations[0]['tests']);
+    }
+
+    public function testDoesNotListDifferentKindsOfObservationsForTestsOfTheSameTestMethodOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message'));
+        $logger->testSkipped(new Skipped($this->telemetryInfo(), $this->testMethodWithDataSet('testOne', 1), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['failure', 'skipped'], array_column($observations, 'kind'));
+        $this->assertArrayNotHasKey('count', $observations[0]);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+    }
+
+    public function testListsWhatIsObservedInTheSameWayForTestsThatAreNotTestMethodsOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed(new Phpt('one.phpt'), 'message'));
+        $logger->testFailed($this->failed(new Phpt('two.phpt'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(['id' => 'one.phpt', 'file' => 'one.phpt'], $observations[0]['test']);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['one.phpt', 'two.phpt'], $observations[0]['tests']);
+    }
+
+    public function testDoesNotListObservationsThatDifferInTheirStackTraceOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        foreach (['FooTest.php:10', 'FooTest.php:20'] as $frame) {
+            $logger->testFailed(
+                new Failed(
+                    $this->telemetryInfo(),
+                    $this->testValueObject(),
+                    new Throwable(
+                        'PHPUnit\Framework\ExpectationFailedException',
+                        'message',
+                        'message',
+                        $frame . "\n",
+                        null,
+                        false,
+                    ),
+                    null,
+                ),
+            );
+        }
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(2, $observations);
+        $this->assertArrayNotHasKey('count', $observations[0]);
+        $this->assertArrayNotHasKey('count', $observations[1]);
+    }
+
+    public function testComparesDetailsBeforeTheyAreLimited(): void
+    {
+        $logfile = $this->bufferingPrinter();
+        $output  = $this->bufferingPrinter();
+        $logger  = new JsonLogger(new Facade, $logfile, $output, new DetailsLimit(10), $this->failurePolicy());
+
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 0), 'message that is long'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 1), 'message that is long'));
+        $logger->testFailed($this->failed($this->testMethodWithDataSet('testOne', 2), 'message that is longer'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 3),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $complete = $this->decode($logfile->buffer())['observations'];
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $limited = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(2, $complete);
+        $this->assertSame(2, $complete[0]['count']);
+        $this->assertSame('message that is long', $complete[0]['message']);
+        $this->assertSame('message that is longer', $complete[1]['message']);
+
+        $this->assertCount(2, $limited);
+        $this->assertSame(2, $limited[0]['count']);
+        $this->assertSame(['FooTest::testOne#0', 'FooTest::testOne#1'], $limited[0]['tests']);
+        $this->assertSame('message th', $limited[0]['message']);
+        $this->assertSame(['message' => 20], $limited[0]['truncated']);
+        $this->assertSame('message th', $limited[1]['message']);
+        $this->assertSame(['message' => 22], $limited[1]['truncated']);
+        $this->assertArrayNotHasKey('count', $limited[1]);
+    }
+
+    public function testNamesClassThatDeclaresHookMethod(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->hookMethodForTestFailedOrErrored(
+            'before-test-method',
+            new BeforeTestMethodErrored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new ClassMethod(self::class, 'setUp'),
+                ThrowableBuilder::from(new Exception('message')),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
+    }
+
+    public function testNamesHookMethodAsItWasReportedWhenItCannotBeFound(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->hookMethodForTestFailedOrErrored(
+            'before-test-method',
+            new BeforeTestMethodErrored(
+                $this->telemetryInfo(),
+                $this->testValueObject(),
+                new ClassMethod('FooTest', 'setUp'),
+                ThrowableBuilder::from(new Exception('message')),
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame('FooTest::setUp', $observations[0]['hookMethod']);
+    }
+
+    public function testListsExceptionThatInheritedHookMethodRaisesForTestsOfDifferentTestClassesOnce(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new Throwable('RuntimeException', 'message', 'RuntimeException: message', "TestCase.php:1\n", null, false);
+
+        foreach (['FooTest', 'BarTest'] as $className) {
+            $logger->hookMethodForTestFailedOrErrored(
+                'before-test-method',
+                new BeforeTestMethodErrored(
+                    $this->telemetryInfo(),
+                    new TestMethod(
+                        $className,
+                        'testOne',
+                        $className . '.php',
+                        1,
+                        TestDoxBuilder::fromClassNameAndMethodName($className, 'testOne'),
+                        MetadataCollection::fromArray([]),
+                        TestDataCollection::fromArray([]),
+                    ),
+                    new ClassMethod(self::class, 'setUp'),
+                    $throwable,
+                ),
+            );
+        }
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertCount(1, $observations);
+        $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
+        $this->assertSame('FooTest::testOne', $observations[0]['test']['id']);
+        $this->assertSame(2, $observations[0]['count']);
+        $this->assertSame(['FooTest::testOne', 'BarTest::testOne'], $observations[0]['tests']);
+    }
+
+    public function testListsWhatIsObservedInTheSameWayForMoreThanOneTestClassOnce(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new Throwable('RuntimeException', 'message', 'RuntimeException: message', "TestCase.php:1\n", null, false);
+
+        foreach (['FooTest', 'BarTest', 'FooTest'] as $className) {
+            $logger->hookMethodForTestClassFailedOrErrored(
+                'before-first-test-method',
+                new BeforeFirstTestMethodErrored(
+                    $this->telemetryInfo(),
+                    $className,
+                    new ClassMethod(self::class, 'setUpBeforeClass'),
+                    $throwable,
+                ),
+            );
+        }
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 2),
+            $this->testResult(numberOfTests: 2),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(
+            [
+                [
+                    'kind'        => 'error',
+                    'origin'      => 'test',
+                    'phase'       => 'before-first-test-method',
+                    'hookMethod'  => TestCase::class . '::setUpBeforeClass',
+                    'failsRun'    => true,
+                    'testClass'   => 'FooTest',
+                    'count'       => 3,
+                    'testClasses' => ['FooTest', 'BarTest'],
+                    'throwable'   => [
+                        'class' => 'RuntimeException',
+                        'type'  => 'exception',
+                    ],
+                    'message' => 'message',
+                    'file'    => 'TestCase.php',
+                    'line'    => 1,
+                    'trace'   => ['TestCase.php:1'],
+                ],
+            ],
+            $observations,
+        );
+    }
+
+    public function testAddsUpNumberOfTestsOfTestClassesThatAreSkippedInTheSameWay(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        foreach (['FooTest' => 2, 'BarTest' => 3] as $className => $numberOfTests) {
+            $logger->testSuiteSkipped(
+                new TestSuiteSkipped(
+                    $this->telemetryInfo(),
+                    new TestSuiteForTestClass($className, $numberOfTests, TestCollection::fromArray([]), $className, $className . '.php', 1),
+                    'message',
+                ),
+            );
+        }
+
+        $logger->testSuiteSkipped(
+            new TestSuiteSkipped(
+                $this->telemetryInfo(),
+                new TestSuiteForTestClass('BazTest', 4, TestCollection::fromArray([]), 'BazTest', 'BazTest.php', 1),
+                'another message',
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(numberOfTests: 9),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(
+            [
+                [
+                    'kind'          => 'skipped',
+                    'origin'        => 'test',
+                    'failsRun'      => false,
+                    'testClass'     => 'FooTest',
+                    'count'         => 2,
+                    'testClasses'   => ['FooTest', 'BarTest'],
+                    'numberOfTests' => 5,
+                    'message'       => 'message',
+                ],
+                [
+                    'kind'          => 'skipped',
+                    'origin'        => 'test',
+                    'failsRun'      => false,
+                    'testClass'     => 'BazTest',
+                    'numberOfTests' => 4,
+                    'message'       => 'another message',
+                ],
+            ],
+            $observations,
+        );
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyWhileTestWasRunning(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $logger->testPrepared();
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            new Outcome(
+                new DateTimeImmutable('2026-12-04T11:00:02.654321+01:00'),
+                Status::EndedPrematurely,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+                new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+                null,
+                0.0,
+            ),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('ended-prematurely', $document['outcome']['status']);
+        $this->assertSame(2, $document['outcome']['shellExitCode']);
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test',
+                    'phase'    => 'test',
+                    'failsRun' => true,
+                    'test'     => [
+                        'id'   => 'FooTest::testBar',
+                        'file' => 'FooTest.php',
+                        'line' => 1,
+                    ],
+                    'message' => 'Fatal error: Premature end of PHP process when running FooTest::testBar.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyWhileNoTestWasRunning(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $test   = $this->testValueObject();
+
+        $logger->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $logger->testFinished();
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(numberOfTests: 1),
+            'Fatal error: Premature end of PHP process.',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test-runner',
+                    'failsRun' => true,
+                    'message'  => 'Fatal error: Premature end of PHP process.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyBeforeItHadResult(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::EndedPrematurely, null, 2, 0.0),
+            null,
+            'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
+            'bootstrap',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('ended-prematurely', $document['outcome']['status']);
+        $this->assertSame(2, $document['outcome']['shellExitCode']);
+        $this->assertSame(0, $document['tests']['selected']);
+        $this->assertSame(0, $document['tests']['run']);
+
+        $this->assertSame(
+            [
+                [
+                    'kind'     => 'premature-end',
+                    'origin'   => 'test-runner',
+                    'phase'    => 'bootstrap',
+                    'failsRun' => true,
+                    'message'  => 'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
+                ],
+            ],
+            $document['observations'],
+        );
+    }
+
+    public function testDoesNotObserveEmptyTestSuiteForTestRunThatEndedPrematurelyWhileTheTestSuiteWasLoaded(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(),
+            'Fatal error: Premature end of PHP process while the test suite was loaded.',
+            'test-suite-loading',
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['premature-end'], array_column($observations, 'kind'));
+        $this->assertSame('test-suite-loading', $observations[0]['phase']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashed(): void
+    {
+        $output    = $this->bufferingPrinter();
+        $logger    = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+        $throwable = new RuntimeException('message', 0, new LogicException('previous message'));
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::Crashed, null, 255, 0.0),
+            null,
+            $throwable,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('crashed', $document['outcome']['status']);
+        $this->assertSame(255, $document['outcome']['shellExitCode']);
+        $this->assertCount(1, $document['observations']);
+
+        $observation = $document['observations'][0];
+
+        $this->assertSame('crash', $observation['kind']);
+        $this->assertSame('test-runner', $observation['origin']);
+        $this->assertTrue($observation['failsRun']);
+
+        $this->assertSame(
+            [
+                'class'    => RuntimeException::class,
+                'type'     => 'exception',
+                'previous' => [
+                    [
+                        'class'   => LogicException::class,
+                        'message' => 'previous message',
+                    ],
+                ],
+            ],
+            $observation['throwable'],
+        );
+
+        $this->assertSame('message', $observation['message']);
+        $this->assertSame(__FILE__, $observation['file']);
+        $this->assertSame($throwable->getLine(), $observation['line']);
+        $this->assertNotEmpty($observation['trace']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashedBecauseOfErrorAndThatHasResult(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Crashed, 255),
+            $this->testResult(),
+            new Error('message'),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observations = $this->decode($output->buffer())['observations'];
+
+        $this->assertSame(['crash'], array_column($observations, 'kind'));
+        $this->assertSame('error', $observations[0]['throwable']['type']);
+        $this->assertArrayNotHasKey('previous', $observations[0]['throwable']);
+    }
+
+    public function testWritesDocumentForTestRunThatCrashedOnlyOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(),
+            false,
+        );
+
+        $logger->finishForTestRunThatCrashed(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Crashed, 255),
+            $this->testResult(),
+            new Error('message'),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(1, substr_count($output->buffer(), "\n"));
+    }
+
+    public function testWritesDocumentForTestRunThatEndedPrematurelyOnlyOnce(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(),
+            false,
+        );
+
+        $logger->finishForTestRunThatEndedPrematurely(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::EndedPrematurely, 2),
+            $this->testResult(),
+            'Fatal error: Premature end of PHP process.',
+            null,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(1, substr_count($output->buffer(), "\n"));
+    }
+
+    public function testRecordsPathsInsideWorkingDirectoryRelativeToIt(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed(
+            new Failed(
+                $this->telemetryInfo(),
+                new TestMethod(
+                    'FooTest',
+                    'testBar',
+                    '/path/to/project/tests/FooTest.php',
+                    1,
+                    TestDoxBuilder::fromClassNameAndMethodName('Foo', 'bar'),
+                    MetadataCollection::fromArray([]),
+                    TestDataCollection::fromArray([]),
+                ),
+                new Throwable(
+                    'PHPUnit\Framework\ExpectationFailedException',
+                    'message',
+                    'message',
+                    "/path/to/project/src/Foo.php:20\n/path/to/project-two/src/Bar.php:30\n/path/to/project/tests/FooTest.php:10\n",
+                    null,
+                    false,
+                ),
+                null,
+            ),
+        );
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $document = $this->decode($output->buffer());
+
+        $this->assertSame('/path/to/project', $document['invocation']['workingDirectory']);
+
+        $observation = $document['observations'][0];
+
+        $this->assertSame('FooTest::testBar', $observation['test']['id']);
+        $this->assertSame('tests/FooTest.php', $observation['test']['file']);
+        $this->assertSame('src/Foo.php', $observation['file']);
+        $this->assertSame(20, $observation['line']);
+
+        $this->assertSame(
+            [
+                'src/Foo.php:20',
+                '/path/to/project-two/src/Bar.php:30',
+                'tests/FooTest.php:10',
+            ],
+            $observation['trace'],
+        );
+    }
+
+    public function testRecordsIdentifierOfTestThatIsPathAsItIs(): void
+    {
+        $output = $this->bufferingPrinter();
+        $logger = new JsonLogger(new Facade, null, $output, null, $this->failurePolicy());
+
+        $logger->testFailed($this->failed(new Phpt('/path/to/project/tests/example.phpt'), 'message'));
+
+        $logger->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 1),
+            $this->testResult(numberOfTests: 1),
+            false,
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $observation = $this->decode($output->buffer())['observations'][0];
+
+        $this->assertSame('/path/to/project/tests/example.phpt', $observation['test']['id']);
+        $this->assertSame('tests/example.phpt', $observation['test']['file']);
+    }
+
     /**
      * @return list<string>
      */
@@ -751,6 +1742,80 @@ final class JsonLoggerTest extends AbstractEventTestCase
         }
 
         return $kinds;
+    }
+
+    private function failed(Test $test, string $message): Failed
+    {
+        return new Failed(
+            $this->telemetryInfo(),
+            $test,
+            new Throwable(
+                'PHPUnit\Framework\ExpectationFailedException',
+                $message,
+                $message,
+                "FooTest.php:1\n",
+                null,
+                false,
+            ),
+            null,
+        );
+    }
+
+    private function testMethodWithDataSet(string $methodName, int|string $dataSetName): TestMethod
+    {
+        return new TestMethod(
+            'FooTest',
+            $methodName,
+            'FooTest.php',
+            1,
+            TestDoxBuilder::fromClassNameAndMethodName('Foo', $methodName),
+            MetadataCollection::fromArray([]),
+            TestDataCollection::fromArray([
+                DataFromDataProvider::from($dataSetName, 'data', 'data'),
+            ]),
+        );
+    }
+
+    private function bufferingPrinter(): Printer
+    {
+        return new class implements Printer
+        {
+            private string $buffer = '';
+
+            public function print(string $buffer): void
+            {
+                $this->buffer .= $buffer;
+            }
+
+            public function flush(): void
+            {
+            }
+
+            public function buffer(): string
+            {
+                return $this->buffer;
+            }
+        };
+    }
+
+    private function failurePolicy(): FailurePolicy
+    {
+        $emitter = $this->createStub(Emitter::class);
+
+        return FailurePolicy::from(
+            new Merger($emitter)->merge(
+                new CliBuilder($emitter)->fromParameters([]),
+                DefaultConfiguration::create(),
+            ),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decode(string $line): array
+    {
+        return json_decode(substr($line, 0, -1), true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -778,7 +1843,9 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         return new JsonLogger(
             new Facade,
-            [$printer],
+            $printer,
+            null,
+            null,
             FailurePolicy::from(
                 new Merger($emitter)->merge(
                     new CliBuilder($emitter)->fromParameters($parameters),

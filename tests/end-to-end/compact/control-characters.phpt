@@ -18,35 +18,28 @@ Runtime: %s
 
 
 --- OUTPUT: PHPUnit\TestFixture\ControlCharactersTest::testUnexpectedOutput
-\u{001B}[2J\u{001B}[Hunexpected output
+  \u{001B}[2J\u{001B}[Hunexpected output
 
 --- FAILURE: PHPUnit\TestFixture\ControlCharactersTest::testFailureMessage
-Failed\u{001B}[2K\u{000D}Everything is fine
+  Failed\u{001B}[2K\u{000D}Everything is fine
 
-%sControlCharactersTest.php:%d
+  %sControlCharactersTest.php:%d
 
 --- FAILURE: PHPUnit\TestFixture\ControlCharactersTest::testDataSetName@\u{001B}[31mdata set name\u{001B}[0m with data (true)
-Failed asserting that true is false.
+  Failed asserting that true is false.
 
-%sControlCharactersTest.php:%d
+  %sControlCharactersTest.php:%d
 
 FAILURES (4 tests, 3 assertions, 2 failures, 1 skipped)
 
 --- SKIPPED: PHPUnit\TestFixture\ControlCharactersTest::testTestDoxLabel
-Skipped\u{001B}[2K\u{000D}Nothing to see here
+  Skipped\u{001B}[2K\u{000D}Nothing to see here
 
 --- RECEIPT
-PHPUnit: %s
-PHP: %s
 Arguments: --do-not-record-test-run-history --no-configuration --compact --display-skipped %s
 Working directory: %s
-Configuration: (none)
-Bootstrap: (none)
-Extensions: (none)
 Started: %s
 Ended: %s (completed)
 Duration: %s seconds
 Shell exit code: 1
 Tests: 4 run, 3 assertions, 2 failed, 1 skipped
-Issues triggered by tests: (none)
-Issues triggered by the test runner: (none)

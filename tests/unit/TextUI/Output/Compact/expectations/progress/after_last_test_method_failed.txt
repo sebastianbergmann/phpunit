@@ -1,4 +1,4 @@
 
 --- FAILURE: FooTest
-Failed asserting that false is true.
+  Failed asserting that false is true.
 %A
