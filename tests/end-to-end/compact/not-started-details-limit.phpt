@@ -17,6 +17,8 @@ require __DIR__ . '/../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
+
 --- NOT STARTED
   Error in bootstrap script: RuntimeException:
   The bootstrap script cannot do what

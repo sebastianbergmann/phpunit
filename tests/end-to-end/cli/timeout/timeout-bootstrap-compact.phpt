@@ -20,6 +20,8 @@ require __DIR__ . '/../../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
+
 --- NOT STARTED
   The test run did not end within 2 seconds after the time limit of 1 second for the test run was exceeded and was stopped while this code was running:
 

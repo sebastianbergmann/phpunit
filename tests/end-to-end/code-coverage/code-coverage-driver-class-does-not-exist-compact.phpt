@@ -18,6 +18,7 @@ delete_directory(__DIR__ . '/_files/code-coverage-driver/.phpunit.cache.class-do
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
 
 --- CRASHED
   An error occurred inside PHPUnit.

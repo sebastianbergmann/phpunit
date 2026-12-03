@@ -15,6 +15,8 @@ require __DIR__ . '/../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
+
 --- NOT STARTED
   Cache directory "%snot-started-cache-directory-cannot-be-created.phpt%ecache" cannot be created
 

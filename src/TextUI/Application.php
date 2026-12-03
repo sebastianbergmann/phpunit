@@ -1545,15 +1545,11 @@ final readonly class Application
                 print PHP_EOL;
             }
         } elseif (!$replacesResultOutput && $configuration->outputIsCompact()) {
-            if (!$versionWasPrinted) {
-                print Version::getVersionString() . PHP_EOL . PHP_EOL;
-            }
-
             $text = trim($message);
 
             assert($text !== '');
 
-            OutputFacade::printPrematureEnd($configuration, $output, $text, $invocation, $outcome);
+            OutputFacade::printPrematureEnd($configuration, !$versionWasPrinted, $output, $text, $invocation, $outcome);
         } else {
             if (!$versionWasPrinted && $status === Status::EndedPrematurely) {
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;

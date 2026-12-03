@@ -13,6 +13,8 @@ require __DIR__ . '/../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
+
 --- NOT STARTED
   Class PHPUnit\TestFixture\AbstractTest declared in %sAbstractTest.php is abstract
 

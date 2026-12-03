@@ -10,7 +10,9 @@
 namespace PHPUnit\TextUI\Output;
 
 use const PHP_EOL;
+use const PHP_VERSION;
 use function assert;
+use function sprintf;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Logging\TeamCity\TeamCityLogger;
 use PHPUnit\Logging\TestDox\TestResultCollection;
@@ -186,20 +188,25 @@ final class Facade
      * This also works before init() was called: the PHP process can end while
      * the bootstrap script is loaded.
      *
-     * @param string           $output  what was printed and not yet reported when the test run ended
+     * @param bool             $printVersions whether the versions of PHPUnit and PHP, which the output begins with, are not printed yet
+     * @param string           $output        what was printed and not yet reported when the test run ended
      * @param non-empty-string $message
      *
      * @return bool false when the output is not the compact output and nothing was printed
      *
      * @codeCoverageIgnore This is called while PHP shuts down, after code coverage data was collected; it is covered by end-to-end tests
      */
-    public static function printPrematureEnd(Configuration $configuration, string $output, string $message, Invocation $invocation, Outcome $outcome): bool
+    public static function printPrematureEnd(Configuration $configuration, bool $printVersions, string $output, string $message, Invocation $invocation, Outcome $outcome): bool
     {
         if (!$configuration->outputIsCompact()) {
             return false;
         }
 
         $printer = self::printerForRecords($configuration);
+
+        if ($printVersions) {
+            self::printVersions($printer);
+        }
 
         $type = 'ENDED PREMATURELY';
 
@@ -222,8 +229,8 @@ final class Facade
      * printed either. The compact output prints why it was not started as a
      * record, followed by the receipt of the test run.
      *
-     * The records follow the version of PHPUnit, as they do when tests are
-     * run: the receipt does not repeat it.
+     * The records follow the versions of PHPUnit and PHP, as they do when
+     * tests are run: the receipt does not repeat them.
      *
      * This also works before init() was called: whether the cache directory
      * can be used is checked, and the bootstrap script is loaded, before that.
@@ -232,7 +239,7 @@ final class Facade
     {
         $printer = self::printerForRecords($configuration);
 
-        $printer->print(Version::getVersionString() . PHP_EOL);
+        self::printVersions($printer);
 
         new CompactPrematureEndPrinter($printer, self::detailsLimit($configuration))->print('NOT STARTED', '', $message);
         new CompactReceiptPrinter($printer)->print($invocation, $outcome);
@@ -438,6 +445,19 @@ final class Facade
         assert(self::$printer !== null);
 
         new UnexpectedOutputPrinter(self::$printer, EventFacade::instance());
+    }
+
+    /**
+     * What the output begins with when tests are run, as far as it is known
+     * before they are: the versions of PHPUnit and PHP. The receipt of the
+     * test run does not repeat them.
+     */
+    private static function printVersions(Printer $printer): void
+    {
+        $printer->print(
+            Version::getVersionString() . PHP_EOL . PHP_EOL .
+            sprintf("%-15s%s\n", 'Runtime:', 'PHP ' . PHP_VERSION),
+        );
     }
 
     /**

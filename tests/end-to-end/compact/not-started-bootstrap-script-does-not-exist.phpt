@@ -15,6 +15,8 @@ require __DIR__ . '/../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
+
 --- NOT STARTED
   Cannot open bootstrap script "does-not-exist.php"
 
