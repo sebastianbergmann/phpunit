@@ -19,6 +19,7 @@ use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\Runner\Receipt\Status;
+use PHPUnit\Runner\Version;
 use PHPUnit\TestRunner\TestResult\TestResult;
 use PHPUnit\TextUI\CannotOpenSocketException;
 use PHPUnit\TextUI\Configuration\Configuration;
@@ -71,11 +72,7 @@ final class Facade
         }
 
         if ($configuration->outputIsCompact()) {
-            $detailsLimit = null;
-
-            if ($configuration->hasDetailsLimit()) {
-                $detailsLimit = new DetailsLimit($configuration->detailsLimit());
-            }
+            $detailsLimit = self::detailsLimit($configuration);
 
             self::$compactResultPrinter = new CompactResultPrinter(
                 $printer,
@@ -202,21 +199,7 @@ final class Facade
             return false;
         }
 
-        $printer = self::$printer;
-
-        if ($printer === null) {
-            if ($configuration->outputToStandardErrorStream()) {
-                $printer = DefaultPrinter::standardError();
-            } else {
-                $printer = DefaultPrinter::standardOutput();
-            }
-        }
-
-        $detailsLimit = null;
-
-        if ($configuration->hasDetailsLimit()) {
-            $detailsLimit = new DetailsLimit($configuration->detailsLimit());
-        }
+        $printer = self::printerForRecords($configuration);
 
         $type = 'ENDED PREMATURELY';
 
@@ -228,10 +211,31 @@ final class Facade
             $type = 'INTERRUPTED';
         }
 
-        new CompactPrematureEndPrinter($printer, $detailsLimit)->print($type, $output, $message);
+        new CompactPrematureEndPrinter($printer, self::detailsLimit($configuration))->print($type, $output, $message);
         new CompactReceiptPrinter($printer)->print($invocation, $outcome);
 
         return true;
+    }
+
+    /**
+     * A test run that the test runner did not start has no result that can be
+     * printed either. The compact output prints why it was not started as a
+     * record, followed by the receipt of the test run.
+     *
+     * The records follow the version of PHPUnit, as they do when tests are
+     * run: the receipt does not repeat it.
+     *
+     * This also works before init() was called: whether the cache directory
+     * can be used is checked, and the bootstrap script is loaded, before that.
+     */
+    public static function printTestRunThatWasNotStarted(Configuration $configuration, string $message, Invocation $invocation, Outcome $outcome): void
+    {
+        $printer = self::printerForRecords($configuration);
+
+        $printer->print(Version::getVersionString() . PHP_EOL);
+
+        new CompactPrematureEndPrinter($printer, self::detailsLimit($configuration))->print('NOT STARTED', '', $message);
+        new CompactReceiptPrinter($printer)->print($invocation, $outcome);
     }
 
     /**
@@ -434,5 +438,31 @@ final class Facade
         assert(self::$printer !== null);
 
         new UnexpectedOutputPrinter(self::$printer, EventFacade::instance());
+    }
+
+    /**
+     * The printer that init() created, or one for the stream that init()
+     * would have created it for.
+     */
+    private static function printerForRecords(Configuration $configuration): Printer
+    {
+        if (self::$printer !== null) {
+            return self::$printer;
+        }
+
+        if ($configuration->outputToStandardErrorStream()) {
+            return DefaultPrinter::standardError();
+        }
+
+        return DefaultPrinter::standardOutput();
+    }
+
+    private static function detailsLimit(Configuration $configuration): ?DetailsLimit
+    {
+        if (!$configuration->hasDetailsLimit()) {
+            return null;
+        }
+
+        return new DetailsLimit($configuration->detailsLimit());
     }
 }

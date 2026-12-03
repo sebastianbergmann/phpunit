@@ -212,6 +212,7 @@ final readonly class Application
                         Result::EXCEPTION,
                         true,
                         $configuration,
+                        null,
                         $invocation,
                         $jsonLogger,
                         null,
@@ -228,7 +229,7 @@ final readonly class Application
                 TimeLimitHandler::stopTestRunUsing(
                     function (string $message) use ($configuration, $invocation, $jsonLogger): never
                     {
-                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, $invocation, $jsonLogger, null);
+                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, null, $invocation, $jsonLogger, null);
                     },
                 );
             }
@@ -251,7 +252,7 @@ final readonly class Application
             try {
                 new BootstrapLoader($this->emitter)->handle($configuration);
             } catch (BootstrapScriptDoesNotExistException|BootstrapScriptException $e) {
-                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'bootstrap');
+                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, null, $invocation, $jsonLogger, 'bootstrap');
             }
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
@@ -344,7 +345,7 @@ final readonly class Application
                 $jsonLogger,
             );
 
-            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $invocation, $jsonLogger);
+            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $extensionCapabilities, $invocation, $jsonLogger);
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
@@ -357,6 +358,7 @@ final readonly class Application
                     Result::EXCEPTION,
                     true,
                     $configuration,
+                    $extensionCapabilities,
                     $invocation,
                     $jsonLogger,
                     null,
@@ -735,14 +737,14 @@ final readonly class Application
         }
     }
 
-    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, Invocation $invocation, ?JsonLogger $jsonLogger): TestSuite
+    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?JsonLogger $jsonLogger): TestSuite
     {
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
         } catch (TestFileCannotBeLoadedException $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $extensionCapabilities, $invocation, $jsonLogger, 'test-suite-loading');
         } catch (Exception $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $extensionCapabilities, $invocation, $jsonLogger, 'test-suite-loading');
         }
     }
 
@@ -1701,6 +1703,7 @@ final readonly class Application
                 Result::EXCEPTION,
                 true,
                 $configuration,
+                null,
                 $invocation,
                 $jsonLogger,
                 null,
@@ -1716,6 +1719,7 @@ final readonly class Application
                 Result::EXCEPTION,
                 true,
                 $configuration,
+                null,
                 $invocation,
                 $jsonLogger,
                 null,
@@ -1724,16 +1728,47 @@ final readonly class Application
     }
 
     /**
-     * @param ?non-empty-string $phase
+     * The compact output ends with the receipt of the test run, unless
+     * something else is printed in its place.
+     *
+     * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
      */
-    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
+    private function receiptIsPrinted(Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities): bool
+    {
+        if (!$configuration->outputIsCompact() || $configuration->outputIsJson() || $configuration->debug()) {
+            return false;
+        }
+
+        if ($extensionCapabilities === null) {
+            return true;
+        }
+
+        return !$extensionCapabilities->replacesResultOutput();
+    }
+
+    /**
+     * A test run that is not started has no result. It has a receipt: what
+     * was to be run, and that no test was run.
+     *
+     * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
+     * @param ?non-empty-string      $phase
+     */
+    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
     {
         // the test runner ends the process itself
         ShutdownHandler::doNotReportPrematureEnd();
 
-        // the message is part of the result of the test run in JSON format,
-        // which is the only output when it was asked for with --json
-        if (!$configuration->outputIsJson()) {
+        if ($this->receiptIsPrinted($configuration, $extensionCapabilities)) {
+            OutputFacade::printTestRunThatWasNotStarted(
+                $configuration,
+                trim($message),
+                $invocation,
+                (new OutcomeBuilder)->buildForTestRunThatWasNotStarted($shellExitCode),
+            );
+        } elseif (!$configuration->outputIsJson()) {
+            // the message is part of the result of the test run in JSON
+            // format, which is the only output when it was asked for with
+            // --json
             if ($printVersion) {
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;
             }

@@ -90,6 +90,23 @@ final readonly class OutcomeBuilder
             return $this->outcome($result, $status, $shellExitCode, null, $duration);
         }
 
+        return $this->outcomeWithoutResult($status, $shellExitCode, $duration);
+    }
+
+    /**
+     * A test run that the test runner did not start, and that it ended
+     * itself: the cache directory cannot be written to, or the bootstrap
+     * script cannot be loaded, for instance.
+     *
+     * There is no result to take numbers from: no test was run.
+     */
+    public function buildForTestRunThatWasNotStarted(int $shellExitCode): Outcome
+    {
+        return $this->outcomeWithoutResult(Status::NotStarted, $shellExitCode, 0.0);
+    }
+
+    private function outcomeWithoutResult(Status $status, int $shellExitCode, float $duration): Outcome
+    {
         return new Outcome(
             new DateTimeImmutable,
             $status,

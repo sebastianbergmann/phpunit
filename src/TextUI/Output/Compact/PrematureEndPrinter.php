@@ -20,6 +20,9 @@ use PHPUnit\TextUI\Output\Printer;
  * although the test runner did not end it: what was printed and not yet
  * reported until then, and the message that describes how the test run ended.
  *
+ * The same is printed for a test run that the test runner did not start: the
+ * message then says why.
+ *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
@@ -38,7 +41,7 @@ final readonly class PrematureEndPrinter
     /**
      * @param non-empty-string $type    the type of the record for the message
      * @param string           $output  what was printed and not yet reported when the test run ended
-     * @param non-empty-string $message
+     * @param string           $message how the test run ended, or why it was not started
      */
     public function print(string $type, string $output, string $message): void
     {
