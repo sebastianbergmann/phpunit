@@ -1,5 +1,8 @@
 --TEST--
 phpunit --parallel=2 --timeout 5 aborts the test that a worker is running when the time limit for the test run is exceeded, and ends the test run
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';

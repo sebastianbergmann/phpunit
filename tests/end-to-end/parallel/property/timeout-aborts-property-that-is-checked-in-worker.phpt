@@ -1,5 +1,8 @@
 --TEST--
 phpunit --parallel=2 --timeout 1 aborts the property that a worker is checking when the time limit for the test run is exceeded as it aborts any other test that a worker is running: the property is reported as errored, not as risky because it was checked for only some of its examples, and without statistics
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';

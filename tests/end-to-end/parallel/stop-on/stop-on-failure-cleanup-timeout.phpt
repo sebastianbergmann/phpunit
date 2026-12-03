@@ -1,5 +1,8 @@
 --TEST--
 phpunit --parallel=2 --stop-on-failure --timeout 3 terminates the test that another worker is running when the run stops once the time limit for the test run is exceeded
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-timeout.marker';

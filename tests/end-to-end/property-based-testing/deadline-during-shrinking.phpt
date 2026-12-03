@@ -1,5 +1,8 @@
 --TEST--
 Shrinking stops once the deadline of the test run has passed, which is stated together with the counterexample
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--no-configuration';

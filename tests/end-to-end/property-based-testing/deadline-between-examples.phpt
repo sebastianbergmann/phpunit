@@ -1,5 +1,8 @@
 --TEST--
 No further examples of a property are checked once the deadline of the test run has passed, and the property is considered risky
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--no-configuration';
