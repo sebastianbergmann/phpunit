@@ -69,6 +69,11 @@ final class CodeCoverage
     private bool $lastTestContributedToCoverage = false;
     private bool $collectsBranchCoverage        = false;
     private bool $collectsPathCoverage          = false;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $reasonForFailedInitialization = null;
     private readonly Emitter $emitter;
 
     public static function instance(): self
@@ -187,6 +192,14 @@ final class CodeCoverage
     public function isActive(): bool
     {
         return $this->codeCoverage !== null;
+    }
+
+    /**
+     * @return ?non-empty-string why code coverage cannot be collected although it was requested, null when it can be collected or was not requested
+     */
+    public function reasonForFailedInitialization(): ?string
+    {
+        return $this->reasonForFailedInitialization;
     }
 
     public function codeCoverage(): \SebastianBergmann\CodeCoverage\CodeCoverage
@@ -601,14 +614,17 @@ final class CodeCoverage
                 $filter,
             );
 
-            $this->collectsBranchCoverage = $branchCoverage;
-            $this->collectsPathCoverage   = $pathCoverage;
+            $this->collectsBranchCoverage        = $branchCoverage;
+            $this->collectsPathCoverage          = $pathCoverage;
+            $this->reasonForFailedInitialization = null;
         } catch (CodeCoverageException $e) {
             $message = $e->getMessage();
 
             if ($message === '') {
                 $message = 'Code coverage cannot be initialized';
             }
+
+            $this->reasonForFailedInitialization = $message;
 
             $this->emitter->testRunnerTriggeredPhpunitWarning($message);
         }

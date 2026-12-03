@@ -43,7 +43,7 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Cannot open bootstrap script "does-not-exist.php"
 <?xml version="1.0"?>
-<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.5.0">
+<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.6.0">
  <infrastructure>
   <hostName>%s</hostName>
   <userName>%s</userName>
@@ -67,6 +67,7 @@ Cannot open bootstrap script "does-not-exist.php"
  <e:finished id="0" time="%s">
   <attachments>
    <phpunit:outcome status="not-started" shellExitCode="2" time="%s" duration="0.000">
+    <phpunit:reason>Cannot open bootstrap script &quot;does-not-exist.php&quot;</phpunit:reason>
     <phpunit:tests run="0" assertions="0" errored="0" failed="0" skipped="0" incomplete="0" risky="0"/>
     <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
     <phpunit:issuesTriggeredByTestRunner errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>

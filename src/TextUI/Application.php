@@ -651,7 +651,15 @@ final readonly class Application
         );
 
         if ($otrLogger !== null) {
-            $otrLogger->finish($outcome);
+            $reason = CodeCoverage::instance()->reasonForFailedInitialization();
+
+            // a test run is not started when code coverage was requested
+            // and cannot be collected
+            if (!$started && $reason !== null) {
+                $otrLogger->finishForTestRunThatWasNotStarted($outcome, $reason);
+            } else {
+                $otrLogger->finish($outcome);
+            }
         }
 
         if (!$extensionCapabilities->replacesResultOutput()) {
@@ -1782,7 +1790,7 @@ final readonly class Application
         // was known that the test run is not started: it is a complete
         // document only when its second part is written as well
         if ($otrLogger !== null) {
-            $otrLogger->finish($outcome);
+            $otrLogger->finishForTestRunThatWasNotStarted($outcome, trim($message));
         }
 
         // the subscribers of extensions are only notified when the
