@@ -284,7 +284,7 @@ jobs:
         run: php ./tools/composer install --no-ansi --no-interaction --no-progress
 
       - name: Run tests with PHPUnit
-        run: php ./phpunit --testsuite unit --order-by random --compact --display-all-issues
+        run: php ./phpunit --testsuite unit --order-by random --parallel=4 --compact --display-all-issues
 
   end-to-end-tests:
     name: End-to-End Tests
@@ -367,7 +367,7 @@ jobs:
         run: php ./tools/composer install --no-ansi --no-interaction --no-progress
 
       - name: Run tests with PHPUnit
-        run: php ./phpunit --testsuite end-to-end --order-by random --compact --display-all-issues
+        run: php ./phpunit --testsuite end-to-end --order-by random --parallel=4 --compact --display-all-issues
 
   code-coverage:
     name: Code Coverage

@@ -56,7 +56,7 @@ jobs:
 
         include:
           - phpunit-branch: "main"
-            phpunit-options: "--compact --display-all-issues"
+            phpunit-options: "--parallel=4 --compact --display-all-issues"
           - phpunit-branch: "13.5"
             phpunit-options: "--compact --display-all-issues"
           - phpunit-branch: "12.5"
