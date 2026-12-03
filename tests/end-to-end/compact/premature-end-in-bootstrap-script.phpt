@@ -15,6 +15,7 @@ require __DIR__ . '/../../bootstrap.php';
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Runtime: %s
 
 --- ENDED PREMATURELY
   Fatal error: Premature end of PHP process while the bootstrap script was loaded.

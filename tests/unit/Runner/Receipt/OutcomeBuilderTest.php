@@ -132,6 +132,22 @@ final class OutcomeBuilderTest extends AbstractEventTestCase
         $this->assertLessThanOrEqual($after, $outcome->endTime());
     }
 
+    public function testBuildsOutcomeOfTestRunThatWasNotStarted(): void
+    {
+        $before  = new DateTimeImmutable;
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatWasNotStarted(2);
+        $after   = new DateTimeImmutable;
+
+        $this->assertSame(Status::NotStarted, $outcome->status());
+        $this->assertFalse($outcome->hasStopCondition());
+        $this->assertSame(2, $outcome->shellExitCode());
+        $this->assertSame(0.0, $outcome->duration());
+        $this->assertSame(0, $outcome->numberOfTestsRun());
+        $this->assertSame(0, $outcome->numberOfAssertions());
+        $this->assertGreaterThanOrEqual($before, $outcome->endTime());
+        $this->assertLessThanOrEqual($after, $outcome->endTime());
+    }
+
     public function testBuildsOutcomeOfTestRunThatCrashed(): void
     {
         $outcome = (new OutcomeBuilder)->buildForTestRunThatDidNotReachItsEnd(Status::Crashed, null, 255, 0.5);

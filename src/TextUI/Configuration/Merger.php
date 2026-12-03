@@ -157,17 +157,12 @@ final readonly class Merger
         $cacheDirectory         = null;
         $coverageCacheDirectory = null;
 
-        if ($cliConfiguration->hasCacheDirectory() && Filesystem::createDirectory($cliConfiguration->cacheDirectory())) {
-            $cacheDirectory = realpath($cliConfiguration->cacheDirectory());
-        } elseif ($xmlConfiguration->phpunit()->hasCacheDirectory() && Filesystem::createDirectory($xmlConfiguration->phpunit()->cacheDirectory())) {
-            $cacheDirectory = realpath($xmlConfiguration->phpunit()->cacheDirectory());
+        // an empty value does not configure a cache directory
+        if ($cliConfiguration->hasCacheDirectory() && $cliConfiguration->cacheDirectory() !== '') {
+            $cacheDirectory = $this->cacheDirectory($cliConfiguration->cacheDirectory());
+        } elseif ($xmlConfiguration->phpunit()->hasCacheDirectory() && $xmlConfiguration->phpunit()->cacheDirectory() !== '') {
+            $cacheDirectory = $this->cacheDirectory($xmlConfiguration->phpunit()->cacheDirectory());
         }
-
-        // @codeCoverageIgnoreStart
-        if ($cacheDirectory === false) {
-            $cacheDirectory = null;
-        }
-        // @codeCoverageIgnoreEnd
 
         if ($cacheDirectory !== null) {
             $coverageCacheDirectory = $cacheDirectory . DIRECTORY_SEPARATOR . 'code-coverage';
@@ -1743,6 +1738,34 @@ final readonly class Merger
         }
 
         return false;
+    }
+
+    /**
+     * The directory is created so that its canonical path is known.
+     *
+     * A directory that cannot be created is not treated as a directory that
+     * is not configured: it is kept as it is configured, and the test runner
+     * does not start a test run with a cache directory it cannot write to.
+     *
+     * @param non-empty-string $directory
+     *
+     * @return non-empty-string
+     */
+    private function cacheDirectory(string $directory): string
+    {
+        if (!Filesystem::createDirectory($directory)) {
+            return $directory;
+        }
+
+        $canonicalDirectory = realpath($directory);
+
+        // @codeCoverageIgnoreStart
+        if ($canonicalDirectory === false) {
+            return $directory;
+        }
+        // @codeCoverageIgnoreEnd
+
+        return $canonicalDirectory;
     }
 
     /**

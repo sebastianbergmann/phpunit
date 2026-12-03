@@ -114,6 +114,18 @@ final class CodeCoverageTest extends TestCase
         $this->assertSame([], $collected->filter()->files());
     }
 
+    public function testHasNoReasonForFailedInitializationBeforeItIsInitialized(): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->never())
+            ->method($this->anything())
+            ->seal();
+
+        $this->assertNull(new CodeCoverage($emitter)->reasonForFailedInitialization());
+    }
+
     /**
      * @param list<string> $parameters
      */

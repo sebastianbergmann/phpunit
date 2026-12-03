@@ -9,6 +9,8 @@
  */
 namespace PHPUnit\TextUI\Output;
 
+use const PHP_EOL;
+use DateTimeImmutable;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -16,6 +18,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\Extension\ExtensionCapabilities;
+use PHPUnit\Runner\Receipt\Invocation;
+use PHPUnit\Runner\Receipt\OutcomeBuilder;
 use PHPUnit\TextUI\CliArguments\Builder as CliBuilder;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\Merger;
@@ -68,6 +72,130 @@ final class FacadeTest extends TestCase
         $this->assertInstanceOf(DefaultPrinter::class, $printer);
     }
 
+    public function testMessageBeforeResultFollowsProgressOutputThatDoesNotEndItsLastLine(): void
+    {
+        $printer = $this->bufferingPrinter();
+
+        new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
+        new ReflectionProperty(Facade::class, 'defaultProgressPrinter')->setValue(null, true);
+
+        Facade::printMessageBeforeResult('message');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame(PHP_EOL . PHP_EOL . 'message', $printer->buffer());
+    }
+
+    public function testMessageBeforeResultIsSeparatedFromResultWhenThereIsNoProgressOutput(): void
+    {
+        $printer = $this->bufferingPrinter();
+
+        new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
+        new ReflectionProperty(Facade::class, 'defaultProgressPrinter')->setValue(null, false);
+
+        Facade::printMessageBeforeResult('message');
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame('message' . PHP_EOL . PHP_EOL, $printer->buffer());
+    }
+
+    public function testPrintsRecordAndReceiptForTestRunThatWasNotStarted(): void
+    {
+        $printer = $this->bufferingPrinter();
+
+        new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
+
+        Facade::printTestRunThatWasNotStarted(
+            $this->configuration(['--compact']),
+            'Cannot open bootstrap script "does-not-exist.php"',
+            $this->invocation(),
+            (new OutcomeBuilder)->buildForTestRunThatWasNotStarted(2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertStringMatchesFormat(
+            <<<'EOT'
+PHPUnit %s by Sebastian Bergmann and contributors.
+
+Runtime:       PHP %s
+
+--- NOT STARTED
+  Cannot open bootstrap script "does-not-exist.php"
+
+--- RECEIPT
+Arguments: --compact
+Working directory: /path/to/project
+Started: 2026-12-04T10:00:00+00:00
+Ended: %s (not-started)
+Duration: 0.000 seconds
+Shell exit code: 2
+Tests: 0 run, 0 assertions
+
+EOT,
+            $printer->buffer(),
+        );
+    }
+
+    public function testLimitsMessageOfRecordForTestRunThatWasNotStarted(): void
+    {
+        $printer = $this->bufferingPrinter();
+
+        new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
+
+        Facade::printTestRunThatWasNotStarted(
+            $this->configuration(['--compact', '--details-limit', '6']),
+            'Cannot open bootstrap script "does-not-exist.php"',
+            $this->invocation(),
+            (new OutcomeBuilder)->buildForTestRunThatWasNotStarted(2),
+        );
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertStringContainsString(
+            '--- NOT STARTED' . PHP_EOL .
+            '  Cannot' . PHP_EOL .
+            '[truncated by --details-limit: 43 more characters]' . PHP_EOL,
+            $printer->buffer(),
+        );
+    }
+
+    private function invocation(): Invocation
+    {
+        return new Invocation(
+            '13.5.0',
+            null,
+            null,
+            '8.5.0',
+            ['--compact'],
+            '/path/to/project',
+            null,
+            null,
+            [],
+            [],
+            new DateTimeImmutable('2026-12-04T10:00:00+00:00'),
+        );
+    }
+
+    private function bufferingPrinter(): Printer
+    {
+        return new class implements Printer
+        {
+            private string $buffer = '';
+
+            public function print(string $buffer): void
+            {
+                $this->buffer .= $buffer;
+            }
+
+            public function flush(): void
+            {
+            }
+
+            public function buffer(): string
+            {
+                return $this->buffer;
+            }
+        };
+    }
+
     /**
      * @return list<non-empty-string>
      */
@@ -107,7 +235,7 @@ final class FacadeTest extends TestCase
         $property->setValue(null, new EventFacade);
 
         try {
-            return Facade::init($configuration, ExtensionCapabilities::none());
+            return Facade::init($configuration, ExtensionCapabilities::none(), '/path/to/project');
         } finally {
             $property->setValue(null, $facade);
         }

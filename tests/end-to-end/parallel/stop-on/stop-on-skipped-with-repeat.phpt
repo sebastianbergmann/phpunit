@@ -21,6 +21,8 @@ Parallel:      2 workers
 
 FS
 
+The test run was stopped by --stop-on-skipped.
+
 Time: %s, Memory: %s
 
 There was 1 failure:

@@ -34,6 +34,7 @@ use function stream_get_contents;
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Runner\DirectoryDoesNotExistException;
 use PHPUnit\Runner\Exception;
+use PHPUnit\Runner\FileCannotBeWrittenException;
 use PHPUnit\Util\Filesystem;
 
 /**
@@ -246,12 +247,10 @@ final class DefaultTestRunHistory implements TestRunHistory
             throw new DirectoryDoesNotExistException(dirname($this->filename));
         }
 
-        $handle = fopen($this->filename, 'c+');
+        $handle = @fopen($this->filename, 'c+');
 
         if ($handle === false) {
-            // @codeCoverageIgnoreStart
-            return;
-            // @codeCoverageIgnoreEnd
+            throw new FileCannotBeWrittenException($this->filename);
         }
 
         flock($handle, LOCK_EX);

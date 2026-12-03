@@ -14,6 +14,7 @@ use function sys_get_temp_dir;
 use Exception;
 use PHPUnit\Event\AbstractEventTestCase;
 use PHPUnit\Event\Code\ThrowableBuilder;
+use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Test\ConsideredRisky;
 use PHPUnit\Event\Test\MarkedIncomplete;
@@ -35,7 +36,7 @@ final class SubscriberTest extends AbstractEventTestCase
     public function testMarkedIncompleteSubscriberForwardsToHandler(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-subscriber-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new MarkedIncomplete(
@@ -53,7 +54,7 @@ final class SubscriberTest extends AbstractEventTestCase
     public function testConsideredRiskySubscriberForwardsToHandler(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-subscriber-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new ConsideredRisky(
@@ -71,7 +72,7 @@ final class SubscriberTest extends AbstractEventTestCase
     public function testSkippedSubscriberForwardsToHandler(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-subscriber-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new Skipped(
@@ -99,7 +100,7 @@ final class SubscriberTest extends AbstractEventTestCase
             ->method('persistAndPrune')
             ->seal();
 
-        $handler = new TestRunHistoryHandler($cache, new Facade, true);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), true);
 
         $subscriber = new TestRunnerExecutionAbortedSubscriber($handler);
         $subscriber->notify(new ExecutionAborted($this->telemetryInfo()));

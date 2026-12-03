@@ -43,7 +43,7 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Fatal error: Premature end of PHP process while the bootstrap script was loaded.
 <?xml version="1.0"?>
-<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.6.0">
+<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.7.0">
  <infrastructure>
   <hostName>%s</hostName>
   <userName>%s</userName>
@@ -67,6 +67,7 @@ Fatal error: Premature end of PHP process while the bootstrap script was loaded.
  <e:finished id="0" time="%s">
   <attachments>
    <phpunit:outcome status="ended-prematurely" shellExitCode="2" time="%s" duration="%s">
+    <phpunit:reason>Fatal error: Premature end of PHP process while the bootstrap script was loaded.</phpunit:reason>
     <phpunit:tests run="0" assertions="0" errored="0" failed="0" skipped="0" incomplete="0" risky="0"/>
     <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
     <phpunit:issuesTriggeredByTestRunner errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>

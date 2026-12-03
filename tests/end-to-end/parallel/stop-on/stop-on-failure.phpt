@@ -28,6 +28,8 @@ Parallel:      2 workers
 
 F
 
+The test run was stopped by --stop-on-failure.
+
 Time: %s, Memory: %s
 
 There was 1 failure:

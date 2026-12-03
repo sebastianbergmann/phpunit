@@ -152,6 +152,7 @@ use PHPUnit\TextUI\XmlConfiguration\Configuration as XmlConfiguration;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 use PHPUnit\TextUI\XmlConfiguration\Loader;
 use PHPUnit\Util\DifferBuilder;
+use PHPUnit\Util\Filesystem;
 use PHPUnit\Util\Http\PhpDownloader;
 use SebastianBergmann\Timer\Duration;
 use SebastianBergmann\Timer\Timer;
@@ -214,6 +215,12 @@ final readonly class Application
             // test run that does not reach its end is reported as such
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
 
+            // this is checked before the bootstrap script, the extensions, or
+            // the tests are executed
+            if ($this->writesToCacheDirectory($configuration, $cliConfiguration)) {
+                $this->exitWhenCacheDirectoryCannotBeUsed($configuration, $invocation, $otrLogger, $jsonLogger);
+            }
+
             DifferBuilder::configureComparatorFactory();
 
             if ($configuration->hasTimeout()) {
@@ -225,7 +232,9 @@ final readonly class Application
                         Result::EXCEPTION,
                         true,
                         $configuration,
+                        null,
                         $invocation,
+                        $otrLogger,
                         $jsonLogger,
                         null,
                     );
@@ -239,9 +248,9 @@ final readonly class Application
                 // because it does not end after its time limit was exceeded
                 // is a test run that could not be started
                 TimeLimitHandler::stopTestRunUsing(
-                    function (string $message) use ($configuration, $invocation, $jsonLogger): never
+                    function (string $message) use ($configuration, $invocation, $otrLogger, $jsonLogger): never
                     {
-                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, $invocation, $jsonLogger, null);
+                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, null, $invocation, $otrLogger, $jsonLogger, null);
                     },
                 );
             }
@@ -284,7 +293,7 @@ final readonly class Application
             try {
                 new BootstrapLoader($this->emitter)->handle($configuration);
             } catch (BootstrapScriptDoesNotExistException|BootstrapScriptException $e) {
-                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'bootstrap');
+                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, null, $invocation, $otrLogger, $jsonLogger, 'bootstrap');
             }
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
@@ -317,6 +326,7 @@ final readonly class Application
             $printer = OutputFacade::init(
                 $configuration,
                 $extensionCapabilities,
+                $invocation->workingDirectory(),
             );
 
             if ($configuration->debug()) {
@@ -369,7 +379,7 @@ final readonly class Application
                 $jsonLogger,
             );
 
-            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $invocation, $jsonLogger);
+            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger);
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
@@ -382,7 +392,9 @@ final readonly class Application
                     Result::EXCEPTION,
                     true,
                     $configuration,
+                    $extensionCapabilities,
                     $invocation,
+                    $otrLogger,
                     $jsonLogger,
                     null,
                 );
@@ -417,14 +429,6 @@ final readonly class Application
 
             if ($selection !== null && !$selection->isEverything()) {
                 $selectedTests = $selection->tests();
-            }
-
-            if (!$configuration->debug() && !$extensionCapabilities->replacesOutput()) {
-                $this->writeRuntimeInformation($printer, $configuration);
-                $this->writeRandomSeedInformation($printer, $configuration, $testSuite, $selectedTests);
-                $this->writeTestSelectionInformation($printer, $configuration, $selection);
-
-                $printer->print(PHP_EOL);
             }
 
             $this->registerInterruptHandler();
@@ -476,11 +480,24 @@ final readonly class Application
                         );
                     },
                 );
+            }
 
-                // the tests are executed: the time it takes to do so is
-                // part of what is reported
-                $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $otrLogger, $jsonLogger);
+            // the runtime information, which begins with the version, is
+            // printed next, and the tests are executed after that: from
+            // here on, the version is not printed a second time for a test
+            // run that does not reach its end, and the time it takes to
+            // execute the tests is part of what is reported
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $otrLogger, $jsonLogger);
 
+            if (!$configuration->debug() && !$extensionCapabilities->replacesOutput()) {
+                $this->writeRuntimeInformation($printer, $configuration);
+                $this->writeRandomSeedInformation($printer, $configuration, $testSuite, $selectedTests);
+                $this->writeTestSelectionInformation($printer, $configuration, $selection);
+
+                $printer->print(PHP_EOL);
+            }
+
+            if ($started) {
                 if ($configuration->numberOfParallelWorkers() > 1) {
                     new ParallelTestRunner()->run(
                         $configuration,
@@ -633,6 +650,30 @@ final readonly class Application
             );
         }
 
+        $stopCondition = TestResultFacade::stopCondition();
+
+        // a test run that was stopped does not look different from one that
+        // ran every selected test when a test failed or errored: the summary
+        // then says "FAILURES!" or "ERRORS!" either way. The compact output
+        // names the setting in the receipt of the test run. Output that is
+        // not PHPUnit's own is left alone: stopping a test run this way is
+        // not an exception, as an interruption and an exceeded time limit are
+        if ($status === Status::Stopped &&
+            $stopCondition !== null &&
+            !$configuration->outputIsCompact() &&
+            !$extensionCapabilities->replacesResultOutput() &&
+            !$configuration->debug()) {
+            $this->printAbortMessage(
+                $printer,
+                $configuration,
+                $extensionCapabilities,
+                sprintf(
+                    'The test run was stopped by --stop-on-%s.',
+                    $stopCondition->value,
+                ),
+            );
+        }
+
         if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
             OutputFacade::printResult(
                 $result,
@@ -689,7 +730,15 @@ final readonly class Application
         );
 
         if ($otrLogger !== null) {
-            $otrLogger->finish($outcome);
+            $reason = CodeCoverage::instance()->reasonForFailedInitialization();
+
+            // a test run is not started when code coverage was requested
+            // and cannot be collected
+            if (!$started && $reason !== null) {
+                $otrLogger->finishForTestRunThatWasNotStarted($outcome, $reason);
+            } else {
+                $otrLogger->finish($outcome);
+            }
         }
 
         if (!$extensionCapabilities->replacesResultOutput()) {
@@ -777,14 +826,14 @@ final readonly class Application
         }
     }
 
-    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, Invocation $invocation, ?JsonLogger $jsonLogger): TestSuite
+    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): TestSuite
     {
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
         } catch (TestFileCannotBeLoadedException $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger, 'test-suite-loading');
         } catch (Exception $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger, 'test-suite-loading');
         }
     }
 
@@ -1946,6 +1995,7 @@ final readonly class Application
             new TestRunHistoryHandler(
                 $testRunHistory,
                 EventFacade::instance(),
+                $this->emitter,
                 $this->everyTestThatExistsIsRun($configuration, $cliConfiguration),
             );
 
@@ -2124,15 +2174,13 @@ final readonly class Application
 
     private function printAbortMessage(Printer $printer, Configuration $configuration, ExtensionCapabilities $extensionCapabilities, string $message): void
     {
-        if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
-            $printer->print(PHP_EOL . PHP_EOL);
-        }
-
-        $printer->print($message);
-
         if ($extensionCapabilities->replacesResultOutput() || $configuration->debug()) {
-            $printer->print(PHP_EOL);
+            $printer->print($message . PHP_EOL);
+
+            return;
         }
+
+        OutputFacade::printMessageBeforeResult($message);
     }
 
     /**
@@ -2283,7 +2331,7 @@ final readonly class Application
         }
 
         // the runtime information, which begins with the version, is
-        // printed when the tests are about to be executed
+        // printed right after the timer was started
         $versionWasPrinted = $timer !== null || $duration !== null;
 
         $description                 = null;
@@ -2300,10 +2348,6 @@ final readonly class Application
                 print PHP_EOL;
             }
         } elseif (!$replacesResultOutput && $configuration->outputIsCompact()) {
-            if (!$versionWasPrinted) {
-                print Version::getVersionString() . PHP_EOL . PHP_EOL;
-            }
-
             $detailsDoNotHaveToBePrinted = true;
 
             $text = trim($message);
@@ -2316,7 +2360,7 @@ final readonly class Application
                 $text .= "\n\n" . $description;
             }
 
-            OutputFacade::printPrematureEnd($configuration, $output, $text, $invocation, $outcome);
+            OutputFacade::printPrematureEnd($configuration, !$versionWasPrinted, $output, $text, $invocation, $outcome);
         } else {
             if (!$versionWasPrinted && $status === Status::EndedPrematurely) {
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;
@@ -2470,16 +2514,119 @@ final readonly class Application
     }
 
     /**
-     * @param ?non-empty-string $phase
+     * A cache directory that is configured has to be usable. The commands
+     * that list what the test suite contains, and the commands that only
+     * read test impact data, do not write to it, unless they are asked to
+     * cache the test index.
      */
-    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
+    private function writesToCacheDirectory(Configuration $configuration, CliConfiguration $cliConfiguration): bool
+    {
+        if (!$configuration->hasCacheDirectory()) {
+            return false;
+        }
+
+        if ($configuration->cacheTestIndex()) {
+            return true;
+        }
+
+        return !$cliConfiguration->listSuites() &&
+               !$cliConfiguration->listGroups() &&
+               !$cliConfiguration->listTestIds() &&
+               !$cliConfiguration->listTests() &&
+               !$cliConfiguration->hasListTestsXml() &&
+               !$cliConfiguration->listTestFiles() &&
+               !$cliConfiguration->hasListTestsThatDependOn() &&
+               !$cliConfiguration->explainImpacted();
+    }
+
+    /**
+     * A test run is not started when the test run history, the test index,
+     * or the cache of the static analysis for code coverage cannot be written
+     * to where the configuration says they have to be written to.
+     */
+    private function exitWhenCacheDirectoryCannotBeUsed(Configuration $configuration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
+    {
+        $directory = $configuration->cacheDirectory();
+
+        if (!Filesystem::createDirectory($directory)) {
+            $this->exitBecauseTestRunCannotBeStarted(
+                sprintf(
+                    'Cache directory "%s" cannot be created',
+                    $directory,
+                ),
+                Result::EXCEPTION,
+                true,
+                $configuration,
+                null,
+                $invocation,
+                $otrLogger,
+                $jsonLogger,
+                null,
+            );
+        }
+
+        if (!Filesystem::isWritableDirectory($directory)) {
+            $this->exitBecauseTestRunCannotBeStarted(
+                sprintf(
+                    'Cache directory "%s" cannot be written to',
+                    $directory,
+                ),
+                Result::EXCEPTION,
+                true,
+                $configuration,
+                null,
+                $invocation,
+                $otrLogger,
+                $jsonLogger,
+                null,
+            );
+        }
+    }
+
+    /**
+     * The compact output ends with the receipt of the test run, unless
+     * something else is printed in its place.
+     *
+     * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
+     */
+    private function receiptIsPrinted(Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities): bool
+    {
+        if (!$configuration->outputIsCompact() || $configuration->outputIsJson() || $configuration->debug()) {
+            return false;
+        }
+
+        if ($extensionCapabilities === null) {
+            return true;
+        }
+
+        return !$extensionCapabilities->replacesResultOutput();
+    }
+
+    /**
+     * A test run that is not started has no result. It has a receipt: what
+     * was to be run, and that no test was run.
+     *
+     * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
+     * @param ?non-empty-string      $phase
+     */
+    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, ?string $phase): never
     {
         // the test runner ends the process itself
         ShutdownHandler::doNotReportPrematureEnd();
 
-        // the message is part of the result of the test run in JSON format,
-        // which is the only output when it was asked for with --json
-        if (!$configuration->outputIsJson()) {
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatWasNotStarted($shellExitCode);
+
+        if ($this->receiptIsPrinted($configuration, $extensionCapabilities)) {
+            OutputFacade::printTestRunThatWasNotStarted(
+                $configuration,
+                trim($message),
+                $invocation,
+                $outcome,
+            );
+        } elseif (!$configuration->outputIsJson()) {
+            // the message is part of the result of the test run in JSON
+            // format, which is the only output when it was asked for with
+            // --json
             if ($printVersion) {
                 print Version::getVersionString() . PHP_EOL . PHP_EOL;
             }
@@ -2487,10 +2634,22 @@ final readonly class Application
             print $message . PHP_EOL;
         }
 
+        // the logfile was opened, and its first part was written, before it
+        // was known that the test run is not started: it is a complete
+        // document only when its second part is written as well
+        if ($otrLogger !== null) {
+            $otrLogger->finishForTestRunThatWasNotStarted($outcome, trim($message));
+        }
+
+        // the subscribers of extensions are only notified when the
+        // extensions were loaded before it was known that the test run is
+        // not started: an event that is emitted before that is not delivered
+        $this->emitter->applicationFinished($outcome);
+
         if ($jsonLogger !== null) {
             $jsonLogger->finishForTestRunThatWasNotStarted(
                 $invocation,
-                $shellExitCode,
+                $outcome,
                 $message,
                 $phase,
             );

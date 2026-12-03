@@ -99,6 +99,11 @@ final class CodeCoverage
     private array $heldBack              = [];
     private bool $collectsBranchCoverage = false;
     private bool $collectsPathCoverage   = false;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $reasonForFailedInitialization = null;
     private readonly Emitter $emitter;
     private bool $recordTestImpactData                        = false;
     private bool $collectForTestImpactDataOnly                = false;
@@ -212,6 +217,20 @@ final class CodeCoverage
         }
 
         $coverageCacheDirectory = $this->coverageCacheDirectory($configuration);
+
+        // the library that collects code coverage does not expect a
+        // directory that it cannot create or write to
+        if ($coverageCacheDirectory !== null &&
+            (!Filesystem::createDirectory($coverageCacheDirectory) || !Filesystem::isWritableDirectory($coverageCacheDirectory))) {
+            $this->emitter->testRunnerTriggeredPhpunitWarning(
+                sprintf(
+                    'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
+                    $coverageCacheDirectory,
+                ),
+            );
+
+            $coverageCacheDirectory = null;
+        }
 
         if ($coverageCacheDirectory !== null) {
             $this->codeCoverage()->cacheStaticAnalysis($coverageCacheDirectory);
@@ -513,6 +532,14 @@ final class CodeCoverage
     public function isActive(): bool
     {
         return $this->codeCoverage !== null;
+    }
+
+    /**
+     * @return ?non-empty-string why code coverage cannot be collected although it was requested, null when it can be collected or was not requested
+     */
+    public function reasonForFailedInitialization(): ?string
+    {
+        return $this->reasonForFailedInitialization;
     }
 
     public function codeCoverage(): \SebastianBergmann\CodeCoverage\CodeCoverage
@@ -1274,13 +1301,24 @@ final class CodeCoverage
                 $this->testImpactData = new DefaultTestImpactData;
             }
 
-            $this->collectsBranchCoverage = $branchCoverage;
-            $this->collectsPathCoverage   = $pathCoverage;
+            $this->collectsBranchCoverage        = $branchCoverage;
+            $this->collectsPathCoverage          = $pathCoverage;
+            $this->reasonForFailedInitialization = null;
         } catch (CodeCoverageException $e) {
             $message = $e->getMessage();
 
             if ($message === '') {
                 $message = 'Code coverage cannot be initialized';
+            }
+
+            /*
+             * A test run that only collects code coverage so that it can
+             * record what the tests executed is started without it: there is
+             * no failed initialization that is the reason for a test run
+             * that is not started.
+             */
+            if (!$onlyRequestedForTestImpactData) {
+                $this->reasonForFailedInitialization = $message;
             }
 
             /*

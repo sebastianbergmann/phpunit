@@ -63,10 +63,10 @@ final readonly class ResultPrinter
     /**
      * @param non-negative-int $triggeringTestsLimit
      */
-    public function __construct(Printer $printer, bool $displayDetailsOnIncompleteTests, bool $displayDetailsOnSkippedTests, bool $displayDetailsOnTestsThatTriggerDeprecations, bool $displayDetailsOnTestsThatTriggerErrors, bool $displayDetailsOnTestsThatTriggerNotices, bool $displayDetailsOnTestsThatTriggerWarnings, bool $displayDetailsOnPhpunitDeprecations, bool $displayDetailsOnPhpunitNotices, int $triggeringTestsLimit, bool $displayPropertyStatistics, ?DetailsLimit $detailsLimit)
+    public function __construct(Printer $printer, bool $displayDetailsOnIncompleteTests, bool $displayDetailsOnSkippedTests, bool $displayDetailsOnTestsThatTriggerDeprecations, bool $displayDetailsOnTestsThatTriggerErrors, bool $displayDetailsOnTestsThatTriggerNotices, bool $displayDetailsOnTestsThatTriggerWarnings, bool $displayDetailsOnPhpunitDeprecations, bool $displayDetailsOnPhpunitNotices, int $triggeringTestsLimit, bool $displayPropertyStatistics, ?DetailsLimit $detailsLimit, string $workingDirectory)
     {
         $this->printer                                      = $printer;
-        $this->renderer                                     = new Renderer($printer, $detailsLimit);
+        $this->renderer                                     = new Renderer($printer, $detailsLimit, $workingDirectory);
         $this->displayDetailsOnIncompleteTests              = $displayDetailsOnIncompleteTests;
         $this->displayDetailsOnSkippedTests                 = $displayDetailsOnSkippedTests;
         $this->displayDetailsOnTestsThatTriggerDeprecations = $displayDetailsOnTestsThatTriggerDeprecations;
@@ -463,7 +463,7 @@ final readonly class ResultPrinter
 
             $seen[$key] = true;
 
-            $this->renderer->printHeader($type, $event->file() . ':' . $event->line());
+            $this->renderer->printHeader($type, $this->renderer->location($event->file(), $event->line()));
 
             $this->renderer->printBody(trim($event->message()));
         }
@@ -533,7 +533,7 @@ final readonly class ResultPrinter
         }
 
         foreach ($issues as $issue) {
-            $this->renderer->printHeader($type, $issue->file() . ':' . $issue->line());
+            $this->renderer->printHeader($type, $this->renderer->location($issue->file(), $issue->line()));
 
             $this->renderer->printBody(trim($issue->description()));
 
@@ -554,7 +554,7 @@ final readonly class ResultPrinter
                     $location = $triggeringTest['test']->id();
 
                     if ($triggeringTest['test']->isTestMethod()) {
-                        $location .= ' (' . $triggeringTest['test']->file() . ':' . $triggeringTest['test']->line() . ')';
+                        $location .= ' (' . $this->renderer->location($triggeringTest['test']->file(), $triggeringTest['test']->line()) . ')';
                     }
 
                     $this->renderer->printBody('Triggered by: ' . $location);

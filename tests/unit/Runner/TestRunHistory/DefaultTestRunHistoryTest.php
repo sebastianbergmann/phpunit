@@ -14,6 +14,8 @@ use function file_get_contents;
 use function file_put_contents;
 use function is_file;
 use function json_encode;
+use function mkdir;
+use function rmdir;
 use function sys_get_temp_dir;
 use function tempnam;
 use function uniqid;
@@ -24,6 +26,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Runner\DirectoryDoesNotExistException;
+use PHPUnit\Runner\FileCannotBeWrittenException;
 
 #[CoversClass(DefaultTestRunHistory::class)]
 #[Small]
@@ -210,6 +213,25 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->expectException(DirectoryDoesNotExistException::class);
 
         $cache->persist();
+    }
+
+    public function testPersistThrowsExceptionWhenFileCannotBeWritten(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-cache-' . uniqid();
+
+        $cache = new DefaultTestRunHistory($directory);
+
+        // a file cannot be written where a directory is
+        mkdir($directory);
+
+        try {
+            $this->expectException(FileCannotBeWrittenException::class);
+            $this->expectExceptionMessageIsOrContains('File "' . $directory . '" cannot be written');
+
+            $cache->persist();
+        } finally {
+            rmdir($directory);
+        }
     }
 
     public function testPersistKeepsResultsRecordedByConcurrentTestRun(): void
