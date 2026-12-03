@@ -4,7 +4,8 @@
         "phpstan/extension-installer": "^1.4.3",
         "phpstan/phpstan-strict-rules": "^2.1.2",
         "ergebnis/phpstan-rules": "^2.19.0",
-        "phpstan/phpstan-deprecation-rules": "^2.0.6"
+        "phpstan/phpstan-deprecation-rules": "^2.0.6",
+        "phpstan/phpstan-phpunit": "2.1.7"
     },
     "config": {
         "allow-plugins": {

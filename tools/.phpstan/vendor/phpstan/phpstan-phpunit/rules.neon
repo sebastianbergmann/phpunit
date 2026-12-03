@@ -1,0 +1,85 @@
+conditionalTags:
+	PHPStan\Rules\PHPUnit\AssertSameBooleanExpectedRule:
+		phpstan.rules.rule: %phpunit.assertSameBooleanExpected%
+	PHPStan\Rules\PHPUnit\AssertSameNullExpectedRule:
+		phpstan.rules.rule: %phpunit.assertSameNullExpected%
+	PHPStan\Rules\PHPUnit\AssertSameWithCountRule:
+		phpstan.rules.rule: %phpunit.assertSameWithCount%
+	PHPStan\Rules\PHPUnit\ClassCoversExistsRule:
+		phpstan.rules.rule: %phpunit.classCoversExists%
+	PHPStan\Rules\PHPUnit\ClassMethodCoversExistsRule:
+		phpstan.rules.rule: %phpunit.classMethodCoversExists%
+	PHPStan\Rules\PHPUnit\MockMethodCallRule:
+		phpstan.rules.rule: %phpunit.mockMethodCall%
+	PHPStan\Rules\PHPUnit\NoMissingSpaceInClassAnnotationRule:
+		phpstan.rules.rule: %phpunit.noMissingSpaceInClassAnnotation%
+	PHPStan\Rules\PHPUnit\NoMissingSpaceInMethodAnnotationRule:
+		phpstan.rules.rule: %phpunit.noMissingSpaceInMethodAnnotation%
+	PHPStan\Rules\PHPUnit\ShouldCallParentMethodsRule:
+		phpstan.rules.rule: %phpunit.shouldCallParentMethods%
+	PHPStan\Rules\PHPUnit\DataProviderDeclarationRule:
+		phpstan.rules.rule: %phpunit.dataProviderDeclaration%
+	PHPStan\Rules\PHPUnit\AttributeRequiresPhpVersionRule:
+		phpstan.rules.rule: %phpunit.attributeRequiresPhpVersion%
+	PHPStan\Rules\PHPUnit\AssertEqualsIsDiscouragedRule:
+		phpstan.rules.rule: %phpunit.assertEqualsIsDiscouraged%
+	PHPStan\Rules\PHPUnit\AssertEmptyIsDiscouragedRule:
+		phpstan.rules.rule: %phpunit.assertEmptyIsDiscouraged%
+	PHPStan\Rules\PHPUnit\DataProviderDataRule:
+		phpstan.rules.rule: %phpunit.dataProviderData%
+	PHPStan\Rules\PHPUnit\ClassAttributeRequiresPhpVersionRule:
+		phpstan.rules.rule: %phpunit.classAttributeRequiresPhpVersion%
+	PHPStan\Rules\PHPUnit\EmptyDataProviderRule:
+		phpstan.rules.rule: %phpunit.emptyDataProvider%
+
+services:
+	-
+		class: PHPStan\Rules\PHPUnit\AssertSameBooleanExpectedRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\AssertSameNullExpectedRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\AssertSameWithCountRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\ClassCoversExistsRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\ClassMethodCoversExistsRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\MockMethodCallRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\NoMissingSpaceInClassAnnotationRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\NoMissingSpaceInMethodAnnotationRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\ShouldCallParentMethodsRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\DataProviderDeclarationRule
+		arguments:
+			checkFunctionNameCase: %checkFunctionNameCase%
+			deprecationRulesInstalled: %deprecationRulesInstalled%
+
+	-
+		class: PHPStan\Rules\PHPUnit\AttributeRequiresPhpVersionRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\AssertEqualsIsDiscouragedRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\AssertEmptyIsDiscouragedRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\DataProviderDataRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\ClassAttributeRequiresPhpVersionRule
+
+	-
+		class: PHPStan\Rules\PHPUnit\EmptyDataProviderRule

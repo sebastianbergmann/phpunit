@@ -12,7 +12,7 @@ final class GeneratedConfig
 	public const EXTENSIONS = array (
   'ergebnis/phpstan-rules' => 
   array (
-    'install_path' => '/usr/local/src/phpunit/tools/.phpstan/vendor/ergebnis/phpstan-rules',
+    'install_path' => '/Users/m.staab/dvl/phpunit/tools/.phpstan/vendor/ergebnis/phpstan-rules',
     'relative_install_path' => '../../../ergebnis/phpstan-rules',
     'extra' => 
     array (
@@ -26,7 +26,7 @@ final class GeneratedConfig
   ),
   'phpstan/phpstan-deprecation-rules' => 
   array (
-    'install_path' => '/usr/local/src/phpunit/tools/.phpstan/vendor/phpstan/phpstan-deprecation-rules',
+    'install_path' => '/Users/m.staab/dvl/phpunit/tools/.phpstan/vendor/phpstan/phpstan-deprecation-rules',
     'relative_install_path' => '../../phpstan-deprecation-rules',
     'extra' => 
     array (
@@ -38,9 +38,24 @@ final class GeneratedConfig
     'version' => '2.0.6',
     'phpstanVersionConstraint' => '>=2.3.6.0-dev, <3.0.0.0-dev',
   ),
+  'phpstan/phpstan-phpunit' => 
+  array (
+    'install_path' => '/Users/m.staab/dvl/phpunit/tools/.phpstan/vendor/phpstan/phpstan-phpunit',
+    'relative_install_path' => '../../phpstan-phpunit',
+    'extra' => 
+    array (
+      'includes' => 
+      array (
+        0 => 'extension.neon',
+        1 => 'rules.neon',
+      ),
+    ),
+    'version' => '2.1.7',
+    'phpstanVersionConstraint' => '>=2.3.6.0-dev, <3.0.0.0-dev',
+  ),
   'phpstan/phpstan-strict-rules' => 
   array (
-    'install_path' => '/usr/local/src/phpunit/tools/.phpstan/vendor/phpstan/phpstan-strict-rules',
+    'install_path' => '/Users/m.staab/dvl/phpunit/tools/.phpstan/vendor/phpstan/phpstan-strict-rules',
     'relative_install_path' => '../../phpstan-strict-rules',
     'extra' => 
     array (
