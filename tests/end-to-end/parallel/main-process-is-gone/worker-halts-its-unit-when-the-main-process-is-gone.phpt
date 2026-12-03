@@ -2,12 +2,28 @@
 The workers of phpunit --parallel=2 whose main process is gone let the test that they are running finish, start no further test of its class, run tearDownAfterClass(), and end
 --FILE--
 <?php declare(strict_types=1);
-$prefix = sys_get_temp_dir() . '/phpunit-parallel-main-process-is-gone';
-$files  = ['.A.pid', '.B.pid', '.A.marker', '.B.marker', '.killed'];
+// The main process and its workers use a directory for temporary files of
+// their own, so that the files that the main process holds a lock on are the
+// only ones there besides those of the tests
+$directory = sys_get_temp_dir() . '/phpunit-parallel-main-process-is-gone';
 
-foreach ($files as $suffix) {
-    @unlink($prefix . $suffix);
-}
+$clean = static function () use ($directory): void
+{
+    foreach (glob($directory . '/*') ?: [] as $file) {
+        @unlink($file);
+    }
+
+    @rmdir($directory);
+};
+
+$clean();
+mkdir($directory);
+
+putenv('TMPDIR=' . $directory);
+putenv('TMP=' . $directory);
+putenv('TEMP=' . $directory);
+
+$prefix = $directory . '/phpunit-parallel-main-process-is-gone';
 
 $mainProcess = proc_open(
     [
@@ -35,6 +51,34 @@ for ($waited = 0; $waited < 3000 && !(is_file($prefix . '.A.pid') && is_file($pr
 proc_terminate($mainProcess, 9);
 
 while (proc_get_status($mainProcess)['running']) {
+    usleep(10000);
+}
+
+// a worker knows that the main process is gone once it can lock the file that
+// the main process held a lock on for as long as it lived; on Windows, the
+// locks of a process that was ended are released some time after it ended
+$released = static function () use ($directory): bool
+{
+    foreach (glob($directory . '/*') ?: [] as $file) {
+        $handle = @fopen($file, 'rb');
+
+        if ($handle === false) {
+            continue;
+        }
+
+        $lockable = flock($handle, LOCK_SH | LOCK_NB);
+
+        fclose($handle);
+
+        if (!$lockable) {
+            return false;
+        }
+    }
+
+    return true;
+};
+
+for ($waited = 0; $waited < 1000 && !$released(); $waited++) {
     usleep(10000);
 }
 
@@ -76,9 +120,7 @@ foreach ($pipes as $pipe) {
 
 proc_close($mainProcess);
 
-foreach ($files as $suffix) {
-    @unlink($prefix . $suffix);
-}
+$clean();
 --EXPECT--
 A:
 testIsRunningWhenTheMainProcessIsKilled
