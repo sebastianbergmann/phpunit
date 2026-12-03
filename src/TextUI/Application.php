@@ -127,6 +127,7 @@ use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 use PHPUnit\TextUI\XmlConfiguration\Loader;
 use PHPUnit\Util\DifferBuilder;
 use PHPUnit\Util\ExcludeList;
+use PHPUnit\Util\Filesystem;
 use PHPUnit\Util\Http\PhpDownloader;
 use SebastianBergmann\Timer\Duration;
 use SebastianBergmann\Timer\Timer;
@@ -193,6 +194,12 @@ final readonly class Application
             // written or the test runner ends the process on purpose, a
             // test run that does not reach its end is reported as such
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
+
+            // this is checked before the bootstrap script, the extensions, or
+            // the tests are executed
+            if ($this->writesToCacheDirectory($configuration, $cliConfiguration)) {
+                $this->exitWhenCacheDirectoryCannotBeUsed($configuration, $invocation, $jsonLogger);
+            }
 
             DifferBuilder::configureComparatorFactory();
 
@@ -1651,6 +1658,69 @@ final readonly class Application
         print Version::getVersionString() . PHP_EOL . PHP_EOL . $message . PHP_EOL;
 
         exit(Result::EXCEPTION);
+    }
+
+    /**
+     * A cache directory that is configured has to be usable. The commands
+     * that list what the test suite contains do not write to it, unless
+     * they are asked to cache the test index.
+     */
+    private function writesToCacheDirectory(Configuration $configuration, CliConfiguration $cliConfiguration): bool
+    {
+        if (!$configuration->hasCacheDirectory()) {
+            return false;
+        }
+
+        if ($configuration->cacheTestIndex()) {
+            return true;
+        }
+
+        return !$cliConfiguration->listSuites() &&
+               !$cliConfiguration->listGroups() &&
+               !$cliConfiguration->listTestIds() &&
+               !$cliConfiguration->listTests() &&
+               !$cliConfiguration->hasListTestsXml() &&
+               !$cliConfiguration->listTestFiles();
+    }
+
+    /**
+     * A test run is not started when the test run history, the test index,
+     * or the cache of the static analysis for code coverage cannot be written
+     * to where the configuration says they have to be written to.
+     */
+    private function exitWhenCacheDirectoryCannotBeUsed(Configuration $configuration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    {
+        $directory = $configuration->cacheDirectory();
+
+        if (!Filesystem::createDirectory($directory)) {
+            $this->exitBecauseTestRunCannotBeStarted(
+                sprintf(
+                    'Cache directory "%s" cannot be created',
+                    $directory,
+                ),
+                Result::EXCEPTION,
+                true,
+                $configuration,
+                $invocation,
+                $jsonLogger,
+                null,
+            );
+        }
+
+        if (!Filesystem::isWritableDirectory($directory)) {
+            $this->exitBecauseTestRunCannotBeStarted(
+                sprintf(
+                    'Cache directory "%s" cannot be written to',
+                    $directory,
+                ),
+                Result::EXCEPTION,
+                true,
+                $configuration,
+                $invocation,
+                $jsonLogger,
+                null,
+            );
+        }
     }
 
     /**

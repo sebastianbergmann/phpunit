@@ -23,6 +23,7 @@
         <testsuite name="end-to-end">
             <directory suffix=".phpt" groups="baseline">tests/end-to-end/baseline</directory>
             <directory suffix=".phpt" groups="cli">tests/end-to-end/check-php-configuration</directory>
+            <directory suffix=".phpt" groups="cli,configuration">tests/end-to-end/cli/cache-directory</directory>
             <directory suffix=".phpt" groups="cli">tests/end-to-end/cli/columns</directory>
             <directory suffix=".phpt" groups="cli,test-selection">tests/end-to-end/cli/configuration-file-based-test-selection</directory>
             <directory suffix=".phpt" groups="cli">tests/end-to-end/cli/conflicting-options</directory>

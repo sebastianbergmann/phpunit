@@ -606,6 +606,60 @@ final class MergerTest extends TestCase
         $this->assertSame('.phpunit.result.cache', $mergedConfig->testRunHistoryFile());
     }
 
+    public function testCacheDirectoryConfiguredOnCommandLineIsKeptWhenItCannotBeCreated(): void
+    {
+        // a directory cannot be created below a file
+        $cacheDirectory = __FILE__ . DIRECTORY_SEPARATOR . 'cache';
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
+            new Builder($this->createStub(Emitter::class))->fromParameters(['--cache-directory', $cacheDirectory]),
+            DefaultConfiguration::create(),
+        );
+
+        $this->assertTrue($mergedConfig->hasCacheDirectory());
+        $this->assertSame($cacheDirectory, $mergedConfig->cacheDirectory());
+        $this->assertTrue($mergedConfig->hasCoverageCacheDirectory());
+        $this->assertSame($cacheDirectory . DIRECTORY_SEPARATOR . 'code-coverage', $mergedConfig->coverageCacheDirectory());
+        $this->assertSame($cacheDirectory . DIRECTORY_SEPARATOR . 'test-run-history', $mergedConfig->testRunHistoryFile());
+    }
+
+    public function testEmptyValueOnCommandLineDoesNotConfigureCacheDirectory(): void
+    {
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
+            new Builder($this->createStub(Emitter::class))->fromParameters(['--cache-directory', '']),
+            DefaultConfiguration::create(),
+        );
+
+        $this->assertFalse($mergedConfig->hasCacheDirectory());
+        $this->assertFalse($mergedConfig->hasCoverageCacheDirectory());
+    }
+
+    public function testCacheDirectoryConfiguredInXmlConfigurationFileIsKeptWhenItCannotBeCreated(): void
+    {
+        $configurationFile = TEST_FILES_PATH . 'configuration_cache_directory_that_cannot_be_created.xml';
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
+            new Builder($this->createStub(Emitter::class))->fromParameters([]),
+            new Loader($this->createStub(Emitter::class))->load($configurationFile),
+        );
+
+        $this->assertTrue($mergedConfig->hasCacheDirectory());
+        $this->assertSame(dirname($configurationFile) . DIRECTORY_SEPARATOR . 'configuration_cache_directory_that_cannot_be_created.xml/cache', $mergedConfig->cacheDirectory());
+    }
+
+    public function testCacheDirectoryConfiguredOnCommandLineThatCannotBeCreatedIsNotReplacedByCacheDirectoryConfiguredInXmlConfigurationFile(): void
+    {
+        // a directory cannot be created below a file
+        $cacheDirectory = __FILE__ . DIRECTORY_SEPARATOR . 'cache';
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge(
+            new Builder($this->createStub(Emitter::class))->fromParameters(['--cache-directory', $cacheDirectory]),
+            new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . 'configuration_cache_directory_that_cannot_be_created.xml'),
+        );
+
+        $this->assertSame($cacheDirectory, $mergedConfig->cacheDirectory());
+    }
+
     #[Group('regression')]
     #[Group('regression/6340')]
     public function testIssue6340(): void
