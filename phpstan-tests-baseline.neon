@@ -13,40 +13,10 @@ parameters:
 			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
 
 		-
-			rawMessage: 'assertEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
-
-		-
-			rawMessage: 'assertEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Event/EventCollectionTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Event/EventCollectionTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Event/Value/Runtime/PHPTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Event\Telemetry\DurationTest::provideDurationAndStringRepresentation() should return array<string, array{int, int, string}> but returns array{''less than a minute'': array{''00:00:59.000000123'', 59, 123}, ''less than an hour'': array{''00:59:19.000000123'', 3559, 123}, ''more than an hour'': array{''01:00:01.000000123'', 3601, 123}}.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Event/Value/Telemetry/DurationTest.php
-
-		-
-			rawMessage: 'Version requirement ^8.5 is incomplete. Expect a version composed of major, minor and patch.'
-			identifier: phpunit.attributeRequiresPhpVersion
-			count: 1
-			path: tests/unit/Event/Value/Test/TestMethodBuilderTest.php
 
 		-
 			rawMessage: 'Call to an undefined method PHPUnit\Framework\Test::tests().'
@@ -58,12 +28,6 @@ parameters:
 			rawMessage: Cannot access offset 0 on mixed.
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: tests/unit/Event/Value/TestSuite/TestSuiteBuilderTest.php
-
-		-
-			rawMessage: 'You should use assertCount($expectedCount, $variable) instead of assertSame($expectedCount, $variable->count()).'
-			identifier: phpunit.assertCount
-			count: 2
 			path: tests/unit/Event/Value/TestSuite/TestSuiteBuilderTest.php
 
 		-
@@ -151,22 +115,10 @@ parameters:
 			path: tests/unit/Framework/Assert/assertArraysHaveIdenticalValuesTest.php
 
 		-
-			rawMessage: 'assertEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 3
-			path: tests/unit/Framework/Assert/assertEmptyTest.php
-
-		-
 			rawMessage: Cannot access an offset on mixed.
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 4
 			path: tests/unit/Framework/Assert/assertEqualsTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 3
-			path: tests/unit/Framework/Assert/assertNotEmptyTest.php
 
 		-
 			rawMessage: 'Method PHPUnit\Framework\Constraint\IsListTest::closedResource() has no return type specified.'
@@ -307,12 +259,6 @@ parameters:
 			path: tests/unit/Framework/MockObject/TestDoubleTestCase.php
 
 		-
-			rawMessage: 'Trying to mock an undefined method doesNotExist() on class PHPUnit\TestFixture\MockObject\InterfaceWithReturnTypeDeclaration.'
-			identifier: phpunit.mockMethod
-			count: 1
-			path: tests/unit/Framework/MockObject/TestDoubleTestCase.php
-
-		-
 			rawMessage: 'Possibly invalid array key type int<0, max>|null.'
 			identifier: offsetAccess.invalidOffset
 			count: 1
@@ -409,30 +355,6 @@ parameters:
 			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
 
 		-
-			rawMessage: 'You should use assertCount($expectedCount, $variable) instead of assertSame($expectedCount, count($variable)).'
-			identifier: phpunit.assertCount
-			count: 1
-			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
-
-		-
-			rawMessage: 'assertEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 3
-			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 34
-			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
-
-		-
-			rawMessage: 'Version requirement ^8.5 is incomplete. Expect a version composed of major, minor and patch.'
-			identifier: phpunit.attributeRequiresPhpVersion
-			count: 1
-			path: tests/unit/Framework/PropertyBased/PropertyDefinitionBuilderTest.php
-
-		-
 			rawMessage: Binary operation "*" between mixed and mixed results in an error.
 			identifier: binaryOp.invalid
 			count: 2
@@ -511,22 +433,10 @@ parameters:
 			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
 
 		-
-			rawMessage: 'Version requirement ^8.5 is incomplete. Expect a version composed of major, minor and patch.'
-			identifier: phpunit.attributeRequiresPhpVersion
-			count: 2
-			path: tests/unit/Framework/PropertyBased/StateMachine/StateMachineDefinitionBuilderTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Framework\PropertyBased\Type\NameScopeTest::nameProvider() should return array<string, array{class-string, non-empty-string, non-empty-string}> but returns array{''imported class'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Currency''}, ''imported class with alias'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Money''}, ''class imported with group use'': array{''PHPUnit\\TestFixture\\PropertyBased\\Currency'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''GroupedCurrency''}, ''class imported with group use without alias'': array{''PHPUnit\\TestFixture\\PropertyBased\\EnumerationWithoutCases'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''EnumerationWithoutC…''}, ''class in the global namespace that is imported'': array{''DateTimeImmutable'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''DateTimeImmutable''}, ''class in the same namespace'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Other''}, ''class relative to the namespace'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Sub\\Other''}, ''class relative to an import'': array{''PHPUnit\\TestFixture…'', ''PHPUnit\\TestFixture\\PropertyBased\\NameResolution\\ClassWithImports'', ''Currency\\Nested''}, ...}.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Framework/PropertyBased/Type/NameScopeTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Framework/PropertyBased/Type/SourceFileParserTest.php
 
 		-
 			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::enabled().'
@@ -545,12 +455,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: tests/unit/Framework/TestCase/TestDoubleFactoryTest.php
-
-		-
-			rawMessage: 'You should use assertSame() instead of assertEquals(), because both values are scalars of the same type'
-			identifier: phpunit.assertEquals
-			count: 1
-			path: tests/unit/Framework/TestCaseTest.php
 
 		-
 			rawMessage: 'Cannot call method expectString() on mixed.'
@@ -587,12 +491,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: tests/unit/Framework/TestRunner/TestRunnerTest.php
-
-		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 1
-			path: tests/unit/Logging/Json/JsonLoggerTest.php
 
 		-
 			rawMessage: 'Method PHPUnit\Logging\TestDox\NamePrettifierTest::methodNameProvider() should return non-empty-list<array{non-empty-string, non-empty-string}> but returns array{array{'''', ''''}, array{'''', ''test''}, array{''This is a test'', ''this_is_a_test''}, array{''This is a test'', ''test_this_is_a_test''}, array{''Foo for bar is 0'', ''testFooForBarIs0''}, array{''Foo for baz is 1'', ''testFooForBazIs1''}, array{''This has a 123 in…'', ''testThisHasA123InIt…''}, array{''Sets redirect…'', ''testSetsRedirectHea…''}, ...}.'
@@ -676,12 +574,6 @@ parameters:
 			rawMessage: 'Call to an undefined method PHPUnit\Metadata\Metadata::times().'
 			identifier: method.notFound
 			count: 2
-			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
-
-		-
-			rawMessage: 'Version requirement ^8.5 is incomplete. Expect a version composed of major, minor and patch.'
-			identifier: phpunit.attributeRequiresPhpVersion
-			count: 1
 			path: tests/unit/Metadata/Parser/AttributeParserTestCase.php
 
 		-
@@ -851,12 +743,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/Phpt/ParserTest.php
-
-		-
-			rawMessage: 'You should use assertCount($expectedCount, $variable) instead of assertSame($expectedCount, $variable->count()).'
-			identifier: phpunit.assertCount
-			count: 2
-			path: tests/unit/Runner/Phpt/TestCaseTest.php
 
 		-
 			rawMessage: 'Call to static method analyser() of internal class SebastianBergmann\CodeCoverage\StaticAnalysis\Registry from outside its root namespace SebastianBergmann.'
@@ -1147,34 +1033,10 @@ parameters:
 			path: tests/unit/Runner/TestIndex/TestIndexTest.php
 
 		-
-			rawMessage: 'assertNotEmpty() is not allowed. Use more strict assertion.'
-			identifier: phpunit.assertEmpty
-			count: 18
-			path: tests/unit/TextUI/Configuration/ConfigurationTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\TextUI\Configuration\ExecutionOrderParserTest::provider() should return non-empty-list<array{non-empty-string, list<PHPUnit\Runner\ExecutionOrder\Order>}> but returns array{default: array{''default'', array{}}, defects: array{''defects'', array{PHPUnit\Runner\ExecutionOrder\Order::Defects}}, random: array{''random'', array{PHPUnit\Runner\ExecutionOrder\Order::Random}}, reverse: array{''reverse'', array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}}, duration-ascending: array{''duration-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}}, duration-descending: array{''duration-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}}, modified-ascending: array{''modified-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}}, modified-descending: array{''modified-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedDescending}}, ...}.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/TextUI/Configuration/ExecutionOrderParserTest.php
-
-		-
-			rawMessage: 'You should use assertCount($expectedCount, $variable) instead of assertSame($expectedCount, $variable->count()).'
-			identifier: phpunit.assertCount
-			count: 3
-			path: tests/unit/TextUI/Configuration/TestSuiteBuilderTest.php
-
-		-
-			rawMessage: 'You should use assertTrue() instead of assertSame() when expecting "true"'
-			identifier: phpunit.assertTrue
-			count: 1
-			path: tests/unit/TextUI/Configuration/Value/ConstantTest.php
-
-		-
-			rawMessage: 'You should use assertSame() instead of assertEquals(), because both values are scalars of the same type'
-			identifier: phpunit.assertEquals
-			count: 1
-			path: tests/unit/TextUI/Configuration/Xml/GeneratorTest.php
 
 		-
 			rawMessage: 'Method PHPUnit\TextUI\XmlConfiguration\LoaderTest::configurationRootOptionsProvider() should return array<string, array{string, string, bool|int|string}> but returns array{''executionOrder default'': array{''executionOrder'', ''default'', array{}}, ''executionOrder random'': array{''executionOrder'', ''random'', array{PHPUnit\Runner\ExecutionOrder\Order::Random}}, ''executionOrder reverse'': array{''executionOrder'', ''reverse'', array{PHPUnit\Runner\ExecutionOrder\Order::Reverse}}, ''executionOrder duration-ascending'': array{''executionOrder'', ''duration-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationAscending}}, ''executionOrder duration-descending'': array{''executionOrder'', ''duration-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::DurationDescending}}, ''executionOrder modified-ascending'': array{''executionOrder'', ''modified-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedAscending}}, ''executionOrder modified-descending'': array{''executionOrder'', ''modified-descending'', array{PHPUnit\Runner\ExecutionOrder\Order::ModifiedDescending}}, ''executionOrder size-ascending'': array{''executionOrder'', ''size-ascending'', array{PHPUnit\Runner\ExecutionOrder\Order::SizeAscending}}, ...}.'
@@ -1193,12 +1055,6 @@ parameters:
 			identifier: method.dynamicName
 			count: 1
 			path: tests/unit/TextUI/Configuration/Xml/LoaderTest.php
-
-		-
-			rawMessage: 'You should use assertCount($expectedCount, $variable) instead of assertSame($expectedCount, $variable->count()).'
-			identifier: phpunit.assertCount
-			count: 7
-			path: tests/unit/TextUI/Configuration/Xml/TestSuiteMapperTest.php
 
 		-
 			rawMessage: 'Call to an undefined method PHPUnit\TextUI\Output\Compact\ProgressPrinter\Subscriber::notify().'
@@ -1223,12 +1079,6 @@ parameters:
 			identifier: plus.leftNonNumeric
 			count: 1
 			path: tests/unit/Util/FilesystemTest.php
-
-		-
-			rawMessage: 'You should use assertSame() instead of assertEquals(), because both values are scalars of the same type'
-			identifier: phpunit.assertEquals
-			count: 3
-			path: tests/unit/Util/JsonTest.php
 
 		-
 			rawMessage: 'Method PHPUnit\Util\SanitizerTest::controlCharacterProvider() should return non-empty-list<array{string, string}> but returns array{''U+0000 NULL'': array{"a\000b", ''a\\u{0000}b''}, ''U+0007 BELL'': array{"a\ab", ''a\\u{0007}b''}, ''U+0008 BACKSPACE'': array{"a\bb", ''a\\u{0008}b''}, ''U+000B VERTICAL TAB'': array{"a\vb", ''a\\u{000B}b''}, ''U+000C FORM FEED'': array{"a\fb", ''a\\u{000C}b''}, ''U+001B ESCAPE'': array{"a\033b", ''a\\u{001B}b''}, ''U+007F DELETE'': array{''ab'', ''a\\u{007F}b''}, ''U+0085 NEXT LINE'': array{''ab'', ''a\\u{0085}b''}, ...}.'
