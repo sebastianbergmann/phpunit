@@ -50,6 +50,17 @@
             "description": "Bump composer.json ranges when updating dependencies",
             "matchManagers": ["composer"],
             "rangeStrategy": "bump"
+        },
+        {
+            "description": "Wait for the cooldown period configured in composer.json (config.policy.cooldown) plus a buffer",
+            "matchManagers": ["composer"],
+            "minimumReleaseAge": "8 days"
+        },
+        {
+            "description": "First-party packages are exempt from the cooldown",
+            "matchManagers": ["composer"],
+            "matchPackageNames": ["phpunit/*", "sebastian/*"],
+            "minimumReleaseAge": null
         }
     ]
 }
