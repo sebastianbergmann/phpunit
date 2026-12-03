@@ -373,11 +373,7 @@ jobs:
     name: Code Coverage
 
     needs:
-      - end-to-end-tests
-
-    environment:
-      name: codecov
-      deployment: false
+      - unit-tests
 
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -444,6 +440,65 @@ jobs:
 
       - name: Collect code coverage with PHPUnit
         run: ./phpunit --parallel=4 --log-junit test-results.xml --coverage-openclover=code-coverage.xml --compact --display-all-issues
+
+      - name: Upload test results and code coverage data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code-coverage
+          overwrite: true
+          path: |
+            ./test-results.xml
+            ./code-coverage.xml
+          retention-days: 1
+
+  upload-code-coverage:
+    name: Upload Code Coverage
+
+    needs:
+      - end-to-end-tests
+      - code-coverage
+
+    # Upload even when tests failed while code coverage was collected, but only
+    # when the end-to-end tests passed
+    if: ${{ !cancelled() && needs.end-to-end-tests.result == 'success' && needs.code-coverage.result != 'skipped' }}
+
+    environment:
+      name: codecov
+      deployment: false
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Use local branch
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BRANCH="$HEAD_REF"
+          else
+            BRANCH="$REF_NAME"
+          fi
+          git branch -D "$BRANCH" 2>/dev/null || true
+          git branch "$BRANCH" HEAD
+          git checkout "$BRANCH"
+
+      - name: Download test results and code coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: code-coverage
+          path: .
 
       - name: Upload test results to Codecov.io
         if: ${{ !cancelled() }}
