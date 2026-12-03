@@ -387,6 +387,8 @@ final readonly class Application
                 $extensionCapabilities->requiresCodeCoverageCollection(),
             );
 
+            CodeCoverage::instance()->warnAboutStaticAnalysisThatIsNotCached();
+
             $this->registerInterruptHandler();
 
             $timer = new Timer;

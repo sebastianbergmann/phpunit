@@ -74,6 +74,11 @@ final class CodeCoverage
      * @var ?non-empty-string
      */
     private ?string $reasonForFailedInitialization = null;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $directoryThatCannotBeUsedToCacheStaticAnalysis = null;
     private readonly Emitter $emitter;
 
     public static function instance(): self
@@ -125,16 +130,13 @@ final class CodeCoverage
             }
         }
 
+        $this->directoryThatCannotBeUsedToCacheStaticAnalysis = null;
+
         // the library that collects code coverage does not expect a
         // directory that it cannot create or write to
         if (isset($coverageCacheDirectory) &&
             (!Filesystem::createDirectory($coverageCacheDirectory) || !Filesystem::isWritableDirectory($coverageCacheDirectory))) {
-            $this->emitter->testRunnerTriggeredPhpunitWarning(
-                sprintf(
-                    'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
-                    $coverageCacheDirectory,
-                ),
-            );
+            $this->directoryThatCannotBeUsedToCacheStaticAnalysis = $coverageCacheDirectory;
 
             unset($coverageCacheDirectory);
         }
@@ -534,6 +536,25 @@ final class CodeCoverage
                 $this->codeCoverageGenerationFailed($printer, $e);
             }
         }
+    }
+
+    /**
+     * This is not said by init(): a test that is run in a separate process
+     * initializes code coverage in that process, with the same directory,
+     * and would say again what the test runner's process has already said.
+     */
+    public function warnAboutStaticAnalysisThatIsNotCached(): void
+    {
+        if ($this->directoryThatCannotBeUsedToCacheStaticAnalysis === null) {
+            return;
+        }
+
+        $this->emitter->testRunnerTriggeredPhpunitWarning(
+            sprintf(
+                'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
+                $this->directoryThatCannotBeUsedToCacheStaticAnalysis,
+            ),
+        );
     }
 
     public function warnAboutFilesThatCouldNotBeParsed(): void
