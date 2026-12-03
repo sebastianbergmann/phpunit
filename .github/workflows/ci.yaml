@@ -443,7 +443,7 @@ jobs:
         run: ./phpunit --warm-coverage-cache
 
       - name: Collect code coverage with PHPUnit
-        run: ./phpunit --log-junit test-results.xml --coverage-openclover=code-coverage.xml --compact --display-all-issues
+        run: ./phpunit --parallel=4 --log-junit test-results.xml --coverage-openclover=code-coverage.xml --compact --display-all-issues
 
       - name: Upload test results to Codecov.io
         if: ${{ !cancelled() }}
