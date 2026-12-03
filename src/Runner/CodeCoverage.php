@@ -218,10 +218,7 @@ final class CodeCoverage
 
         $coverageCacheDirectory = $this->coverageCacheDirectory($configuration);
 
-        // the library that collects code coverage does not expect a
-        // directory that it cannot create or write to
-        if ($coverageCacheDirectory !== null &&
-            (!Filesystem::createDirectory($coverageCacheDirectory) || !Filesystem::isWritableDirectory($coverageCacheDirectory))) {
+        if ($coverageCacheDirectory !== null && !$this->canBeUsedToCacheStaticAnalysis($coverageCacheDirectory)) {
             $this->emitter->testRunnerTriggeredPhpunitWarning(
                 sprintf(
                     'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
@@ -326,6 +323,14 @@ final class CodeCoverage
             return;
         }
 
+        $coverageCacheDirectory = $this->coverageCacheDirectory($configuration);
+
+        // init() says so when the result of the static analysis cannot be
+        // cached
+        if ($coverageCacheDirectory !== null && !$this->canBeUsedToCacheStaticAnalysis($coverageCacheDirectory)) {
+            $coverageCacheDirectory = null;
+        }
+
         /**
          * The static analysis that decides which lines are executable is the
          * one the code coverage report uses, so that what is executed outside
@@ -334,7 +339,7 @@ final class CodeCoverage
          * @phpstan-ignore staticMethod.internalClass
          */
         $analyser = StaticAnalysisRegistry::analyser(
-            $this->coverageCacheDirectory($configuration),
+            $coverageCacheDirectory,
             !$configuration->disableCodeCoverageIgnore(),
             $configuration->ignoreDeprecatedCodeUnitsFromCodeCoverage(),
         );
@@ -1509,6 +1514,15 @@ final class CodeCoverage
         }
 
         return null;
+    }
+
+    /**
+     * The library that collects code coverage does not expect a directory
+     * that it cannot create or write to.
+     */
+    private function canBeUsedToCacheStaticAnalysis(string $directory): bool
+    {
+        return Filesystem::createDirectory($directory) && Filesystem::isWritableDirectory($directory);
     }
 
     private function timer(): Timer
