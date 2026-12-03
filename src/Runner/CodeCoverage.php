@@ -120,6 +120,20 @@ final class CodeCoverage
             }
         }
 
+        // the library that collects code coverage does not expect a
+        // directory that it cannot create or write to
+        if (isset($coverageCacheDirectory) &&
+            (!Filesystem::createDirectory($coverageCacheDirectory) || !Filesystem::isWritableDirectory($coverageCacheDirectory))) {
+            $this->emitter->testRunnerTriggeredPhpunitWarning(
+                sprintf(
+                    'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
+                    $coverageCacheDirectory,
+                ),
+            );
+
+            unset($coverageCacheDirectory);
+        }
+
         if (isset($coverageCacheDirectory)) {
             $this->codeCoverage()->cacheStaticAnalysis($coverageCacheDirectory);
         }

@@ -11,9 +11,11 @@ namespace PHPUnit\TextUI\Command;
 
 use const PHP_EOL;
 use function printf;
+use function sprintf;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\NoCoverageCacheDirectoryException;
+use PHPUnit\Util\Filesystem;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\CacheWarmer;
 use SebastianBergmann\Timer\NoActiveTimerException;
 use SebastianBergmann\Timer\Timer;
@@ -58,6 +60,18 @@ final readonly class WarmCodeCoverageCacheCommand implements Command
             );
         }
 
+        $directory = $this->configuration->coverageCacheDirectory();
+
+        if (!Filesystem::createDirectory($directory) || !Filesystem::isWritableDirectory($directory)) {
+            return Result::from(
+                sprintf(
+                    'Directory "%s" for the cache for static analysis cannot be created or written to' . PHP_EOL,
+                    $directory,
+                ),
+                Result::FAILURE,
+            );
+        }
+
         $timer = new Timer;
         $timer->start();
 
@@ -65,7 +79,7 @@ final readonly class WarmCodeCoverageCacheCommand implements Command
 
         /** @phpstan-ignore new.internalClass,method.internalClass */
         $statistics = (new CacheWarmer)->warmCache(
-            $this->configuration->coverageCacheDirectory(),
+            $directory,
             !$this->configuration->disableCodeCoverageIgnore(),
             $this->configuration->ignoreDeprecatedCodeUnitsFromCodeCoverage(),
             $this->codeCoverageFilterRegistry->get(),
