@@ -1789,6 +1789,11 @@ final readonly class Application
             $otrLogger->finish($outcome);
         }
 
+        // the subscribers of extensions are only notified when the
+        // extensions were loaded before it was known that the test run is
+        // not started: an event that is emitted before that is not delivered
+        $this->emitter->applicationFinished($outcome);
+
         if ($jsonLogger !== null) {
             $jsonLogger->finishForTestRunThatWasNotStarted(
                 $invocation,
