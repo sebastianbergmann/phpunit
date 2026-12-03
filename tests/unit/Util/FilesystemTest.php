@@ -11,6 +11,8 @@ namespace PHPUnit\Util;
 
 use const DIRECTORY_SEPARATOR;
 use const PHP_OS_FAMILY;
+use function array_diff;
+use function array_values;
 use function bin2hex;
 use function chmod;
 use function fileowner;
@@ -21,6 +23,7 @@ use function is_link;
 use function mkdir;
 use function random_bytes;
 use function rmdir;
+use function scandir;
 use function symlink;
 use function sys_get_temp_dir;
 use function touch;
@@ -153,6 +156,41 @@ final class FilesystemTest extends TestCase
         symlink($this->target, $this->directory);
 
         $this->assertFalse(Filesystem::createPrivateDirectory($this->directory, Filesystem::currentUserId()));
+    }
+
+    public function testDirectoryInWhichFileCanBeCreatedIsWritable(): void
+    {
+        mkdir($this->directory);
+
+        $this->assertTrue(Filesystem::isWritableDirectory($this->directory));
+        $this->assertSame([], array_values(array_diff(scandir($this->directory), ['.', '..'])));
+    }
+
+    public function testDirectoryThatDoesNotExistIsNotWritable(): void
+    {
+        $this->assertFalse(Filesystem::isWritableDirectory($this->directory));
+    }
+
+    public function testFileIsNotWritableDirectory(): void
+    {
+        touch($this->directory);
+
+        $this->assertFalse(Filesystem::isWritableDirectory($this->directory));
+    }
+
+    public function testDirectoryInWhichFileCannotBeCreatedIsNotWritable(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('The permissions of a directory do not prevent writing to it on Windows');
+        }
+
+        if (Filesystem::currentUserId() === 0) {
+            $this->markTestSkipped('The superuser can write to any directory');
+        }
+
+        mkdir($this->directory, 0o555);
+
+        $this->assertFalse(Filesystem::isWritableDirectory($this->directory));
     }
 
     public function testRejectsExistingFile(): void

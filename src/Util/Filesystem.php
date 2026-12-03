@@ -11,19 +11,23 @@ namespace PHPUnit\Util;
 
 use const DIRECTORY_SEPARATOR;
 use function basename;
+use function bin2hex;
 use function dirname;
 use function fclose;
 use function fileowner;
 use function fileperms;
+use function fopen;
 use function fstat;
 use function is_dir;
 use function is_link;
 use function mkdir;
+use function random_bytes;
 use function realpath;
 use function str_starts_with;
 use function strlen;
 use function substr;
 use function tmpfile;
+use function unlink;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -35,6 +39,33 @@ final readonly class Filesystem
     public static function createDirectory(string $directory): bool
     {
         return !(!is_dir($directory) && !@mkdir($directory, 0o777, true) && !is_dir($directory));
+    }
+
+    /**
+     * Whether the directory exists and a file can be created in it.
+     *
+     * This is found out by creating a file and deleting it again: what the
+     * permissions of a directory say is not the last word on whether it can
+     * be written to, for instance when its filesystem is mounted read-only.
+     */
+    public static function isWritableDirectory(string $directory): bool
+    {
+        if (!is_dir($directory)) {
+            return false;
+        }
+
+        $file   = $directory . DIRECTORY_SEPARATOR . '.phpunit-' . bin2hex(random_bytes(8));
+        $handle = @fopen($file, 'x');
+
+        if ($handle === false) {
+            return false;
+        }
+
+        fclose($handle);
+
+        @unlink($file);
+
+        return true;
     }
 
     /**
