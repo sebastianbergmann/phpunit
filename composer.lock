@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "debdbc157ea3fe483d27e5057d2cb6b3",
+    "content-hash": "368f7e9512eda38d7c7ae5b946290056",
     "packages": [
         {
             "name": "doctrine/instantiator",
