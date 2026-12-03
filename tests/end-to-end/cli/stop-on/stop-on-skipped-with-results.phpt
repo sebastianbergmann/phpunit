@@ -1,5 +1,5 @@
 --TEST--
-The summary does not say OK when the test run was stopped before every selected test was run
+The default output names the option that stopped the test run and its summary does not say OK when the test run was stopped before every selected test was run
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
@@ -16,6 +16,8 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 Runtime: %s
 
 S
+
+The test run was stopped by --stop-on-skipped.
 
 Time: %s, Memory: %s
 

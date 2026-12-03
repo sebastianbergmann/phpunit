@@ -567,6 +567,30 @@ final readonly class Application
             );
         }
 
+        $stopCondition = TestResultFacade::stopCondition();
+
+        // a test run that was stopped does not look different from one that
+        // ran every selected test when a test failed or errored: the summary
+        // then says "FAILURES!" or "ERRORS!" either way. The compact output
+        // names the setting in the receipt of the test run. Output that is
+        // not PHPUnit's own is left alone: stopping a test run this way is
+        // not an exception, as an interruption and an exceeded time limit are
+        if ($status === Status::Stopped &&
+            $stopCondition !== null &&
+            !$configuration->outputIsCompact() &&
+            !$extensionCapabilities->replacesResultOutput() &&
+            !$configuration->debug()) {
+            $this->printAbortMessage(
+                $printer,
+                $configuration,
+                $extensionCapabilities,
+                sprintf(
+                    'The test run was stopped by --stop-on-%s.',
+                    $stopCondition->value,
+                ),
+            );
+        }
+
         if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
             OutputFacade::printResult(
                 $result,
