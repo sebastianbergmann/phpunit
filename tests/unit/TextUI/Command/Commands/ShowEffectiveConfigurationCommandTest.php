@@ -11,9 +11,12 @@ namespace PHPUnit\TextUI\Command;
 
 use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
+use function bin2hex;
 use function chdir;
 use function getcwd;
+use function random_bytes;
 use function realpath;
+use function rmdir;
 use function str_replace;
 use function sys_get_temp_dir;
 use PHPUnit\Event\Emitter;
@@ -260,6 +263,36 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         );
 
         $this->assertStringContainsString(PHP_EOL . 'Writes: (none)' . PHP_EOL, $output);
+    }
+
+    public function testDoesNotShowCacheDirectoryThatCanBeUsedAsSomethingThatIsWritten(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-cache-directory-' . bin2hex(random_bytes(8));
+
+        try {
+            $output = $this->execute(
+                $this->configuration('--do-not-record-test-run-history', '--cache-directory', $directory),
+            );
+        } finally {
+            rmdir($directory);
+        }
+
+        $this->assertStringContainsString(PHP_EOL . 'Writes: (none)' . PHP_EOL, $output);
+    }
+
+    public function testShowsThatTestRunIsNotStartedWhenCacheDirectoryCannotBeCreated(): void
+    {
+        // a directory cannot be created below a file
+        $directory = __FILE__ . DIRECTORY_SEPARATOR . 'cache';
+
+        $this->assertStringContainsString(
+            PHP_EOL .
+            'Writes:' . PHP_EOL .
+            '  Cache directory: ' . $directory . ' (outside of the working directory) (cannot be created, a test run is not started)' . PHP_EOL,
+            $this->execute(
+                $this->configuration('--do-not-record-test-run-history', '--cache-directory', $directory),
+            ),
+        );
     }
 
     #[DataProvider('pathProvider')]

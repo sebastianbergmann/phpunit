@@ -325,6 +325,17 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
 
         $writes = [];
 
+        if ($configuration->hasCacheDirectory()) {
+            $problem = $this->problemWithCacheDirectory($configuration->cacheDirectory());
+
+            if ($problem !== null) {
+                $writes[] = [
+                    'Cache directory',
+                    $this->path($configuration->cacheDirectory()) . ' (' . $problem . ', a test run is not started)',
+                ];
+            }
+        }
+
         foreach ($candidates as [$label, $target]) {
             // these are not files
             if ($target === 'php://stdout' || $target === 'php://stderr') {
@@ -335,6 +346,25 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
         }
 
         return $writes;
+    }
+
+    /**
+     * The test runner does not start a test run with a cache directory that
+     * it cannot write to.
+     *
+     * @return ?non-empty-string
+     */
+    private function problemWithCacheDirectory(string $directory): ?string
+    {
+        if (!Filesystem::createDirectory($directory)) {
+            return 'cannot be created';
+        }
+
+        if (!Filesystem::isWritableDirectory($directory)) {
+            return 'cannot be written to';
+        }
+
+        return null;
     }
 
     /**
