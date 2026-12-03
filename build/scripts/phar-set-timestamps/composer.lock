@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6277e5376fe6b40fbf4cddeea370bdf2",
+    "content-hash": "cf864027a29c84e8ad01a2a1c42b1f63",
     "packages": [
         {
             "name": "seld/phar-utils",
@@ -63,5 +63,5 @@
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
