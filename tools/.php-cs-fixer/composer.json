@@ -1,5 +1,12 @@
 {
     "require-dev": {
         "php-cs-fixer/shim": "^3.95.32"
+    },
+    "config": {
+        "policy": {
+            "cooldown": {
+                "period": "7 days"
+            }
+        }
     }
 }
