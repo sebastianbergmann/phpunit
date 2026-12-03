@@ -1257,6 +1257,7 @@ final readonly class Application
             new TestRunHistoryHandler(
                 $testRunHistory,
                 EventFacade::instance(),
+                $this->emitter,
                 $this->testRunHistoryMayBePruned($configuration),
             );
 

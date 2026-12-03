@@ -16,6 +16,7 @@ use function unlink;
 use Exception;
 use PHPUnit\Event\AbstractEventTestCase;
 use PHPUnit\Event\Code\ThrowableBuilder;
+use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Test\ConsideredRisky;
 use PHPUnit\Event\Test\Failed;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestStatus\TestStatus;
+use PHPUnit\Runner\DirectoryDoesNotExistException;
+use PHPUnit\Runner\FileCannotBeWrittenException;
 
 #[CoversClass(TestRunHistoryHandler::class)]
 #[Small]
@@ -38,7 +41,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testMarkedIncompleteRecordsIncompleteStatus(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new MarkedIncomplete(
@@ -58,7 +61,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testConsideredRiskyRecordsRiskyStatus(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new ConsideredRisky(
@@ -77,7 +80,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testSkippedRecordsSkippedStatusAndTime(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
 
@@ -99,7 +102,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testPassedRemovesStatusFromPreviousRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
@@ -114,7 +117,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testPassedDoesNotRemoveStatusRecordedInCurrentRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
 
@@ -135,7 +138,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testStatusFromCurrentRunReplacesStatusFromPreviousRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
@@ -156,7 +159,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testLessImportantStatusDoesNotReplaceStatusRecordedInCurrentRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
 
@@ -183,7 +186,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testMoreImportantStatusReplacesStatusRecordedInCurrentRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
 
@@ -220,7 +223,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $cache = new DefaultTestRunHistory($file);
         $cache->load();
 
-        $handler = new TestRunHistoryHandler($cache, new Facade, true);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), true);
 
         $test = $this->testValueObject();
 
@@ -256,7 +259,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $cache = new DefaultTestRunHistory($file);
         $cache->load();
 
-        $handler = new TestRunHistoryHandler($cache, new Facade, true);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), true);
 
         $test = $this->testValueObject();
 
@@ -283,7 +286,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testSkippedWithoutPreparedDoesNotRecordDuration(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test  = $this->testValueObject();
         $event = new Skipped(
@@ -300,10 +303,52 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $this->assertSame(0.0, $cache->time($id));
     }
 
+    public function testTestRunHistoryThatCannotBeWrittenTriggersTestRunnerWarning(): void
+    {
+        $testRunHistory = $this->createStub(TestRunHistory::class);
+
+        $testRunHistory
+            ->method('persist')
+            ->willThrowException(new FileCannotBeWrittenException('/path/to/test-run-history'));
+
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with('The test run history could not be recorded: File "/path/to/test-run-history" cannot be written')
+            ->seal();
+
+        $handler = new TestRunHistoryHandler($testRunHistory, new Facade, $emitter, false);
+
+        $handler->testRunnerExecutionFinished();
+    }
+
+    public function testPrunedTestRunHistoryThatCannotBeWrittenTriggersTestRunnerWarning(): void
+    {
+        $testRunHistory = $this->createStub(TestRunHistory::class);
+
+        $testRunHistory
+            ->method('persistAndPrune')
+            ->willThrowException(new DirectoryDoesNotExistException('/path/to'));
+
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with('The test run history could not be recorded: Directory "/path/to" does not exist and could not be created')
+            ->seal();
+
+        $handler = new TestRunHistoryHandler($testRunHistory, new Facade, $emitter, true);
+
+        $handler->testRunnerExecutionFinished();
+    }
+
     public function testSkippedDoesNotOverwriteTimeFromPreviousRun(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
@@ -320,7 +365,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testFinishedRecordsTimeWhenTestWasNotSkipped(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
@@ -336,7 +381,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testFinishedRecordsTimeForTestRunAfterSkippedTest(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
@@ -356,7 +401,7 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
     public function testFinishedWithoutPreparedRecordsZeroDuration(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
-        $handler = new TestRunHistoryHandler($cache, new Facade, false);
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
 
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);

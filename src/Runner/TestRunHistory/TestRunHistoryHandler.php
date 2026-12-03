@@ -10,6 +10,8 @@
 namespace PHPUnit\Runner\TestRunHistory;
 
 use function round;
+use function sprintf;
+use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Event;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Telemetry\HRTime;
@@ -23,6 +25,7 @@ use PHPUnit\Event\Test\Prepared;
 use PHPUnit\Event\Test\Skipped;
 use PHPUnit\Framework\InvalidArgumentException;
 use PHPUnit\Framework\TestStatus\TestStatus;
+use PHPUnit\Runner\Exception;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -32,6 +35,7 @@ use PHPUnit\Framework\TestStatus\TestStatus;
 final class TestRunHistoryHandler
 {
     private readonly TestRunHistory $testRunHistory;
+    private readonly Emitter $emitter;
     private bool $pruneOnPersist;
     private ?HRTime $time        = null;
     private bool $testWasSkipped = false;
@@ -46,9 +50,10 @@ final class TestRunHistoryHandler
      */
     private array $statusesRecordedInThisRun = [];
 
-    public function __construct(TestRunHistory $testRunHistory, Facade $facade, bool $pruneOnPersist)
+    public function __construct(TestRunHistory $testRunHistory, Facade $facade, Emitter $emitter, bool $pruneOnPersist)
     {
         $this->testRunHistory = $testRunHistory;
+        $this->emitter        = $emitter;
         $this->pruneOnPersist = $pruneOnPersist;
 
         $this->registerSubscribers($facade);
@@ -64,10 +69,21 @@ final class TestRunHistoryHandler
      */
     public function testRunnerExecutionFinished(): void
     {
-        if ($this->pruneOnPersist) {
-            $this->testRunHistory->persistAndPrune();
-        } else {
-            $this->testRunHistory->persist();
+        try {
+            if ($this->pruneOnPersist) {
+                $this->testRunHistory->persistAndPrune();
+            } else {
+                $this->testRunHistory->persist();
+            }
+        } catch (Exception $e) {
+            // the tests were run: that their result cannot be recorded for
+            // the next test run must not keep it from being reported
+            $this->emitter->testRunnerTriggeredPhpunitWarning(
+                sprintf(
+                    'The test run history could not be recorded: %s',
+                    $e->getMessage(),
+                ),
+            );
         }
     }
 
