@@ -1355,15 +1355,13 @@ final readonly class Application
 
     private function printAbortMessage(Printer $printer, Configuration $configuration, ExtensionCapabilities $extensionCapabilities, string $message): void
     {
-        if (!$extensionCapabilities->replacesResultOutput() && !$configuration->debug()) {
-            $printer->print(PHP_EOL . PHP_EOL);
-        }
-
-        $printer->print($message);
-
         if ($extensionCapabilities->replacesResultOutput() || $configuration->debug()) {
-            $printer->print(PHP_EOL);
+            $printer->print($message . PHP_EOL);
+
+            return;
         }
+
+        OutputFacade::printMessageBeforeResult($message);
     }
 
     /**

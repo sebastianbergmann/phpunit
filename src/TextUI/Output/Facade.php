@@ -125,6 +125,28 @@ final class Facade
     }
 
     /**
+     * Prints a message about how the test run ended before the result of the
+     * test run is printed.
+     *
+     * The default progress output does not end its last line, and the result
+     * is printed after an empty line that follows it. When there is no such
+     * progress output, the message has to be followed by the empty line that
+     * separates it from the result.
+     */
+    public static function printMessageBeforeResult(string $message): void
+    {
+        assert(self::$printer !== null);
+
+        if (self::$defaultProgressPrinter) {
+            self::$printer->print(PHP_EOL . PHP_EOL . $message);
+
+            return;
+        }
+
+        self::$printer->print($message . PHP_EOL . PHP_EOL);
+    }
+
+    /**
      * @param ?array<class-string, TestResultCollection> $testDoxResult
      */
     public static function printResult(TestResult $result, ?array $testDoxResult, Duration $duration, bool $stackTraceForDeprecations, Status $status): void
