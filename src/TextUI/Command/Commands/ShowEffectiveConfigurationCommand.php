@@ -50,6 +50,7 @@ use PHPUnit\TextUI\Configuration\SourceMapper;
 use PHPUnit\TextUI\Configuration\TestFileResolver;
 use PHPUnit\TextUI\Configuration\TestSuiteCollection;
 use PHPUnit\TextUI\Exception;
+use PHPUnit\Util\Filesystem;
 use PHPUnit\Util\Sanitizer;
 use ReflectionObject;
 use ReflectionProperty;
@@ -63,6 +64,11 @@ use Traversable;
  * shown first: these are the settings that somebody who is about to run tests
  * they do not know has to look at, and they are otherwise a few lines among
  * hundreds.
+ *
+ * The working directory is shown before everything else. The path of a file
+ * inside of it is shown relative to it in every section but the one for the
+ * settings, which are shown as they are: the path to a project is otherwise
+ * repeated for each of its test files and source files.
  *
  * The settings are found using reflection on the Configuration object, so that
  * a setting that is added to, changed in, or removed from it is shown without
@@ -93,11 +99,21 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
     ];
     private Configuration $configuration;
     private Emitter $emitter;
+    private string $workingDirectory;
 
     public function __construct(Configuration $configuration, Emitter $emitter)
     {
-        $this->configuration = $configuration;
-        $this->emitter       = $emitter;
+        $workingDirectory = getcwd();
+
+        // @codeCoverageIgnoreStart
+        if ($workingDirectory === false) {
+            $workingDirectory = '';
+        }
+        // @codeCoverageIgnoreEnd
+
+        $this->configuration    = $configuration;
+        $this->emitter          = $emitter;
+        $this->workingDirectory = $workingDirectory;
     }
 
     public function execute(): Result
@@ -122,6 +138,8 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
         $sourceFilesForCodeCoverage = (new SourceMapper)->mapForCodeCoverage($this->configuration->source());
 
         $lines = [
+            'Working directory: ' . $this->scalar($this->workingDirectory),
+            '',
             ...$this->section('Executes', $this->executes($numberOfTestFiles)),
             '',
             ...$this->section('Writes', $this->writes()),
@@ -326,10 +344,15 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
     private function path(string $path): string
     {
         if (!$this->isOutsideOfWorkingDirectory($path)) {
-            return $path;
+            return $this->pathRelativeToWorkingDirectory($path);
         }
 
         return $path . ' (outside of the working directory)';
+    }
+
+    private function pathRelativeToWorkingDirectory(string $path): string
+    {
+        return Filesystem::pathRelativeToDirectory($path, $this->workingDirectory);
     }
 
     /**
@@ -343,19 +366,17 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
             return false;
         }
 
-        $workingDirectory = getcwd();
-
         // @codeCoverageIgnoreStart
-        if ($workingDirectory === false) {
+        if ($this->workingDirectory === '') {
             return false;
         }
         // @codeCoverageIgnoreEnd
 
         if (!$this->isAbsolute($path)) {
-            $path = $workingDirectory . '/' . $path;
+            $path = $this->workingDirectory . '/' . $path;
         }
 
-        $workingDirectory = $this->segments($workingDirectory);
+        $workingDirectory = $this->segments($this->workingDirectory);
         $path             = $this->segments($path);
 
         foreach ($workingDirectory as $index => $segment) {
@@ -436,15 +457,17 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
             $lines = [];
 
             foreach ($files as $file) {
+                $path = $this->pathRelativeToWorkingDirectory($file['path']);
+
                 if ($file['groups'] === []) {
-                    $lines[] = $file['path'];
+                    $lines[] = $path;
 
                     continue;
                 }
 
                 $lines[] = sprintf(
                     '%s (groups: %s)',
-                    $file['path'],
+                    $path,
                     implode(', ', $file['groups']),
                 );
             }
@@ -481,7 +504,7 @@ final readonly class ShowEffectiveConfigurationCommand implements Command
         $children = [];
 
         foreach ($paths as $path) {
-            $children[] = [null, $path];
+            $children[] = [null, $this->pathRelativeToWorkingDirectory($path)];
         }
 
         return $children;

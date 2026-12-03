@@ -25,6 +25,8 @@ register_shutdown_function(
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
+Working directory: %s
+
 Executes:
   Bootstrap scripts:
     - %s_files%ebootstrap.php

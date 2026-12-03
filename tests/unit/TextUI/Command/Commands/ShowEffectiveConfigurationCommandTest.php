@@ -11,8 +11,10 @@ namespace PHPUnit\TextUI\Command;
 
 use const DIRECTORY_SEPARATOR;
 use const PHP_EOL;
+use function chdir;
 use function getcwd;
 use function realpath;
+use function str_replace;
 use function sys_get_temp_dir;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,6 +36,8 @@ use ReflectionClass;
 #[Group('textui/commands')]
 final class ShowEffectiveConfigurationCommandTest extends TestCase
 {
+    private string $workingDirectory;
+
     /**
      * @return non-empty-array<non-empty-string, array{0: non-empty-string, 1: non-empty-string, 2: non-empty-string}>
      */
@@ -71,19 +75,50 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         ];
     }
 
-    public function testShowsWhatIsExecutedBeforeTheSettings(): void
+    /**
+     * The tests are run inside the directory of the fixture: the path of a
+     * file inside the working directory is shown relative to it.
+     */
+    protected function setUp(): void
+    {
+        $workingDirectory = getcwd();
+
+        $this->assertIsString($workingDirectory);
+
+        $this->workingDirectory = $workingDirectory;
+
+        chdir($this->fixturePath());
+    }
+
+    protected function tearDown(): void
+    {
+        chdir($this->workingDirectory);
+    }
+
+    public function testShowsWorkingDirectoryBeforeWhatIsExecuted(): void
     {
         $this->assertStringStartsWith(
+            'Working directory: ' . $this->fixturePath() . PHP_EOL .
+            PHP_EOL .
+            'Executes:' . PHP_EOL,
+            $this->execute($this->configuration()),
+        );
+    }
+
+    public function testShowsWhatIsExecutedBeforeTheSettings(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL .
             'Executes:' . PHP_EOL .
             '  Bootstrap scripts:' . PHP_EOL .
-            '    - ' . $this->fixturePath('bootstrap.php') . PHP_EOL .
+            '    - bootstrap.php' . PHP_EOL .
             '  Extensions:' . PHP_EOL .
             '    - PHPUnit\TestFixture\ShowEffectiveConfiguration\Extension' . PHP_EOL .
-            '    - ' . $this->fixturePath('extensions/extension.phar') . PHP_EOL .
+            '    - ' . $this->path('extensions/extension.phar') . PHP_EOL .
             '  PHP configuration settings:' . PHP_EOL .
             '    - memory_limit=-1' . PHP_EOL .
             '  Include paths:' . PHP_EOL .
-            '    - ' . $this->fixturePath('src') . PHP_EOL .
+            '    - src' . PHP_EOL .
             '  Test files: 2' . PHP_EOL .
             PHP_EOL .
             'Writes:',
@@ -98,7 +133,8 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
             DefaultConfiguration::create(),
         );
 
-        $this->assertStringStartsWith(
+        $this->assertStringContainsString(
+            PHP_EOL .
             'Executes:' . PHP_EOL .
             '  Bootstrap scripts: (none)' . PHP_EOL .
             '  Extensions: (none)' . PHP_EOL .
@@ -139,7 +175,7 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         $this->assertStringContainsString(
             PHP_EOL .
             'Writes:' . PHP_EOL .
-            '  Test run history: ' . $this->fixturePath() . DIRECTORY_SEPARATOR . '.phpunit.result.cache' . PHP_EOL .
+            '  Test run history: .phpunit.result.cache' . PHP_EOL .
             '  Code coverage report (Clover XML): build/clover.xml' . PHP_EOL .
             '  Code coverage report (Cobertura XML): build/cobertura.xml' . PHP_EOL .
             '  Code coverage report (Crap4J XML): build/crap4j.xml' . PHP_EOL .
@@ -241,17 +277,50 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         );
     }
 
-    public function testMarksAbsolutePathInsideWorkingDirectoryAsInside(): void
+    public function testShowsAbsolutePathInsideWorkingDirectoryRelativeToIt(): void
     {
-        $workingDirectory = getcwd();
-
-        $this->assertIsString($workingDirectory);
-
-        $path = $workingDirectory . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR . 'junit.xml';
+        $path = $this->fixturePath() . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR . 'junit.xml';
 
         $this->assertStringContainsString(
-            PHP_EOL . '  Logfile (JUnit XML): ' . $path . PHP_EOL,
+            PHP_EOL . '  Logfile (JUnit XML): ' . $this->path('build/junit.xml') . PHP_EOL,
             $this->execute($this->configuration('--log-junit', $path)),
+        );
+    }
+
+    public function testShowsFilesThatAreNotInsideWorkingDirectoryAsTheyAre(): void
+    {
+        chdir($this->fixturePath('tests'));
+
+        $output = $this->execute($this->configuration());
+
+        $this->assertStringContainsString(
+            PHP_EOL .
+            'Test files:' . PHP_EOL .
+            '  unit:' . PHP_EOL .
+            '    - ' . $this->path('unit/ExampleTest.php') . PHP_EOL,
+            $output,
+        );
+
+        $this->assertStringContainsString(
+            PHP_EOL .
+            'Source files:' . PHP_EOL .
+            '  - ' . $this->fixturePath('src/Example.php') . PHP_EOL,
+            $output,
+        );
+
+        $this->assertStringContainsString(
+            PHP_EOL .
+            '  Bootstrap scripts:' . PHP_EOL .
+            '    - ' . $this->fixturePath('bootstrap.php') . ' (outside of the working directory)' . PHP_EOL,
+            $output,
+        );
+    }
+
+    public function testShowsPathsInSettingsAsTheyAre(): void
+    {
+        $this->assertStringContainsString(
+            PHP_EOL . '  bootstrap: ' . $this->fixturePath('bootstrap.php') . PHP_EOL,
+            $this->execute($this->configuration()),
         );
     }
 
@@ -363,9 +432,9 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
             PHP_EOL .
             'Test files:' . PHP_EOL .
             '  unit:' . PHP_EOL .
-            '    - ' . $this->fixturePath('tests/unit/ExampleTest.php') . PHP_EOL .
+            '    - ' . $this->path('tests/unit/ExampleTest.php') . PHP_EOL .
             '  integration:' . PHP_EOL .
-            '    - ' . $this->fixturePath('tests/integration/IntegrationTest.php') . ' (groups: slow, database)' . PHP_EOL .
+            '    - ' . $this->path('tests/integration/IntegrationTest.php') . ' (groups: slow, database)' . PHP_EOL .
             PHP_EOL,
             $this->execute($this->configuration()),
         );
@@ -377,9 +446,9 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
             PHP_EOL .
             'Test files:' . PHP_EOL .
             '  CLI Arguments:' . PHP_EOL .
-            '    - ' . $this->fixturePath('tests/integration/IntegrationTest.php') . PHP_EOL .
-            '    - ' . $this->fixturePath('tests/unit/ExampleTest.php') . PHP_EOL .
-            '    - ' . $this->fixturePath('tests/unit/ExcludedTest.php') . PHP_EOL .
+            '    - ' . $this->path('tests/integration/IntegrationTest.php') . PHP_EOL .
+            '    - ' . $this->path('tests/unit/ExampleTest.php') . PHP_EOL .
+            '    - ' . $this->path('tests/unit/ExcludedTest.php') . PHP_EOL .
             PHP_EOL,
             $this->execute(
                 $this->configuration(
@@ -397,11 +466,11 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         $this->assertStringContainsString(
             PHP_EOL .
             'Source files:' . PHP_EOL .
-            '  - ' . $this->fixturePath('src/Example.php') . PHP_EOL .
-            '  - ' . $this->fixturePath('src/Generated.php') . PHP_EOL .
+            '  - ' . $this->path('src/Example.php') . PHP_EOL .
+            '  - ' . $this->path('src/Generated.php') . PHP_EOL .
             PHP_EOL .
             'Source files excluded from code coverage:' . PHP_EOL .
-            '  - ' . $this->fixturePath('src/Generated.php') . PHP_EOL .
+            '  - ' . $this->path('src/Generated.php') . PHP_EOL .
             PHP_EOL,
             $this->execute($this->configuration()),
         );
@@ -412,7 +481,7 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
         $this->assertStringEndsWith(
             PHP_EOL .
             'PHAR extensions:' . PHP_EOL .
-            '  - ' . $this->fixturePath('extensions/extension.phar') . PHP_EOL,
+            '  - ' . $this->path('extensions/extension.phar') . PHP_EOL,
             $this->execute($this->configuration()),
         );
     }
@@ -475,6 +544,15 @@ final class ShowEffectiveConfigurationCommandTest extends TestCase
             new CliConfigurationBuilder($this->createStub(Emitter::class))->fromParameters($parameters),
             new Loader($this->createStub(Emitter::class))->load($this->fixturePath('phpunit.xml')),
         );
+    }
+
+    /**
+     * A path relative to the working directory as it is shown on the
+     * operating system the tests are run on.
+     */
+    private function path(string $path): string
+    {
+        return str_replace('/', DIRECTORY_SEPARATOR, $path);
     }
 
     /**
