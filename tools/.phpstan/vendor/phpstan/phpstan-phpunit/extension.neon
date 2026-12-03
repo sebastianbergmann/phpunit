@@ -1,0 +1,129 @@
+parameters:
+	phpunit:
+		convertUnionToIntersectionType: true
+		reportMissingDataProviderReturnType: false
+		allRules: true
+		assertSameBooleanExpected: %phpunit.allRules%
+		assertSameNullExpected: %phpunit.allRules%
+		assertSameWithCount: %phpunit.allRules%
+		classCoversExists: %phpunit.allRules%
+		classMethodCoversExists: %phpunit.allRules%
+		mockMethodCall: %phpunit.allRules%
+		noMissingSpaceInClassAnnotation: %phpunit.allRules%
+		noMissingSpaceInMethodAnnotation: %phpunit.allRules%
+		shouldCallParentMethods: %phpunit.allRules%
+		dataProviderDeclaration: %phpunit.allRules%
+		attributeRequiresPhpVersion: %phpunit.allRules%
+		assertEqualsIsDiscouraged: [%phpunit.allRules%, %strictRulesInstalled%, %featureToggles.bleedingEdge%]
+		assertEmptyIsDiscouraged: [%phpunit.allRules%, %strictRulesInstalled%, %featureToggles.bleedingEdge%]
+		dataProviderData: [%phpunit.allRules%, %featureToggles.bleedingEdge%]
+		classAttributeRequiresPhpVersion: [%phpunit.allRules%, %featureToggles.bleedingEdge%]
+		emptyDataProvider: [%phpunit.allRules%, %featureToggles.bleedingEdge%]
+	additionalConstructors:
+		- PHPUnit\Framework\TestCase::setUp
+	earlyTerminatingMethodCalls:
+		PHPUnit\Framework\Assert:
+			- fail
+			- markTestIncomplete
+			- markTestSkipped
+	stubFiles:
+		- stubs/Assert.stub
+		- stubs/AssertionFailedError.stub
+		- stubs/ExpectationFailedException.stub
+		- stubs/MockBuilder.stub
+		- stubs/MockObject.stub
+		- stubs/Stub.stub
+		- stubs/TestCase.stub
+	exceptions:
+		uncheckedExceptionRegexes:
+			- '#^PHPUnit\\#'
+			- '#^SebastianBergmann\\#'
+
+parametersSchema:
+	phpunit: structure([
+		convertUnionToIntersectionType: bool(),
+		reportMissingDataProviderReturnType: bool(),
+		allRules: bool(),
+		assertSameBooleanExpected: anyOf(bool(), arrayOf(bool())),
+		assertSameNullExpected: anyOf(bool(), arrayOf(bool())),
+		assertSameWithCount: anyOf(bool(), arrayOf(bool())),
+		classCoversExists: anyOf(bool(), arrayOf(bool())),
+		classMethodCoversExists: anyOf(bool(), arrayOf(bool())),
+		mockMethodCall: anyOf(bool(), arrayOf(bool())),
+		noMissingSpaceInClassAnnotation: anyOf(bool(), arrayOf(bool())),
+		noMissingSpaceInMethodAnnotation: anyOf(bool(), arrayOf(bool())),
+		shouldCallParentMethods: anyOf(bool(), arrayOf(bool())),
+		dataProviderDeclaration: anyOf(bool(), arrayOf(bool())),
+		attributeRequiresPhpVersion: anyOf(bool(), arrayOf(bool())),
+		assertEqualsIsDiscouraged: anyOf(bool(), arrayOf(bool())),
+		assertEmptyIsDiscouraged: anyOf(bool(), arrayOf(bool())),
+		dataProviderData: anyOf(bool(), arrayOf(bool())),
+		classAttributeRequiresPhpVersion: anyOf(bool(), arrayOf(bool())),
+		emptyDataProvider: anyOf(bool(), arrayOf(bool())),
+	])
+
+services:
+	-
+		class: PHPStan\PhpDoc\PHPUnit\MockObjectTypeNodeResolverExtension
+	-
+		class: PHPStan\Type\PHPUnit\Assert\AssertFunctionTypeSpecifyingExtension
+		tags:
+			- phpstan.typeSpecifier.functionTypeSpecifyingExtension
+	-
+		class: PHPStan\Type\PHPUnit\Assert\AssertMethodTypeSpecifyingExtension
+		tags:
+			- phpstan.typeSpecifier.methodTypeSpecifyingExtension
+	-
+		class: PHPStan\Type\PHPUnit\Assert\AssertStaticMethodTypeSpecifyingExtension
+		tags:
+			- phpstan.typeSpecifier.staticMethodTypeSpecifyingExtension
+	-
+		class: PHPStan\Type\PHPUnit\MockBuilderDynamicReturnTypeExtension
+		tags:
+			- phpstan.broker.dynamicMethodReturnTypeExtension
+	-
+		class: PHPStan\Type\PHPUnit\MockForIntersectionDynamicReturnTypeExtension
+		tags:
+			- phpstan.broker.dynamicMethodReturnTypeExtension
+			- phpstan.broker.dynamicStaticMethodReturnTypeExtension
+	-
+		class: PHPStan\Rules\PHPUnit\CoversHelper
+	-
+		class: PHPStan\Rules\PHPUnit\AnnotationHelper
+
+	-
+		class: PHPStan\Rules\PHPUnit\TestMethodsHelper
+
+	-
+		class: PHPStan\Rules\PHPUnit\PHPUnitVersion
+		factory: @PHPStan\Rules\PHPUnit\PHPUnitVersionDetector::createPHPUnitVersion()
+	-
+		class: PHPStan\Rules\PHPUnit\PHPUnitVersionDetector
+
+	-
+		class: PHPStan\Rules\PHPUnit\DataProviderHelper
+		factory: @PHPStan\Rules\PHPUnit\DataProviderHelperFactory::create()
+	-
+		class: PHPStan\Rules\PHPUnit\DataProviderHelperFactory
+		arguments:
+			parser: @defaultAnalysisParser
+
+	-
+		class: PHPStan\Type\PHPUnit\DataProviderReturnTypeIgnoreExtension
+
+	-
+		class: PHPStan\Type\PHPUnit\DynamicCallToAssertionIgnoreExtension
+
+	-
+		class: PHPStan\Rules\PHPUnit\AttributeVersionRequirementHelper
+		arguments:
+			deprecationRulesInstalled: %deprecationRulesInstalled%
+			bleedingEdge: %featureToggles.bleedingEdge%
+
+conditionalTags:
+	PHPStan\PhpDoc\PHPUnit\MockObjectTypeNodeResolverExtension:
+		phpstan.phpDoc.typeNodeResolverExtension: %phpunit.convertUnionToIntersectionType%
+	PHPStan\Type\PHPUnit\DataProviderReturnTypeIgnoreExtension:
+		phpstan.ignoreErrorExtension: [%featureToggles.bleedingEdge%, not(%phpunit.reportMissingDataProviderReturnType%)]
+	PHPStan\Type\PHPUnit\DynamicCallToAssertionIgnoreExtension:
+		phpstan.ignoreErrorExtension: %featureToggles.bleedingEdge%

@@ -55,6 +55,9 @@ parameters:
         privateInFinalClass:
             enabled: true
 
+    phpunit:
+        allRules: false
+
     ignoreErrors:
         # ignore errors caused by defensive programming
         - '#Call to function assert\(\) with true will always evaluate to true.#'
@@ -73,6 +76,14 @@ parameters:
                 - '#deprecated (?:[a-z]+ )+(?:\S+ of [a-z]+ )?PHPUnit\\#'
                 - '#^Casting class PHPUnit\\\S+ to string is deprecated\.#'
             reportUnmatched: false
+
+        # ignore phpstan-phpunit bug: https://github.com/phpstan/phpstan-phpunit/issues/375
+        -
+            rawMessage: 'Class PHPUnit\Framework\MockObject\MockBuilder extends generic class PHPUnit\Framework\MockObject\TestDoubleBuilder but does not specify its types: T'
+            path: src/Framework/MockObject/MockBuilder.php
+        -
+            rawMessage: 'Method PHPUnit\Framework\MockObject\MockBuilder::getMock() should return MockedType of object&PHPUnit\Framework\MockObject\MockObject but returns PHPUnit\Framework\MockObject\MockObject.'
+            path: src/Framework/MockObject/MockBuilder.php
 
 includes:
     - phar://phpstan.phar/conf/bleedingEdge.neon
