@@ -645,7 +645,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     ],
                 ],
             ],
-            $this->document()['observations'],
+            $this->observations(),
         );
     }
 
@@ -708,7 +708,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame('message th', $observations[0]['message']);
         $this->assertSame('diff that ', $observations[0]['diff']);
@@ -741,7 +741,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message' => 'short',
                 ],
             ],
-            $observations[1]['throwable']['previous'],
+            $this->sectionOf($observations[1], 'throwable')['previous'],
         );
     }
 
@@ -773,7 +773,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observation = $this->decode($output->buffer())['observations'][0];
+        $observation = $this->observationsOf($this->decode($output->buffer()))[0];
 
         $this->assertSame('message', $observation['message']);
         $this->assertSame('diff', $observation['diff']);
@@ -809,10 +809,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $complete = $this->decode($logfile->buffer())['observations'][0];
+        $complete = $this->observationsOf($this->decode($logfile->buffer()))[0];
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $limited = $this->decode($output->buffer())['observations'][0];
+        $limited = $this->observationsOf($this->decode($output->buffer()))[0];
 
         $this->assertSame('message that is long', $complete['message']);
         $this->assertSame(['FooTest.php:1', 'Foo.php:2'], $complete['trace']);
@@ -836,7 +836,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observation = $this->decode($output->buffer())['observations'][0];
+        $observation = $this->observationsOf($this->decode($output->buffer()))[0];
 
         $this->assertSame('message that is long', $observation['message']);
         $this->assertArrayNotHasKey('truncated', $observation);
@@ -855,7 +855,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observation = $this->decode($output->buffer())['observations'][0];
+        $observation = $this->observationsOf($this->decode($output->buffer()))[0];
 
         $this->assertSame('message th', $observation['message']);
         $this->assertSame(['message' => 20], $observation['truncated']);
@@ -879,7 +879,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(2, $observations);
 
@@ -912,7 +912,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $observations[0],
         );
 
-        $this->assertSame('FooTest::testOne#1', $observations[1]['test']['id']);
+        $this->assertSame('FooTest::testOne#1', $this->sectionOf($observations[1], 'test')['id']);
         $this->assertSame('another message', $observations[1]['message']);
         $this->assertArrayNotHasKey('count', $observations[1]);
         $this->assertArrayNotHasKey('tests', $observations[1]);
@@ -934,7 +934,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(1, $observations);
         $this->assertSame(2, $observations[0]['count']);
@@ -956,7 +956,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(['failure', 'skipped'], array_column($observations, 'kind'));
         $this->assertArrayNotHasKey('count', $observations[0]);
@@ -978,7 +978,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(1, $observations);
         $this->assertSame(['id' => 'one.phpt', 'file' => 'one.phpt'], $observations[0]['test']);
@@ -1016,7 +1016,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(2, $observations);
         $this->assertArrayNotHasKey('count', $observations[0]);
@@ -1040,10 +1040,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $complete = $this->decode($logfile->buffer())['observations'];
+        $complete = $this->observationsOf($this->decode($logfile->buffer()));
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $limited = $this->decode($output->buffer())['observations'];
+        $limited = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(2, $complete);
         $this->assertSame(2, $complete[0]['count']);
@@ -1082,7 +1082,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
     }
@@ -1109,7 +1109,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame('FooTest::setUp', $observations[0]['hookMethod']);
     }
@@ -1147,11 +1147,11 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertCount(1, $observations);
         $this->assertSame(TestCase::class . '::setUp', $observations[0]['hookMethod']);
-        $this->assertSame('FooTest::testOne', $observations[0]['test']['id']);
+        $this->assertSame('FooTest::testOne', $this->sectionOf($observations[0], 'test')['id']);
         $this->assertSame(2, $observations[0]['count']);
         $this->assertSame(['FooTest::testOne', 'BarTest::testOne'], $observations[0]['tests']);
     }
@@ -1181,7 +1181,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(
             [
@@ -1238,7 +1238,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(
             [
@@ -1300,8 +1300,8 @@ final class JsonLoggerTest extends AbstractEventTestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $document = $this->decode($output->buffer());
 
-        $this->assertSame('ended-prematurely', $document['outcome']['status']);
-        $this->assertSame(2, $document['outcome']['shellExitCode']);
+        $this->assertSame('ended-prematurely', $this->sectionOf($document, 'outcome')['status']);
+        $this->assertSame(2, $this->sectionOf($document, 'outcome')['shellExitCode']);
 
         $this->assertSame(
             [
@@ -1318,7 +1318,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message' => 'Fatal error: Premature end of PHP process when running FooTest::testBar.',
                 ],
             ],
-            $document['observations'],
+            $this->observationsOf($document),
         );
     }
 
@@ -1351,7 +1351,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message'  => 'Fatal error: Premature end of PHP process.',
                 ],
             ],
-            $document['observations'],
+            $this->observationsOf($document),
         );
     }
 
@@ -1371,10 +1371,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $document = $this->decode($output->buffer());
 
-        $this->assertSame('ended-prematurely', $document['outcome']['status']);
-        $this->assertSame(2, $document['outcome']['shellExitCode']);
-        $this->assertSame(0, $document['tests']['selected']);
-        $this->assertSame(0, $document['tests']['run']);
+        $this->assertSame('ended-prematurely', $this->sectionOf($document, 'outcome')['status']);
+        $this->assertSame(2, $this->sectionOf($document, 'outcome')['shellExitCode']);
+        $this->assertSame(0, $this->sectionOf($document, 'tests')['selected']);
+        $this->assertSame(0, $this->sectionOf($document, 'tests')['run']);
 
         $this->assertSame(
             [
@@ -1386,7 +1386,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'message'  => 'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
                 ],
             ],
-            $document['observations'],
+            $this->observationsOf($document),
         );
     }
 
@@ -1404,7 +1404,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(['premature-end'], array_column($observations, 'kind'));
         $this->assertSame('test-suite-loading', $observations[0]['phase']);
@@ -1426,11 +1426,11 @@ final class JsonLoggerTest extends AbstractEventTestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $document = $this->decode($output->buffer());
 
-        $this->assertSame('crashed', $document['outcome']['status']);
-        $this->assertSame(255, $document['outcome']['shellExitCode']);
-        $this->assertCount(1, $document['observations']);
+        $this->assertSame('crashed', $this->sectionOf($document, 'outcome')['status']);
+        $this->assertSame(255, $this->sectionOf($document, 'outcome')['shellExitCode']);
+        $this->assertCount(1, $this->observationsOf($document));
 
-        $observation = $document['observations'][0];
+        $observation = $this->observationsOf($document)[0];
 
         $this->assertSame('crash', $observation['kind']);
         $this->assertSame('test-runner', $observation['origin']);
@@ -1469,10 +1469,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observations = $this->decode($output->buffer())['observations'];
+        $observations = $this->observationsOf($this->decode($output->buffer()));
 
         $this->assertSame(['crash'], array_column($observations, 'kind'));
-        $this->assertSame('error', $observations[0]['throwable']['type']);
+        $this->assertSame('error', $this->sectionOf($observations[0], 'throwable')['type']);
         $this->assertArrayNotHasKey('previous', $observations[0]['throwable']);
     }
 
@@ -1559,12 +1559,12 @@ final class JsonLoggerTest extends AbstractEventTestCase
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $document = $this->decode($output->buffer());
 
-        $this->assertSame('/path/to/project', $document['invocation']['workingDirectory']);
+        $this->assertSame('/path/to/project', $this->sectionOf($document, 'invocation')['workingDirectory']);
 
-        $observation = $document['observations'][0];
+        $observation = $this->observationsOf($document)[0];
 
-        $this->assertSame('FooTest::testBar', $observation['test']['id']);
-        $this->assertSame('tests/FooTest.php', $observation['test']['file']);
+        $this->assertSame('FooTest::testBar', $this->sectionOf($observation, 'test')['id']);
+        $this->assertSame('tests/FooTest.php', $this->sectionOf($observation, 'test')['file']);
         $this->assertSame('src/Foo.php', $observation['file']);
         $this->assertSame(20, $observation['line']);
 
@@ -1592,10 +1592,10 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
-        $observation = $this->decode($output->buffer())['observations'][0];
+        $observation = $this->observationsOf($this->decode($output->buffer()))[0];
 
-        $this->assertSame('/path/to/project/tests/example.phpt', $observation['test']['id']);
-        $this->assertSame('tests/example.phpt', $observation['test']['file']);
+        $this->assertSame('/path/to/project/tests/example.phpt', $this->sectionOf($observation, 'test')['id']);
+        $this->assertSame('tests/example.phpt', $this->sectionOf($observation, 'test')['file']);
     }
 
     /**
@@ -1688,11 +1688,44 @@ final class JsonLoggerTest extends AbstractEventTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     private function decode(string $line): array
     {
-        return json_decode(substr($line, 0, -1), true, 512, JSON_THROW_ON_ERROR);
+        $document = json_decode(substr($line, 0, -1), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertIsArray($document);
+
+        return $document;
+    }
+
+    /**
+     * @param array<mixed>     $document
+     * @param non-empty-string $name
+     *
+     * @return array<mixed>
+     */
+    private function sectionOf(array $document, string $name): array
+    {
+        $this->assertArrayHasKey($name, $document);
+        $this->assertIsArray($document[$name]);
+
+        return $document[$name];
+    }
+
+    /**
+     * @param array<mixed> $document
+     *
+     * @return list<array<mixed>>
+     */
+    private function observationsOf(array $document): array
+    {
+        $observations = $this->sectionOf($document, 'observations');
+
+        $this->assertIsList($observations);
+        $this->assertContainsOnlyArray($observations);
+
+        return $observations;
     }
 
     /**
@@ -1737,11 +1770,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
      */
     private function document(): array
     {
-        $document = json_decode(substr($this->output, 0, -1), true, 512, JSON_THROW_ON_ERROR);
-
-        $this->assertIsArray($document);
-
-        return $document;
+        return $this->decode($this->output);
     }
 
     /**
@@ -1751,12 +1780,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
      */
     private function section(string $name): array
     {
-        $document = $this->document();
-
-        $this->assertArrayHasKey($name, $document);
-        $this->assertIsArray($document[$name]);
-
-        return $document[$name];
+        return $this->sectionOf($this->document(), $name);
     }
 
     /**
@@ -1764,12 +1788,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
      */
     private function observations(): array
     {
-        $observations = $this->section('observations');
-
-        $this->assertIsList($observations);
-        $this->assertContainsOnlyArray($observations);
-
-        return $observations;
+        return $this->observationsOf($this->document());
     }
 
     private function outcome(Status $status, int $shellExitCode, ?StopCondition $stopCondition = null, float $duration = 0.0): Outcome
