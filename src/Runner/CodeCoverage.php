@@ -387,7 +387,7 @@ final class CodeCoverage
             $this->codeCoverageGenerationStart($printer, 'JSONL');
 
             try {
-                $facade->renderJsonl($configuration->coverageJsonl(), $configuration->coverageJsonlGapsOnly());
+                $facade->renderJsonl($configuration->coverageJsonl());
 
                 $this->codeCoverageGenerationSucceeded($printer);
             } catch (CodeCoverageException $e) {
