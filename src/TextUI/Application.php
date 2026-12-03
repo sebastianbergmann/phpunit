@@ -198,7 +198,7 @@ final readonly class Application
             // this is checked before the bootstrap script, the extensions, or
             // the tests are executed
             if ($this->writesToCacheDirectory($configuration, $cliConfiguration)) {
-                $this->exitWhenCacheDirectoryCannotBeUsed($configuration, $invocation, $jsonLogger);
+                $this->exitWhenCacheDirectoryCannotBeUsed($configuration, $invocation, $otrLogger, $jsonLogger);
             }
 
             DifferBuilder::configureComparatorFactory();
@@ -214,6 +214,7 @@ final readonly class Application
                         $configuration,
                         null,
                         $invocation,
+                        $otrLogger,
                         $jsonLogger,
                         null,
                     );
@@ -227,9 +228,9 @@ final readonly class Application
                 // because it does not end after its time limit was exceeded
                 // is a test run that could not be started
                 TimeLimitHandler::stopTestRunUsing(
-                    function (string $message) use ($configuration, $invocation, $jsonLogger): never
+                    function (string $message) use ($configuration, $invocation, $otrLogger, $jsonLogger): never
                     {
-                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, null, $invocation, $jsonLogger, null);
+                        $this->exitBecauseTestRunCannotBeStarted($message, ShellExitCodeCalculator::TIMEOUT_EXIT, true, $configuration, null, $invocation, $otrLogger, $jsonLogger, null);
                     },
                 );
             }
@@ -252,7 +253,7 @@ final readonly class Application
             try {
                 new BootstrapLoader($this->emitter)->handle($configuration);
             } catch (BootstrapScriptDoesNotExistException|BootstrapScriptException $e) {
-                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, null, $invocation, $jsonLogger, 'bootstrap');
+                $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, null, $invocation, $otrLogger, $jsonLogger, 'bootstrap');
             }
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, false, $configuration, null, null, null, $invocation, $otrLogger, $jsonLogger);
@@ -345,7 +346,7 @@ final readonly class Application
                 $jsonLogger,
             );
 
-            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $extensionCapabilities, $invocation, $jsonLogger);
+            $testSuite = $this->buildTestSuite($configuration, $cliConfiguration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger);
 
             $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, null, null, $invocation, $otrLogger, $jsonLogger);
 
@@ -360,6 +361,7 @@ final readonly class Application
                     $configuration,
                     $extensionCapabilities,
                     $invocation,
+                    $otrLogger,
                     $jsonLogger,
                     null,
                 );
@@ -737,14 +739,14 @@ final readonly class Application
         }
     }
 
-    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?JsonLogger $jsonLogger): TestSuite
+    private function buildTestSuite(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): TestSuite
     {
         try {
             return new TestSuiteBuilder($this->emitter, $this->initializeTestIndex($configuration, $cliConfiguration))->build($configuration);
         } catch (TestFileCannotBeLoadedException $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $extensionCapabilities, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::FAILURE, false, $configuration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger, 'test-suite-loading');
         } catch (Exception $e) {
-            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $extensionCapabilities, $invocation, $jsonLogger, 'test-suite-loading');
+            $this->exitBecauseTestRunCannotBeStarted($e->getMessage(), Result::EXCEPTION, true, $configuration, $extensionCapabilities, $invocation, $otrLogger, $jsonLogger, 'test-suite-loading');
         }
     }
 
@@ -1690,7 +1692,7 @@ final readonly class Application
      * or the cache of the static analysis for code coverage cannot be written
      * to where the configuration says they have to be written to.
      */
-    private function exitWhenCacheDirectoryCannotBeUsed(Configuration $configuration, Invocation $invocation, ?JsonLogger $jsonLogger): void
+    private function exitWhenCacheDirectoryCannotBeUsed(Configuration $configuration, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger): void
     {
         $directory = $configuration->cacheDirectory();
 
@@ -1705,6 +1707,7 @@ final readonly class Application
                 $configuration,
                 null,
                 $invocation,
+                $otrLogger,
                 $jsonLogger,
                 null,
             );
@@ -1721,6 +1724,7 @@ final readonly class Application
                 $configuration,
                 null,
                 $invocation,
+                $otrLogger,
                 $jsonLogger,
                 null,
             );
@@ -1753,17 +1757,19 @@ final readonly class Application
      * @param ?ExtensionCapabilities $extensionCapabilities null when the extensions are not loaded yet
      * @param ?non-empty-string      $phase
      */
-    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?JsonLogger $jsonLogger, ?string $phase): never
+    private function exitBecauseTestRunCannotBeStarted(string $message, int $shellExitCode, bool $printVersion, Configuration $configuration, ?ExtensionCapabilities $extensionCapabilities, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, ?string $phase): never
     {
         // the test runner ends the process itself
         ShutdownHandler::doNotReportPrematureEnd();
+
+        $outcome = (new OutcomeBuilder)->buildForTestRunThatWasNotStarted($shellExitCode);
 
         if ($this->receiptIsPrinted($configuration, $extensionCapabilities)) {
             OutputFacade::printTestRunThatWasNotStarted(
                 $configuration,
                 trim($message),
                 $invocation,
-                (new OutcomeBuilder)->buildForTestRunThatWasNotStarted($shellExitCode),
+                $outcome,
             );
         } elseif (!$configuration->outputIsJson()) {
             // the message is part of the result of the test run in JSON
@@ -1774,6 +1780,13 @@ final readonly class Application
             }
 
             print $message . PHP_EOL;
+        }
+
+        // the logfile was opened, and its first part was written, before it
+        // was known that the test run is not started: it is a complete
+        // document only when its second part is written as well
+        if ($otrLogger !== null) {
+            $otrLogger->finish($outcome);
         }
 
         if ($jsonLogger !== null) {
