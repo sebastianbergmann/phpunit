@@ -340,7 +340,7 @@ final class JsonLogger
      *
      * @param ?non-empty-string $phase
      */
-    public function finishForTestRunThatWasNotStarted(Invocation $invocation, int $shellExitCode, string $message, ?string $phase): void
+    public function finishForTestRunThatWasNotStarted(Invocation $invocation, Outcome $outcome, string $message, ?string $phase): void
     {
         if ($this->finished) {
             return;
@@ -358,30 +358,9 @@ final class JsonLogger
         $observation['failsRun'] = true;
         $observation['message']  = $message;
 
-        $this->write(
-            [
-                'schemaVersion' => self::SCHEMA_VERSION,
-                'invocation'    => $this->invocation($invocation),
-                'outcome'       => [
-                    'status'        => Status::NotStarted->value,
-                    'shellExitCode' => $shellExitCode,
-                    'time'          => $this->format(new DateTimeImmutable),
-                    'duration'      => 0.0,
-                ],
-                'tests' => [
-                    'selected'   => 0,
-                    'run'        => 0,
-                    'passed'     => 0,
-                    'failed'     => 0,
-                    'errored'    => 0,
-                    'skipped'    => 0,
-                    'incomplete' => 0,
-                    'risky'      => 0,
-                    'assertions' => 0,
-                ],
-                'observations' => [$observation],
-            ],
-        );
+        $this->observations[] = $observation;
+
+        $this->writeDocument($invocation, $outcome);
     }
 
     public function executionStarted(ExecutionStarted $event): void

@@ -1805,7 +1805,7 @@ final readonly class Application
         if ($jsonLogger !== null) {
             $jsonLogger->finishForTestRunThatWasNotStarted(
                 $invocation,
-                $shellExitCode,
+                $outcome,
                 $message,
                 $phase,
             );

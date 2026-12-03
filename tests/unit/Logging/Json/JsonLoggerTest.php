@@ -298,16 +298,35 @@ final class JsonLoggerTest extends AbstractEventTestCase
     {
         $this->logger([])->finishForTestRunThatWasNotStarted(
             $this->invocationWithNothingOptional(),
-            2,
+            $this->outcomeOfTestRunThatWasNotStarted(),
             'Cannot open bootstrap script "bootstrap.php"',
             'bootstrap',
         );
 
-        $outcome = $this->section('outcome');
+        $this->assertSame(
+            [
+                'status'        => 'not-started',
+                'shellExitCode' => 2,
+                'time'          => '2026-12-04T10:00:02.654321Z',
+                'duration'      => 0.0,
+            ],
+            $this->section('outcome'),
+        );
 
-        $this->assertSame('not-started', $outcome['status']);
-        $this->assertSame(2, $outcome['shellExitCode']);
-        $this->assertSame(0, $this->section('tests')['selected']);
+        $this->assertSame(
+            [
+                'selected'   => 0,
+                'run'        => 0,
+                'passed'     => 0,
+                'failed'     => 0,
+                'errored'    => 0,
+                'skipped'    => 0,
+                'incomplete' => 0,
+                'risky'      => 0,
+                'assertions' => 0,
+            ],
+            $this->section('tests'),
+        );
 
         $this->assertSame(
             [
@@ -327,7 +346,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
     {
         $this->logger([])->finishForTestRunThatWasNotStarted(
             $this->invocationWithNothingOptional(),
-            2,
+            $this->outcomeOfTestRunThatWasNotStarted(),
             'message',
             null,
         );
@@ -536,7 +555,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         $logger->finishForTestRunThatWasNotStarted(
             $this->invocationWithNothingOptional(),
-            2,
+            $this->outcomeOfTestRunThatWasNotStarted(),
             'message',
             null,
         );
@@ -830,7 +849,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         $logger->finishForTestRunThatWasNotStarted(
             $this->invocationWithNothingOptional(),
-            2,
+            $this->outcomeOfTestRunThatWasNotStarted(),
             'message that is long',
             null,
         );
@@ -849,7 +868,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
 
         $logger->finishForTestRunThatWasNotStarted(
             $this->invocationWithNothingOptional(),
-            2,
+            $this->outcomeOfTestRunThatWasNotStarted(),
             'message that is long',
             null,
         );
@@ -1808,6 +1827,26 @@ final class JsonLoggerTest extends AbstractEventTestCase
             new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
             $stopCondition,
             $duration,
+        );
+    }
+
+    private function outcomeOfTestRunThatWasNotStarted(): Outcome
+    {
+        return new Outcome(
+            new DateTimeImmutable('2026-12-04T11:00:02.654321+01:00'),
+            Status::NotStarted,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            new IssueCounts(0, 0, 0, 0, 0, 0, 0, 0),
+            null,
+            0.0,
         );
     }
 
