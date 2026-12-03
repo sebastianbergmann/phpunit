@@ -61,7 +61,7 @@
             "malware": {
                 "audit": "fail"
             },
-            "security-advisory": {
+            "advisories": {
                 "audit": "fail"
             },
             "abandoned": {
