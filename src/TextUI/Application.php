@@ -387,14 +387,6 @@ final readonly class Application
                 $extensionCapabilities->requiresCodeCoverageCollection(),
             );
 
-            if (!$configuration->debug() && !$extensionCapabilities->replacesOutput()) {
-                $this->writeRuntimeInformation($printer, $configuration);
-                $this->writePharExtensionInformation($printer, $pharExtensions);
-                $this->writeRandomSeedInformation($printer, $configuration);
-
-                $printer->print(PHP_EOL);
-            }
-
             $this->registerInterruptHandler();
 
             $timer = new Timer;
@@ -405,7 +397,6 @@ final readonly class Application
             if ($coverageInitializationStatus === CodeCoverageInitializationStatus::NOT_REQUESTED ||
                 $coverageInitializationStatus === CodeCoverageInitializationStatus::SUCCEEDED) {
                 $started = true;
-                $runner  = new TestRunner($this->emitter);
 
                 // from here on, a test run that has to be stopped because it
                 // does not end after its time limit was exceeded has a result
@@ -442,12 +433,25 @@ final readonly class Application
                         );
                     },
                 );
+            }
 
-                // the tests are executed: the time it takes to do so is
-                // part of what is reported
-                $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $otrLogger, $jsonLogger);
+            // the runtime information, which begins with the version, is
+            // printed next, and the tests are executed after that: from
+            // here on, the version is not printed a second time for a test
+            // run that does not reach its end, and the time it takes to
+            // execute the tests is part of what is reported
+            $this->reportTestRunThatDoesNotReachItsEndUsing('', null, true, $configuration, $extensionCapabilities, $timer, null, $invocation, $otrLogger, $jsonLogger);
 
-                $runner->run(
+            if (!$configuration->debug() && !$extensionCapabilities->replacesOutput()) {
+                $this->writeRuntimeInformation($printer, $configuration);
+                $this->writePharExtensionInformation($printer, $pharExtensions);
+                $this->writeRandomSeedInformation($printer, $configuration);
+
+                $printer->print(PHP_EOL);
+            }
+
+            if ($started) {
+                new TestRunner($this->emitter)->run(
                     $configuration,
                     $testRunHistory,
                     $testSuite,
@@ -1541,7 +1545,7 @@ final readonly class Application
         }
 
         // the runtime information, which begins with the version, is
-        // printed when the tests are about to be executed
+        // printed right after the timer was started
         $versionWasPrinted = $timer !== null || $duration !== null;
 
         if ($configuration->outputIsJson()) {
