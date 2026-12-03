@@ -424,6 +424,8 @@ final readonly class Application
                 $extensionCapabilities->requiresCodeCoverageCollection(),
             );
 
+            CodeCoverage::instance()->warnAboutStaticAnalysisThatIsNotCached();
+
             $selection     = $this->selectTests($configuration, $cliConfiguration, $testSuite, $testRunHistory);
             $selectedTests = null;
 

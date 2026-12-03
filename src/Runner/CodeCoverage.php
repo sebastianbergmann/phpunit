@@ -104,6 +104,11 @@ final class CodeCoverage
      * @var ?non-empty-string
      */
     private ?string $reasonForFailedInitialization = null;
+
+    /**
+     * @var ?non-empty-string
+     */
+    private ?string $directoryThatCannotBeUsedToCacheStaticAnalysis = null;
     private readonly Emitter $emitter;
     private bool $recordTestImpactData                        = false;
     private bool $collectForTestImpactDataOnly                = false;
@@ -218,13 +223,10 @@ final class CodeCoverage
 
         $coverageCacheDirectory = $this->coverageCacheDirectory($configuration);
 
+        $this->directoryThatCannotBeUsedToCacheStaticAnalysis = null;
+
         if ($coverageCacheDirectory !== null && !$this->canBeUsedToCacheStaticAnalysis($coverageCacheDirectory)) {
-            $this->emitter->testRunnerTriggeredPhpunitWarning(
-                sprintf(
-                    'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
-                    $coverageCacheDirectory,
-                ),
-            );
+            $this->directoryThatCannotBeUsedToCacheStaticAnalysis = $coverageCacheDirectory;
 
             $coverageCacheDirectory = null;
         }
@@ -325,8 +327,8 @@ final class CodeCoverage
 
         $coverageCacheDirectory = $this->coverageCacheDirectory($configuration);
 
-        // init() says so when the result of the static analysis cannot be
-        // cached
+        // the test runner says so, once code coverage is initialized, when
+        // the result of the static analysis cannot be cached
         if ($coverageCacheDirectory !== null && !$this->canBeUsedToCacheStaticAnalysis($coverageCacheDirectory)) {
             $coverageCacheDirectory = null;
         }
@@ -1000,6 +1002,25 @@ final class CodeCoverage
                 $this->codeCoverageGenerationFailed($printer, $e);
             }
         }
+    }
+
+    /**
+     * This is not said by init(): a test that is run in a separate process
+     * initializes code coverage in that process, with the same directory,
+     * and would say again what the test runner's process has already said.
+     */
+    public function warnAboutStaticAnalysisThatIsNotCached(): void
+    {
+        if ($this->directoryThatCannotBeUsedToCacheStaticAnalysis === null) {
+            return;
+        }
+
+        $this->emitter->testRunnerTriggeredPhpunitWarning(
+            sprintf(
+                'The result of the static analysis for code coverage is not cached: directory "%s" cannot be created or written to',
+                $this->directoryThatCannotBeUsedToCacheStaticAnalysis,
+            ),
+        );
     }
 
     public function warnAboutFilesThatCouldNotBeParsed(): void

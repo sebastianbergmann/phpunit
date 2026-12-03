@@ -44,5 +44,5 @@ There was 1 PHPUnit test runner warning:
 1) The result of the static analysis for code coverage is not cached: directory "%sphpunit-cache-directory-%s%ecode-coverage" cannot be created or written to
 
 OK, but there were issues!
-Tests: 7, Assertions: 7, PHPUnit Warnings: 2.
+Tests: 7, Assertions: 7, PHPUnit Warnings: 1.
 bool(true)

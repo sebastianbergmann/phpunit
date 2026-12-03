@@ -114,6 +114,22 @@ final class CodeCoverageTest extends TestCase
         $this->assertSame([], $collected->filter()->files());
     }
 
+    public function testDoesNotWarnAboutStaticAnalysisThatIsNotCachedBeforeItIsInitialized(): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->never())
+            ->method($this->anything())
+            ->seal();
+
+        $codeCoverage = new CodeCoverage($emitter);
+
+        $codeCoverage->warnAboutStaticAnalysisThatIsNotCached();
+
+        $this->assertFalse($codeCoverage->isActive());
+    }
+
     public function testHasNoReasonForFailedInitializationBeforeItIsInitialized(): void
     {
         $emitter = $this->createMock(Emitter::class);
