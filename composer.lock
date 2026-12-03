@@ -251,12 +251,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "62c808bc74a3734ec70025aa9b4aa9aaad50fa74"
+                "reference": "548f8173bb2cb0012129f833853ce35f0226f0ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/62c808bc74a3734ec70025aa9b4aa9aaad50fa74",
-                "reference": "62c808bc74a3734ec70025aa9b4aa9aaad50fa74",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/548f8173bb2cb0012129f833853ce35f0226f0ce",
+                "reference": "548f8173bb2cb0012129f833853ce35f0226f0ce",
                 "shasum": ""
             },
             "require": {
@@ -329,8 +329,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-02T08:22:25+00:00",
-            "published-time": "2026-12-02T08:27:07+00:00"
+            "time": "2026-12-03T08:17:58+00:00",
+            "published-time": "2026-12-03T08:18:20+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
