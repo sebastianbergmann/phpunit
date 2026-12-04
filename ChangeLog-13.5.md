@@ -10,6 +10,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * The test runner crashes (`An error occurred inside PHPUnit.`) when the socket that is configured as the target of `--log-json`, `--log-junit`, `--log-teamcity`, `--testdox-html`, or `--testdox-text` (or of their counterparts in the XML configuration file) cannot be opened: a test runner warning is now triggered and the logfile is not written
 * When `--all` is used and a default test suite is configured using the `defaultTestSuite` attribute in the XML configuration file, the bootstrap scripts that are configured for the other test suites are not loaded although the tests of these test suites are run
 * The schema for the XML configuration file (`phpunit.xsd`) states `0` as the default value of the `defaultTimeLimit` attribute although the default value is `1`
+* The logfile in Open Test Reporting XML format does not finish the test suites that were running when a test run is stopped because it did not end after its time limit (`--timeout`) was exceeded: these test suites are now reported as aborted, together with the reason why the test run was stopped
 
 ## [13.5.0] - 2026-12-04
 

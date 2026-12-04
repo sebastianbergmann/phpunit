@@ -431,6 +431,7 @@ final readonly class Application
                                 $otrLogger,
                                 $jsonLogger,
                                 true,
+                                $message,
                             ),
                         );
                     },
@@ -485,8 +486,10 @@ final readonly class Application
      *
      * This is also how a test run is ended that has to be stopped because it
      * does not end after its time limit was exceeded.
+     *
+     * @param ?non-empty-string $reasonForStoppingTestRun why the test run had to be stopped, null for a test run that was not stopped
      */
-    private function finish(Configuration $configuration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, bool $started): int
+    private function finish(Configuration $configuration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, bool $started, ?string $reasonForStoppingTestRun = null): int
     {
         // the time limit for the test run does not apply to what follows
         TimeLimitHandler::executionOfTestsHasEnded();
@@ -663,6 +666,10 @@ final readonly class Application
             // and cannot be collected
             if (!$started && $reason !== null) {
                 $otrLogger->finishForTestRunThatWasNotStarted($outcome, $reason);
+            } elseif ($reasonForStoppingTestRun !== null) {
+                // the test suites that were running when the test run was
+                // stopped are not finished
+                $otrLogger->finishForTestRunThatDidNotReachItsEnd($outcome, $reasonForStoppingTestRun);
             } else {
                 $otrLogger->finish($outcome);
             }
