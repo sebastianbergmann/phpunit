@@ -7,6 +7,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 ### Fixed
 
 * The test runner crashes (`An error occurred inside PHPUnit.`) when the socket that is configured as the target of `--log-junit`, `--log-teamcity`, `--testdox-html`, or `--testdox-text` (or of their counterparts in the XML configuration file) cannot be opened: a test runner warning is now triggered and the logfile is not written
+* A deprecation that is suppressed using the `@` operator is reported, and can make the test runner exit with a shell exit code that indicates failure, when it is triggered before the tests are run, for instance when a test file is loaded or by a data provider
 
 ## [12.5.46] - 2026-12-04
 

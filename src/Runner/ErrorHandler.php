@@ -65,15 +65,16 @@ final class ErrorHandler
     private readonly bool $identifyIssueTrigger;
 
     /**
-     * @var list<array{int, string, string, int}>
+     * @var list<array{int, string, string, int, int}>
      */
     private array $globalDeprecations = [];
 
     /**
-     * @var array<string, list<array{int, string, string, int}>>
+     * @var array<string, list<array{int, string, string, int, int}>>
      */
-    private array $testCaseContextDeprecations = [];
-    private ?string $testCaseContext           = null;
+    private array $testCaseContextDeprecations             = [];
+    private ?string $testCaseContext                       = null;
+    private ?int $errorReportingLevelOfDeferredDeprecation = null;
 
     /**
      * @var ?array{functions: list<non-empty-string>, methods: list<array{className: class-string, methodName: non-empty-string}>}
@@ -108,7 +109,17 @@ final class ErrorHandler
      */
     public function __invoke(int $errorNumber, string $errorString, string $errorFile, int $errorLine): false
     {
-        $suppressed = (error_reporting() & ~self::INSUPPRESSIBLE_LEVELS) === 0;
+        /**
+         * A deprecation that was triggered before a test was run, for instance
+         * while the test suite was loaded, is processed when a test is prepared:
+         * whether it was suppressed using the @ operator must be determined from
+         * the error reporting level that was in effect when the deprecation was
+         * triggered, not from the error reporting level that is in effect when
+         * the deprecation is processed.
+         */
+        $errorReportingLevel = $this->errorReportingLevelOfDeferredDeprecation ?? error_reporting();
+
+        $suppressed = ($errorReportingLevel & ~self::INSUPPRESSIBLE_LEVELS) === 0;
 
         if ($suppressed && $this->excludeList->isExcluded($errorFile)) {
             // @codeCoverageIgnoreStart
@@ -237,9 +248,9 @@ final class ErrorHandler
     public function deprecationHandler(int $errorNumber, string $errorString, string $errorFile, int $errorLine): true
     {
         if ($this->testCaseContext !== null) {
-            $this->testCaseContextDeprecations[$this->testCaseContext][] = [$errorNumber, $errorString, $errorFile, $errorLine];
+            $this->testCaseContextDeprecations[$this->testCaseContext][] = [$errorNumber, $errorString, $errorFile, $errorLine, error_reporting()];
         } else {
-            $this->globalDeprecations[] = [$errorNumber, $errorString, $errorFile, $errorLine];
+            $this->globalDeprecations[] = [$errorNumber, $errorString, $errorFile, $errorLine, error_reporting()];
         }
 
         return true;
@@ -546,14 +557,30 @@ final class ErrorHandler
 
     private function triggerGlobalDeprecations(TestCase $test): void
     {
-        foreach ($this->globalDeprecations as $d) {
-            $this->__invoke(...$d);
+        foreach ($this->globalDeprecations as $deprecation) {
+            $this->triggerDeferredDeprecation($deprecation);
         }
 
         $testCaseContext = $this->testCaseContext($test::class, $test->name());
 
-        foreach ($this->testCaseContextDeprecations[$testCaseContext] ?? [] as $d) {
-            $this->__invoke(...$d);
+        foreach ($this->testCaseContextDeprecations[$testCaseContext] ?? [] as $deprecation) {
+            $this->triggerDeferredDeprecation($deprecation);
+        }
+    }
+
+    /**
+     * @param array{int, string, string, int, int} $deprecation
+     */
+    private function triggerDeferredDeprecation(array $deprecation): void
+    {
+        [$errorNumber, $errorString, $errorFile, $errorLine, $errorReportingLevel] = $deprecation;
+
+        $this->errorReportingLevelOfDeferredDeprecation = $errorReportingLevel;
+
+        try {
+            $this->__invoke($errorNumber, $errorString, $errorFile, $errorLine);
+        } finally {
+            $this->errorReportingLevelOfDeferredDeprecation = null;
         }
     }
 
