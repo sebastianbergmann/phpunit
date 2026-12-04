@@ -1437,6 +1437,10 @@ final readonly class Configuration
      */
     public function includeTestSuites(): array
     {
+        if ($this->ignoreTestSelectionInXmlConfiguration) {
+            return [];
+        }
+
         if ($this->includeTestSuite === '') {
             return [];
         }
@@ -1457,6 +1461,10 @@ final readonly class Configuration
      */
     public function excludeTestSuites(): array
     {
+        if ($this->ignoreTestSelectionInXmlConfiguration) {
+            return [];
+        }
+
         if ($this->excludeTestSuite === '') {
             return [];
         }
