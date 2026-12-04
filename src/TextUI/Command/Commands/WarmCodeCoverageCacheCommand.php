@@ -12,6 +12,7 @@ namespace PHPUnit\TextUI\Command;
 use const PHP_EOL;
 use function printf;
 use function sprintf;
+use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Configuration\NoCoverageCacheDirectoryException;
@@ -77,12 +78,15 @@ final readonly class WarmCodeCoverageCacheCommand implements Command
 
         print 'Warming cache for static analysis ... ';
 
+        $filter = $this->codeCoverageFilterRegistry->get();
+
         /** @phpstan-ignore new.internalClass,method.internalClass */
         $statistics = (new CacheWarmer)->warmCache(
             $directory,
             !$this->configuration->disableCodeCoverageIgnore(),
             $this->configuration->ignoreDeprecatedCodeUnitsFromCodeCoverage(),
-            $this->codeCoverageFilterRegistry->get(),
+            $filter,
+            CodeCoverage::instance()->executableLinesClassifier($this->configuration, $filter),
         );
 
         printf(
