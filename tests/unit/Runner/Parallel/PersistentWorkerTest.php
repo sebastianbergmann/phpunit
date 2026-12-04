@@ -19,12 +19,14 @@ use function is_file;
 use function is_string;
 use function pack;
 use function random_bytes;
+use function sprintf;
 use function strlen;
 use function substr;
 use function sys_get_temp_dir;
 use function unlink;
 use function unserialize;
 use function usleep;
+use function var_export;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Event;
@@ -91,10 +93,10 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($first->crashed());
+        $this->assertDidNotCrash($first);
         $this->assertFalse($this->failedOrErrored($first));
 
-        $this->assertFalse($second->crashed());
+        $this->assertDidNotCrash($second);
         $this->assertFalse($this->failedOrErrored($second));
     }
 
@@ -147,7 +149,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertFalse($this->failedOrErrored($completed));
     }
 
@@ -183,7 +185,7 @@ final class PersistentWorkerTest extends TestCase
             @unlink($file);
         }
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertFalse($this->failedOrErrored($completed));
     }
 
@@ -200,7 +202,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertTrue($this->failedOrErrored($completed));
     }
 
@@ -220,7 +222,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertFalse($this->failedOrErrored($completed));
     }
 
@@ -380,7 +382,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
 
         // The events of the finished test arrived through the stream, not
         // through the result envelope: the envelope carries only the events
@@ -427,7 +429,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
 
         // What was written before a test finished is handed over with the
         // events of that test, and what was written after the last test had
@@ -548,7 +550,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
     }
 
     public function testKillingAWorkerThatIsNotRunningAUnitTerminatesItAllTheSame(): void
@@ -592,7 +594,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertFalse($this->failedOrErrored($completed));
     }
 
@@ -681,7 +683,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertSame(['testThatIsRunningWhenTheHaltIsRequested'], $this->namesOfTheTestMethodsThatWereStarted($completed));
         $this->assertTrue($this->tearDownAfterClassWasCalled($completed));
         $this->assertFileDoesNotExist($haltFile);
@@ -706,7 +708,7 @@ final class PersistentWorkerTest extends TestCase
 
         $worker->stop();
 
-        $this->assertFalse($completed->crashed());
+        $this->assertDidNotCrash($completed);
         $this->assertSame([], $this->namesOfTheTestMethodsThatWereStarted($completed));
         $this->assertFalse($this->tearDownAfterClassWasCalled($completed));
     }
@@ -809,6 +811,25 @@ final class PersistentWorkerTest extends TestCase
 
             usleep(1000);
         }
+    }
+
+    /**
+     * A unit is reported as crashed when its worker process died and when
+     * its event stream failed verification. What was recorded with the crash
+     * tells the two apart when the assertion fails.
+     */
+    private function assertDidNotCrash(CompletedWorkUnit $completed): void
+    {
+        $this->assertFalse(
+            $completed->crashed(),
+            sprintf(
+                'The unit was reported as crashed (message: %s, exit code: %s, signal: %s, output: %s)',
+                var_export($completed->message(), true),
+                var_export($completed->exitCode(), true),
+                var_export($completed->signal(), true),
+                var_export($completed->output(), true),
+            ),
+        );
     }
 
     private function failedOrErrored(CompletedWorkUnit $completed): bool
