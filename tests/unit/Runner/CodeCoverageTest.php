@@ -149,6 +149,7 @@ final class CodeCoverageTest extends TestCase
         $codeCoverage = new CodeCoverage($this->createStub(Emitter::class));
 
         $this->assertSame(
+            /** @phpstan-ignore staticMethod.internalEnum */
             ExecutableLinesClassifier::select(true),
             $codeCoverage->executableLinesClassifier($this->configuration([]), new Filter),
         );
