@@ -146,6 +146,16 @@ final class JsonLogger
     private ?string $phase = null;
 
     /**
+     * The phase of the hook methods of the current test that finished and
+     * after which the test method or what PHPUnit verifies for it is the
+     * phase again: a test that is skipped or marked incomplete by such a
+     * hook method is reported after the event for their end was received.
+     *
+     * @var ?non-empty-string
+     */
+    private ?string $phaseOfFinishedHookMethods = null;
+
+    /**
      * The observation that was recorded for a hook method of the current
      * test: the event for the outcome of the test that follows it reports
      * the same throwable and must not be recorded again.
@@ -391,11 +401,12 @@ final class JsonLogger
     {
         $this->reportHowChildProcessEnded();
 
-        $this->currentTestId        = $event->test()->id();
-        $this->currentTest          = $event->test();
-        $this->currentTestStartedAt = count($this->observations);
-        $this->phase                = null;
-        $this->hookObservation      = null;
+        $this->currentTestId              = $event->test()->id();
+        $this->currentTest                = $event->test();
+        $this->currentTestStartedAt       = count($this->observations);
+        $this->phase                      = null;
+        $this->phaseOfFinishedHookMethods = null;
+        $this->hookObservation            = null;
     }
 
     public function testPrepared(): void
@@ -407,11 +418,12 @@ final class JsonLogger
     {
         $this->reportHowChildProcessEnded();
 
-        $this->currentTestId        = null;
-        $this->currentTest          = null;
-        $this->currentTestStartedAt = count($this->observations);
-        $this->phase                = null;
-        $this->hookObservation      = null;
+        $this->currentTestId              = null;
+        $this->currentTest                = null;
+        $this->currentTestStartedAt       = count($this->observations);
+        $this->phase                      = null;
+        $this->phaseOfFinishedHookMethods = null;
+        $this->hookObservation            = null;
     }
 
     public function testPassed(): void
@@ -424,7 +436,19 @@ final class JsonLogger
      */
     public function hookMethodCalled(string $phase): void
     {
-        $this->phase = $phase;
+        $this->phase                      = $phase;
+        $this->phaseOfFinishedHookMethods = null;
+    }
+
+    /**
+     * What PHPUnit verifies for a test after its post-condition methods were
+     * called, expected output for instance, is not verified by them: it
+     * belongs to the same phase as the test method.
+     */
+    public function postConditionFinished(): void
+    {
+        $this->phase                      = 'test';
+        $this->phaseOfFinishedHookMethods = 'post-condition';
     }
 
     public function testFailed(Failed $event): void
@@ -505,7 +529,7 @@ final class JsonLogger
             'origin' => 'test',
         ];
 
-        $phase = $this->phaseFor($event->test());
+        $phase = $this->phaseOfFinishedHookMethodsFor($event->test()) ?? $this->phaseFor($event->test());
 
         if ($phase !== null) {
             $observation['phase'] = $phase;
@@ -541,7 +565,7 @@ final class JsonLogger
             'origin' => 'test',
         ];
 
-        $phase = $this->phaseFor($event->test());
+        $phase = $this->phaseOfFinishedHookMethodsFor($event->test()) ?? $this->phaseFor($event->test());
 
         if ($phase !== null) {
             $observation['phase'] = $phase;
@@ -828,6 +852,18 @@ final class JsonLogger
         }
 
         return $this->phase;
+    }
+
+    /**
+     * @return ?non-empty-string
+     */
+    private function phaseOfFinishedHookMethodsFor(Test $test): ?string
+    {
+        if ($this->currentTestId !== $test->id()) {
+            return null;
+        }
+
+        return $this->phaseOfFinishedHookMethods;
     }
 
     private function collectObservationsFromResult(TestResult $result, Outcome $outcome, bool $noTestCanBeAffectedByWhatChanged): void
@@ -1551,6 +1587,7 @@ final class JsonLogger
             new PostConditionCalledSubscriber($this),
             new PostConditionErroredSubscriber($this),
             new PostConditionFailedSubscriber($this),
+            new PostConditionFinishedSubscriber($this),
             new AfterTestMethodCalledSubscriber($this),
             new AfterTestMethodErroredSubscriber($this),
             new AfterTestMethodFailedSubscriber($this),
