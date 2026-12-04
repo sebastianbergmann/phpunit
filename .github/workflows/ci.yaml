@@ -461,7 +461,7 @@ jobs:
           name: phpunit-snapshot-phar
           overwrite: true
           path: ./build/artifacts/phpunit-snapshot.phar*
-          retention-days: 7
+          retention-days: 1
 
   test-phar:
     name: Test PHAR
