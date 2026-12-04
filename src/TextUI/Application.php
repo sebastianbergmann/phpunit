@@ -247,7 +247,7 @@ final readonly class Application
                     OutputFacade::printerFor($configuration->logfileTestdoxHtml())->print(
                         (new TestDoxHtmlRenderer)->render($testDoxResult),
                     );
-                } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+                } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                     EventFacade::emitter()->testRunnerTriggeredPhpunitWarning(
                         sprintf(
                             'Cannot log test results in TestDox HTML format to "%s": %s',
@@ -264,7 +264,7 @@ final readonly class Application
                     OutputFacade::printerFor($configuration->logfileTestdoxText())->print(
                         (new TestDoxTextRenderer)->render($testDoxResult),
                     );
-                } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+                } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                     EventFacade::emitter()->testRunnerTriggeredPhpunitWarning(
                         sprintf(
                             'Cannot log test results in TestDox plain text format to "%s": %s',
@@ -612,7 +612,7 @@ final readonly class Application
                     ),
                     EventFacade::instance(),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 EventFacade::emitter()->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in JUnit XML format to "%s": %s',
@@ -649,7 +649,7 @@ final readonly class Application
                     ),
                     EventFacade::instance(),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 EventFacade::emitter()->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in TeamCity format to "%s": %s',
