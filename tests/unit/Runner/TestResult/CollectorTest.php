@@ -38,6 +38,7 @@ use PHPUnit\Event\Test\PhpWarningTriggered;
 use PHPUnit\Event\Test\WarningTriggered;
 use PHPUnit\Event\TestData\TestDataCollection;
 use PHPUnit\Event\TestRunner\ErrorTriggered as TestRunnerErrorTriggered;
+use PHPUnit\Event\TestRunner\Issue\WarningTriggered as TestRunnerWarningTriggered;
 use PHPUnit\Event\TestRunner\PhpDeprecationTriggered as TestRunnerPhpDeprecationTriggered;
 use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
@@ -217,6 +218,39 @@ final class CollectorTest extends TestCase
         );
 
         $this->assertSame([], $collector->result()->testRunnerTriggeredIssuePhpDeprecationEvents());
+    }
+
+    public function testRecordsWarningTriggeredByTestRunner(): void
+    {
+        $collector = $this->collector();
+        $event     = new TestRunnerWarningTriggered($this->telemetryInfo(), 'message', 'file.php', 1, false, false);
+
+        $collector->testRunnerTriggeredIssueWarning($event);
+
+        $this->assertSame([$event], $collector->result()->testRunnerTriggeredIssueWarningEvents());
+    }
+
+    public function testDoesNotRecordWarningTriggeredByTestRunnerThatWasSuppressed(): void
+    {
+        $collector = $this->collector();
+
+        $collector->testRunnerTriggeredIssueWarning(
+            new TestRunnerWarningTriggered($this->telemetryInfo(), 'message', 'file.php', 1, true, false),
+        );
+
+        $this->assertSame([], $collector->result()->testRunnerTriggeredIssueWarningEvents());
+    }
+
+    public function testDoesNotRecordWarningTriggeredByTestRunnerThatIsIgnoredByBaseline(): void
+    {
+        $collector = $this->collector();
+
+        $collector->testRunnerTriggeredIssueWarning(
+            new TestRunnerWarningTriggered($this->telemetryInfo(), 'message', 'file.php', 1, false, true),
+        );
+
+        $this->assertSame([], $collector->result()->testRunnerTriggeredIssueWarningEvents());
+        $this->assertSame(1, $collector->result()->numberOfIssuesIgnoredByBaseline());
     }
 
     /**

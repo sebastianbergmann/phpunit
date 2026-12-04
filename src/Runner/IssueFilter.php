@@ -16,6 +16,12 @@ use PHPUnit\Event\Test\PhpDeprecationTriggered;
 use PHPUnit\Event\Test\PhpNoticeTriggered;
 use PHPUnit\Event\Test\PhpWarningTriggered;
 use PHPUnit\Event\Test\WarningTriggered;
+use PHPUnit\Event\TestRunner\Issue\DeprecationTriggered as TestRunnerDeprecationTriggered;
+use PHPUnit\Event\TestRunner\Issue\NoticeTriggered as TestRunnerNoticeTriggered;
+use PHPUnit\Event\TestRunner\Issue\WarningTriggered as TestRunnerWarningTriggered;
+use PHPUnit\Event\TestRunner\PhpDeprecationTriggered as TestRunnerPhpDeprecationTriggered;
+use PHPUnit\Event\TestRunner\PhpNoticeTriggered as TestRunnerPhpNoticeTriggered;
+use PHPUnit\Event\TestRunner\PhpWarningTriggered as TestRunnerPhpWarningTriggered;
 use PHPUnit\TextUI\Configuration\Source;
 use PHPUnit\TextUI\Configuration\SourceFilter;
 
@@ -107,6 +113,50 @@ final readonly class IssueFilter
 
         if ($event instanceof ErrorTriggered) {
             if (!$this->source->ignoreSuppressionOfErrors() && $event->wasSuppressed()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * An issue that is triggered while no test is running, for instance when
+     * a test file is loaded, is suppressed using the @ operator in the same
+     * way as an issue that is triggered by a test.
+     */
+    public function shouldTestRunnerIssueBeProcessed(TestRunnerDeprecationTriggered|TestRunnerNoticeTriggered|TestRunnerPhpDeprecationTriggered|TestRunnerPhpNoticeTriggered|TestRunnerPhpWarningTriggered|TestRunnerWarningTriggered $event): bool
+    {
+        if ($event instanceof TestRunnerDeprecationTriggered || $event instanceof TestRunnerPhpDeprecationTriggered) {
+            if ($event->ignoredByFilter()) {
+                return false;
+            }
+
+            if (!$this->source->ignoreSuppressionOfDeprecations() && $event->wasSuppressed()) {
+                return false;
+            }
+        }
+
+        if ($event instanceof TestRunnerNoticeTriggered) {
+            if (!$this->source->ignoreSuppressionOfNotices() && $event->wasSuppressed()) {
+                return false;
+            }
+        }
+
+        if ($event instanceof TestRunnerPhpNoticeTriggered) {
+            if (!$this->source->ignoreSuppressionOfPhpNotices() && $event->wasSuppressed()) {
+                return false;
+            }
+        }
+
+        if ($event instanceof TestRunnerWarningTriggered) {
+            if (!$this->source->ignoreSuppressionOfWarnings() && $event->wasSuppressed()) {
+                return false;
+            }
+        }
+
+        if ($event instanceof TestRunnerPhpWarningTriggered) {
+            if (!$this->source->ignoreSuppressionOfPhpWarnings() && $event->wasSuppressed()) {
                 return false;
             }
         }
