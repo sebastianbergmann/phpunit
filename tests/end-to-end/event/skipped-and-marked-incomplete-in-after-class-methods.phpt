@@ -23,10 +23,10 @@ Test Preparation Started (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteIn
 Test Prepared (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::testOne)
 Test Passed (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::testOne)
 Test Finished (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::testOne)
-Test Runner Triggered PHPUnit Deprecation (Calling markTestSkipped() in after-last-test method PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::skip() is deprecated and will no longer be possible in PHPUnit 14.)
 After Last Test Method Called (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::skip)
-Test Runner Triggered PHPUnit Deprecation (Calling markTestIncomplete() in after-last-test method PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::markIncomplete() is deprecated and will no longer be possible in PHPUnit 14.)
+Test Runner Triggered PHPUnit Deprecation (Calling markTestSkipped() in after-last-test method PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::skip() is deprecated and will no longer be possible in PHPUnit 14.)
 After Last Test Method Called (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::markIncomplete)
+Test Runner Triggered PHPUnit Deprecation (Calling markTestIncomplete() in after-last-test method PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::markIncomplete() is deprecated and will no longer be possible in PHPUnit 14.)
 After Last Test Method Called (PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::afterLastTest)
 After Last Test Method Finished:
 - PHPUnit\TestFixture\Event\SkippedAndMarkedIncompleteInAfterClassMethodsTest::skip

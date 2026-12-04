@@ -4,6 +4,10 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 
 ## [13.5.1] - 2026-MM-DD
 
+### Changed
+
+* The `Test\BeforeFirstTestMethodCalled`, `Test\BeforeTestMethodCalled`, `Test\PreConditionCalled`, `Test\PostConditionCalled`, `Test\AfterTestMethodCalled`, and `Test\AfterLastTestMethodCalled` events are now emitted before the hook method is invoked, not after it has returned: events that are emitted while a hook method is running, for instance for an issue that it triggers, now follow the event for that hook method
+
 ### Fixed
 
 * Deprecations, notices, and warnings that are suppressed using the `@` operator, or that are ignored by the baseline, are reported, and can make the test runner exit with a shell exit code that indicates failure, when they are triggered outside of tests, for instance when a test file is loaded
@@ -14,6 +18,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * The message that a test run was interrupted by a signal, or that its time limit (`--timeout`) was exceeded, is not separated from the output that follows it when no test was run
 * `--warm-coverage-cache` always caches the result of the static analysis that determines the executable lines of a file from its syntax, also when a test run with the same configuration determines them from the bytecode of the file: the first test run then performs and caches the static analysis again
 * The schema for the XML configuration file (`phpunit.xsd`) states `var(--bs-gray-200)` and `var(--bs-gray-800)` as the default values of the `colorBreadcrumbs` and `colorBreadcrumbsDark` attributes although the default values are `#eef1f5` and `#22272e`
+* The `phase` of the observation in the result of the test run in JSON format is wrong or missing when the PHP process ends while a before-test method, a pre-condition method, a post-condition method, or an after-test method is running
 
 ## [13.5.0] - 2026-12-04
 

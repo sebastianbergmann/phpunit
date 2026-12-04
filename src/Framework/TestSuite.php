@@ -854,11 +854,10 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
             return true;
         }
 
-        $methods         = new HookMethods($emitter)->hookMethods($this->name)['beforeClass']->methodNamesSortedByPriority();
-        $reflector       = new ReflectionClass($this->name);
-        $calledMethods   = [];
-        $emitCalledEvent = true;
-        $result          = true;
+        $methods       = new HookMethods($emitter)->hookMethods($this->name)['beforeClass']->methodNamesSortedByPriority();
+        $reflector     = new ReflectionClass($this->name);
+        $calledMethods = [];
+        $result        = true;
 
         new RandomNumberGeneratorSeeder(ConfigurationRegistry::get())->seedFor($this->name);
 
@@ -878,10 +877,15 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 $missingRequirements = new Requirements($emitter)->requirementsNotSatisfiedFor($this->name, $method);
 
                 if ($missingRequirements !== []) {
-                    $emitCalledEvent = false;
-
                     $this->markTestSuiteSkipped(implode("\n", $missingRequirements));
                 }
+
+                $emitter->beforeFirstTestMethodCalled(
+                    $this->name,
+                    $calledMethod,
+                );
+
+                $calledMethods[] = $calledMethod;
 
                 /** @var callable $callback */
                 $callback = [$this->name, $method];
@@ -894,15 +898,6 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                     TimeLimitHandler::leave();
                 }
             } catch (Throwable $t) {
-            }
-
-            if ($emitCalledEvent) {
-                $emitter->beforeFirstTestMethodCalled(
-                    $this->name,
-                    $calledMethod,
-                );
-
-                $calledMethods[] = $calledMethod;
             }
 
             if (isset($t) && ($t instanceof IncompleteTest || $t instanceof SkippedTest)) {
@@ -1028,6 +1023,13 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
 
             $t = null;
 
+            $emitter->afterLastTestMethodCalled(
+                $this->name,
+                $calledMethod,
+            );
+
+            $calledMethods[] = $calledMethod;
+
             try {
                 /** @var callable $callback */
                 $callback = [$this->name, $method];
@@ -1058,13 +1060,6 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 );
             } catch (Throwable $t) {
             }
-
-            $emitter->afterLastTestMethodCalled(
-                $this->name,
-                $calledMethod,
-            );
-
-            $calledMethods[] = $calledMethod;
 
             if (isset($t)) {
                 if ($t instanceof AssertionError || $t instanceof AssertionFailedError) {
