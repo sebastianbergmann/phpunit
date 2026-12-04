@@ -928,7 +928,14 @@ final class PersistentWorker
         // with errors suppressed, because an error handler that the bootstrap
         // script registered is called for a suppressed error, too, and may
         // turn it into an exception that aborts the test run.
-        foreach ([$this->currentResultFile, $this->currentDoneFile(), $this->currentStreamFile(), $this->currentHaltFile()] as $file) {
+        //
+        // The result file is deleted last: the names of the other files are
+        // derived from its name, which is free to be used again once it is
+        // deleted. On Windows, where the name of a temporary file is one of
+        // few and is used again right away, another process that is given the
+        // name while the other files are still there would take them for the
+        // files of its own unit.
+        foreach ([$this->currentDoneFile(), $this->currentStreamFile(), $this->currentHaltFile(), $this->currentResultFile] as $file) {
             if (is_file($file)) {
                 unlink($file);
             }
