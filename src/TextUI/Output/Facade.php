@@ -129,14 +129,14 @@ final class Facade
      *
      * The default progress output does not end its last line, and the result
      * is printed after an empty line that follows it. When there is no such
-     * progress output, the message has to be followed by the empty line that
-     * separates it from the result.
+     * progress output, also because no test was run, the message has to be
+     * followed by the empty line that separates it from the result.
      */
-    public static function printMessageBeforeResult(string $message): void
+    public static function printMessageBeforeResult(string $message, bool $testsWereRun): void
     {
         assert(self::$printer !== null);
 
-        if (self::$defaultProgressPrinter) {
+        if (self::$defaultProgressPrinter && $testsWereRun) {
             self::$printer->print(PHP_EOL . PHP_EOL . $message);
 
             return;

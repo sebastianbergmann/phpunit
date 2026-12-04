@@ -11,6 +11,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * When `--all` is used and a default test suite is configured using the `defaultTestSuite` attribute in the XML configuration file, the bootstrap scripts that are configured for the other test suites are not loaded although the tests of these test suites are run
 * The schema for the XML configuration file (`phpunit.xsd`) states `0` as the default value of the `defaultTimeLimit` attribute although the default value is `1`
 * The logfile in Open Test Reporting XML format does not finish the test suites that were running when a test run is stopped because it did not end after its time limit (`--timeout`) was exceeded: these test suites are now reported as aborted, together with the reason why the test run was stopped
+* The message that a test run was interrupted by a signal, or that its time limit (`--timeout`) was exceeded, is not separated from the output that follows it when no test was run
 
 ## [13.5.0] - 2026-12-04
 

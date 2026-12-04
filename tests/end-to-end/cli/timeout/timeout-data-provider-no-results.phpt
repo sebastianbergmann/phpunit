@@ -1,0 +1,24 @@
+--TEST--
+The message about the exceeded time limit for the test run is followed by a line break when no test was run and the result is not printed
+--SKIPIF--
+<?php declare(strict_types=1);
+if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
+--FILE--
+<?php declare(strict_types=1);
+$_SERVER['argv'][] = '--do-not-record-test-run-history';
+$_SERVER['argv'][] = '--no-configuration';
+$_SERVER['argv'][] = '--no-results';
+$_SERVER['argv'][] = '--timeout';
+$_SERVER['argv'][] = '1';
+$_SERVER['argv'][] = __DIR__ . '/../../_files/timeout/SlowDataProviderTest.php';
+
+require __DIR__ . '/../../../bootstrap.php';
+
+(new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
+--EXPECTF--
+PHPUnit %s by Sebastian Bergmann and contributors.
+
+Runtime: %s
+
+The time limit of 1 second for the test run was exceeded.
+
