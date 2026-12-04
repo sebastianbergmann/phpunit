@@ -19,6 +19,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * `--warm-coverage-cache` always caches the result of the static analysis that determines the executable lines of a file from its syntax, also when a test run with the same configuration determines them from the bytecode of the file: the first test run then performs and caches the static analysis again
 * The schema for the XML configuration file (`phpunit.xsd`) states `var(--bs-gray-200)` and `var(--bs-gray-800)` as the default values of the `colorBreadcrumbs` and `colorBreadcrumbsDark` attributes although the default values are `#eef1f5` and `#22272e`
 * The `phase` of the observation in the result of the test run in JSON format is wrong or missing when the PHP process ends while a before-test method, a pre-condition method, a post-condition method, or an after-test method is running
+* The `phase` of the observation in the result of the test run in JSON format is `post-condition` instead of `test` when an expectation for the output of a test is not met and the test class has a post-condition method
 
 ## [13.5.0] - 2026-12-04
 
