@@ -7,6 +7,9 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 ### Fixed
 
 * Deprecations, notices, and warnings that are suppressed using the `@` operator, or that are ignored by the baseline, are reported, and can make the test runner exit with a shell exit code that indicates failure, when they are triggered outside of tests, for instance when a test file is loaded
+* The test runner crashes (`An error occurred inside PHPUnit.`) when the socket that is configured as the target of `--log-json`, `--log-junit`, `--log-teamcity`, `--testdox-html`, or `--testdox-text` (or of their counterparts in the XML configuration file) cannot be opened: a test runner warning is now triggered and the logfile is not written
+* When `--all` is used and a default test suite is configured using the `defaultTestSuite` attribute in the XML configuration file, the bootstrap scripts that are configured for the other test suites are not loaded although the tests of these test suites are run
+* The schema for the XML configuration file (`phpunit.xsd`) states `0` as the default value of the `defaultTimeLimit` attribute although the default value is `1`
 
 ## [13.5.0] - 2026-12-04
 
