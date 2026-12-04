@@ -517,7 +517,7 @@ jobs:
           name: phpunit-snapshot-phar
           overwrite: true
           path: ./build/artifacts/phpunit-snapshot.phar*
-          retention-days: 7
+          retention-days: 1
 
   test-phar:
     name: Test PHAR
@@ -595,3 +595,30 @@ jobs:
 
       - name: Run PHAR-specific tests
         run: ant run-phar-specific-tests
+
+  delete-phar-artifact:
+    name: Delete PHAR Artifact
+
+    needs:
+      - test-phar
+
+    # The artifact is kept when the PHAR-specific tests did not succeed, so that
+    # they can be run again. The token of a pull request from a fork is
+    # read-only, the artifact then expires after a day.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+    permissions:
+      actions: write # needed to delete the artifact
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Delete PHAR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=phpunit-snapshot-phar" --jq '.artifacts[].id' | while read -r ARTIFACT_ID; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}"
+          done
