@@ -13,6 +13,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * The logfile in Open Test Reporting XML format does not finish the test suites that were running when a test run is stopped because it did not end after its time limit (`--timeout`) was exceeded: these test suites are now reported as aborted, together with the reason why the test run was stopped
 * The message that a test run was interrupted by a signal, or that its time limit (`--timeout`) was exceeded, is not separated from the output that follows it when no test was run
 * `--warm-coverage-cache` always caches the result of the static analysis that determines the executable lines of a file from its syntax, also when a test run with the same configuration determines them from the bytecode of the file: the first test run then performs and caches the static analysis again
+* The schema for the XML configuration file (`phpunit.xsd`) states `var(--bs-gray-200)` and `var(--bs-gray-800)` as the default values of the `colorBreadcrumbs` and `colorBreadcrumbsDark` attributes although the default values are `#eef1f5` and `#22272e`
 
 ## [13.5.0] - 2026-12-04
 
