@@ -79,7 +79,7 @@ final class FacadeTest extends TestCase
         new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
         new ReflectionProperty(Facade::class, 'defaultProgressPrinter')->setValue(null, true);
 
-        Facade::printMessageBeforeResult('message');
+        Facade::printMessageBeforeResult('message', true);
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame(PHP_EOL . PHP_EOL . 'message', $printer->buffer());
@@ -92,7 +92,20 @@ final class FacadeTest extends TestCase
         new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
         new ReflectionProperty(Facade::class, 'defaultProgressPrinter')->setValue(null, false);
 
-        Facade::printMessageBeforeResult('message');
+        Facade::printMessageBeforeResult('message', true);
+
+        /* @noinspection PhpPossiblePolymorphicInvocationInspection */
+        $this->assertSame('message' . PHP_EOL . PHP_EOL, $printer->buffer());
+    }
+
+    public function testMessageBeforeResultIsSeparatedFromResultWhenNoTestWasRun(): void
+    {
+        $printer = $this->bufferingPrinter();
+
+        new ReflectionProperty(Facade::class, 'printer')->setValue(null, $printer);
+        new ReflectionProperty(Facade::class, 'defaultProgressPrinter')->setValue(null, true);
+
+        Facade::printMessageBeforeResult('message', false);
 
         /* @noinspection PhpPossiblePolymorphicInvocationInspection */
         $this->assertSame('message' . PHP_EOL . PHP_EOL, $printer->buffer());

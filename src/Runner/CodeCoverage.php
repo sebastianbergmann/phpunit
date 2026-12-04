@@ -49,6 +49,7 @@ use SebastianBergmann\CodeCoverage\Report\Html\CustomCssFile;
 use SebastianBergmann\CodeCoverage\Report\Html\Views;
 use SebastianBergmann\CodeCoverage\Report\Thresholds;
 use SebastianBergmann\CodeCoverage\Serialization\Serializer;
+use SebastianBergmann\CodeCoverage\StaticAnalysis\ExecutableLinesClassifier;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\Registry as StaticAnalysisRegistry;
 use SebastianBergmann\CodeCoverage\Test\Target\TargetCollection;
 use SebastianBergmann\CodeCoverage\Test\Target\ValidationFailure;
@@ -60,6 +61,7 @@ use SebastianBergmann\Comparator\Comparator;
 use SebastianBergmann\Environment\Runtime;
 use SebastianBergmann\Timer\NoActiveTimerException;
 use SebastianBergmann\Timer\Timer;
+use Throwable;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -531,6 +533,44 @@ final class CodeCoverage
         $this->testImpactData = new DefaultTestImpactData;
 
         return $collected;
+    }
+
+    /**
+     * How the executable lines of a file are determined when code coverage is
+     * collected with this configuration: this depends on the driver that is
+     * used to collect it.
+     *
+     * Code coverage cannot be collected when that driver is not available.
+     * The cache for static analysis can then still be warmed for a test run
+     * for which the driver is available: the lines that the drivers which are
+     * selected automatically report depend on how PHP compiled the code.
+     *
+     * @phpstan-ignore return.internalEnum
+     */
+    public function executableLinesClassifier(Configuration $configuration, Filter $filter): ExecutableLinesClassifier
+    {
+        $driverClass = null;
+
+        if ($configuration->hasCoverageDriver()) {
+            $driverClass = $configuration->coverageDriver();
+        }
+
+        try {
+            $driver = $this->createDriver(
+                $filter,
+                $configuration->branchCoverage(),
+                $configuration->pathCoverage(),
+                $driverClass,
+            );
+
+            /** @phpstan-ignore method.internalClass */
+            $linesDependOnCompilation = $driver->linesDependOnCompilation();
+        } catch (Throwable) {
+            $linesDependOnCompilation = true;
+        }
+
+        /** @phpstan-ignore staticMethod.internalEnum */
+        return ExecutableLinesClassifier::select($linesDependOnCompilation);
     }
 
     /**

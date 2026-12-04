@@ -478,6 +478,7 @@ final readonly class Application
                                 $testImpactData,
                                 $selection,
                                 true,
+                                $message,
                             ),
                         );
                     },
@@ -545,8 +546,10 @@ final readonly class Application
      *
      * This is also how a test run is ended that has to be stopped because it
      * does not end after its time limit was exceeded.
+     *
+     * @param ?non-empty-string $reasonForStoppingTestRun why the test run had to be stopped, null for a test run that was not stopped
      */
-    private function finish(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, ?TestImpactData $testImpactData, ?Selection $selection, bool $started): int
+    private function finish(Configuration $configuration, CliConfiguration $cliConfiguration, ExtensionCapabilities $extensionCapabilities, Printer $printer, ?TestDoxResultCollector $testDoxResultCollector, Timer $timer, ?BaselineGenerator $baselineGenerator, Invocation $invocation, ?OtrXmlLogger $otrLogger, ?JsonLogger $jsonLogger, ?TestImpactData $testImpactData, ?Selection $selection, bool $started, ?string $reasonForStoppingTestRun = null): int
     {
         // the time limit for the test run does not apply to what follows
         TimeLimitHandler::executionOfTestsHasEnded();
@@ -588,7 +591,7 @@ final readonly class Application
                 OutputFacade::printerFor($configuration->logfileTestdoxHtml())->print(
                     (new TestDoxHtmlRenderer)->render($testDoxResult),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in TestDox HTML format to "%s": %s',
@@ -605,7 +608,7 @@ final readonly class Application
                 OutputFacade::printerFor($configuration->logfileTestdoxText())->print(
                     (new TestDoxTextRenderer)->render($testDoxResult),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in TestDox plain text format to "%s": %s',
@@ -629,7 +632,7 @@ final readonly class Application
         // the compact output prints the interruption and the exceeded time
         // limit as records of their own
         if (TestResultFacade::wasInterrupted() && !$configuration->outputIsCompact()) {
-            $this->printAbortMessage($printer, $configuration, $extensionCapabilities, 'Test execution was interrupted by a signal.');
+            $this->printAbortMessage($printer, $configuration, $extensionCapabilities, 'Test execution was interrupted by a signal.', $result->numberOfTestsRun() > 0);
         }
 
         if ($result->wasTimeLimitExceeded() && !$configuration->outputIsCompact()) {
@@ -649,6 +652,7 @@ final readonly class Application
                     $timeLimit,
                     $unit,
                 ),
+                $result->numberOfTestsRun() > 0,
             );
         }
 
@@ -673,6 +677,7 @@ final readonly class Application
                     'The test run was stopped by --stop-on-%s.',
                     $stopCondition->value,
                 ),
+                $result->numberOfTestsRun() > 0,
             );
         }
 
@@ -738,6 +743,10 @@ final readonly class Application
             // and cannot be collected
             if (!$started && $reason !== null) {
                 $otrLogger->finishForTestRunThatWasNotStarted($outcome, $reason);
+            } elseif ($reasonForStoppingTestRun !== null) {
+                // the test suites that were running when the test run was
+                // stopped are not finished
+                $otrLogger->finishForTestRunThatDidNotReachItsEnd($outcome, $reasonForStoppingTestRun);
             } else {
                 $otrLogger->finish($outcome);
             }
@@ -1156,7 +1165,7 @@ final readonly class Application
                     ),
                     EventFacade::instance(),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in JUnit XML format to "%s": %s',
@@ -1175,7 +1184,7 @@ final readonly class Application
                     ),
                     EventFacade::instance(),
                 );
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log test results in TeamCity format to "%s": %s',
@@ -1230,7 +1239,7 @@ final readonly class Application
             !($configuration->outputIsJson() && $configuration->logfileJson() === 'php://stdout')) {
             try {
                 $logfile = DefaultPrinter::from($configuration->logfileJson());
-            } catch (DirectoryDoesNotExistException|InvalidSocketException $e) {
+            } catch (CannotOpenSocketException|DirectoryDoesNotExistException|InvalidSocketException $e) {
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     sprintf(
                         'Cannot log result of the test run in JSON format to "%s": %s',
@@ -2174,7 +2183,7 @@ final readonly class Application
         }
     }
 
-    private function printAbortMessage(Printer $printer, Configuration $configuration, ExtensionCapabilities $extensionCapabilities, string $message): void
+    private function printAbortMessage(Printer $printer, Configuration $configuration, ExtensionCapabilities $extensionCapabilities, string $message, bool $testsWereRun): void
     {
         if ($extensionCapabilities->replacesResultOutput() || $configuration->debug()) {
             $printer->print($message . PHP_EOL);
@@ -2182,7 +2191,7 @@ final readonly class Application
             return;
         }
 
-        OutputFacade::printMessageBeforeResult($message);
+        OutputFacade::printMessageBeforeResult($message, $testsWereRun);
     }
 
     /**

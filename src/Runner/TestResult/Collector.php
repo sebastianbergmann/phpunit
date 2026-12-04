@@ -764,7 +764,13 @@ final class Collector
 
     public function testRunnerTriggeredIssueDeprecation(TestRunnerIssueDeprecationTriggered $event): void
     {
-        if ($event->ignoredByFilter()) {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
             return;
         }
 
@@ -780,12 +786,28 @@ final class Collector
 
     public function testRunnerTriggeredIssueNotice(TestRunnerIssueNoticeTriggered $event): void
     {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
+            return;
+        }
+
         $this->testRunnerTriggeredIssueNoticeEvents[] = $event;
     }
 
     public function testRunnerTriggeredIssuePhpDeprecation(TestRunnerIssuePhpDeprecationTriggered $event): void
     {
-        if ($event->ignoredByFilter()) {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
             return;
         }
 
@@ -796,16 +818,46 @@ final class Collector
 
     public function testRunnerTriggeredIssuePhpNotice(TestRunnerIssuePhpNoticeTriggered $event): void
     {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
+            return;
+        }
+
         $this->testRunnerTriggeredIssuePhpNoticeEvents[] = $event;
     }
 
     public function testRunnerTriggeredIssuePhpWarning(TestRunnerIssuePhpWarningTriggered $event): void
     {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
+            return;
+        }
+
         $this->testRunnerTriggeredIssuePhpWarningEvents[] = $event;
     }
 
     public function testRunnerTriggeredIssueWarning(TestRunnerIssueWarningTriggered $event): void
     {
+        if (!$this->issueFilter->shouldTestRunnerIssueBeProcessed($event)) {
+            return;
+        }
+
+        if ($event->ignoredByBaseline()) {
+            $this->numberOfIssuesIgnoredByBaseline++;
+
+            return;
+        }
+
         $this->testRunnerTriggeredIssueWarningEvents[] = $event;
     }
 
