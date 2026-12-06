@@ -33,7 +33,6 @@ use function str_starts_with;
 use function sys_get_temp_dir;
 use function tempnam;
 use function tmpfile;
-use function trim;
 use function unlink;
 use function xdebug_is_debugger_active;
 use Closure;
@@ -458,7 +457,7 @@ final readonly class JobRunner
             $command[] = '--';
 
             foreach ($job->arguments() as $argument) {
-                $command[] = trim($argument);
+                $command[] = $argument;
             }
         }
 

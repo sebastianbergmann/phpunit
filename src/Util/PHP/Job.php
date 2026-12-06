@@ -37,7 +37,7 @@ final readonly class Job
     private array $environmentVariables;
 
     /**
-     * @var list<non-empty-string>
+     * @var list<string>
      */
     private array $arguments;
 
@@ -49,11 +49,11 @@ final readonly class Job
     private bool $requiresXdebug;
 
     /**
-     * @param non-empty-string       $code
-     * @param list<string>           $phpSettings
-     * @param array<string, string>  $environmentVariables
-     * @param list<non-empty-string> $arguments
-     * @param ?non-empty-string      $input
+     * @param non-empty-string      $code
+     * @param list<string>          $phpSettings
+     * @param array<string, string> $environmentVariables
+     * @param list<string>          $arguments
+     * @param ?non-empty-string     $input
      */
     public function __construct(string $code, ChildProcessReason $reason, array $phpSettings = [], array $environmentVariables = [], array $arguments = [], ?string $input = null, bool $redirectErrors = false, bool $requiresXdebug = false)
     {
@@ -113,7 +113,7 @@ final readonly class Job
     }
 
     /**
-     * @return list<non-empty-string>
+     * @return list<string>
      */
     public function arguments(): array
     {

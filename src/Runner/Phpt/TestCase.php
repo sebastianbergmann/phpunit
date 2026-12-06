@@ -11,8 +11,6 @@ namespace PHPUnit\Runner\Phpt;
 
 use const DEBUG_BACKTRACE_IGNORE_ARGS;
 use const DIRECTORY_SEPARATOR;
-use function array_filter;
-use function array_values;
 use function assert;
 use function bin2hex;
 use function debug_backtrace;
@@ -462,15 +460,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         }
 
         if (isset($sections['ARGS'])) {
-            $arguments = array_values(
-                array_filter(
-                    explode(
-                        ' ',
-                        $sections['ARGS'],
-                    ),
-                    static fn (string $arg): bool => $arg !== '',
-                ),
-            );
+            $arguments = Arguments::fromString($sections['ARGS'])->toArray();
         }
 
         if (CodeCoverage::instance()->isActive()) {
