@@ -15,12 +15,14 @@ use function array_filter;
 use function array_values;
 use function assert;
 use function bin2hex;
+use function count;
 use function debug_backtrace;
 use function dirname;
 use function explode;
 use function extension_loaded;
 use function file_get_contents;
 use function getenv;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_file;
@@ -32,6 +34,7 @@ use function ob_start;
 use function preg_match;
 use function preg_replace;
 use function preg_replace_callback;
+use function preg_split;
 use function random_bytes;
 use function realpath;
 use function rmdir;
@@ -437,6 +440,37 @@ final class TestCase implements Reorderable, SelfDescribing, Test
             $environmentVariables = $parser->parseEnvSection(
                 str_replace('{PWD}', dirname($this->filename), $sections['ENV']),
             );
+        }
+
+        if (isset($sections['EXTENSIONS'])) {
+            $missingExtensions = [];
+
+            $requiredExtensions = preg_split('/[\n\r]+/', trim($sections['EXTENSIONS']));
+
+            foreach ($requiredExtensions === false ? [] : $requiredExtensions as $extension) {
+                if ($extension === '') {
+                    continue;
+                }
+
+                if (!extension_loaded($extension)) {
+                    $missingExtensions[] = $extension;
+                }
+            }
+
+            if ($missingExtensions !== []) {
+                $emitter->testSkipped(
+                    $this->valueObjectForEvents(),
+                    sprintf(
+                        'Required extension%s missing: %s',
+                        count($missingExtensions) > 1 ? 's' : '',
+                        implode(', ', $missingExtensions),
+                    ),
+                );
+
+                $emitter->testFinished($this->valueObjectForEvents(), 0);
+
+                return;
+            }
         }
 
         if (yield from $this->executeSkipIf($emitter, $sections, $phpSettings)) {

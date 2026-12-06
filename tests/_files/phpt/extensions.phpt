@@ -4,3 +4,4 @@ print '*';
 --EXPECT--
 *
 --EXTENSIONS--
+json

@@ -12,6 +12,7 @@ namespace PHPUnit\Runner\Phpt;
 use function glob;
 use function realpath;
 use function str_replace;
+use function trim;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -289,6 +290,17 @@ final class ParserTest extends TestCase
         $parser = new Parser;
 
         $this->assertSame([], $parser->parseConflictsSection("\n# only a comment\n"));
+    }
+
+    #[TestDox('EXTENSIONS section is parsed')]
+    public function testParsesExtensionsSection(): void
+    {
+        $parser   = new Parser;
+        $file     = __DIR__ . '/../../../_files/phpt/extensions.phpt';
+        $sections = $parser->parse($file);
+
+        $this->assertArrayHasKey('EXTENSIONS', $sections);
+        $this->assertSame('json', trim($sections['EXTENSIONS']));
     }
 
     #[TestDox('FILE_EXTERNAL sets FILE_EXTERNAL_PATH to resolved path of external file')]

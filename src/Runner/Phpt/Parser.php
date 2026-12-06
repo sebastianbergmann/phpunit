@@ -42,6 +42,7 @@ final readonly class Parser
 {
     private const array SUPPORTED_SECTIONS = [
         'TEST',
+        'EXTENSIONS',
         'FILE',
         'FILEEOF',
         'FILE_EXTERNAL',
@@ -64,7 +65,6 @@ final readonly class Parser
         'COOKIE',
         'DEFLATE_POST',
         'EXPECTHEADERS',
-        'EXTENSIONS',
         'GET',
         'GZIP_POST',
         'HEADERS',
