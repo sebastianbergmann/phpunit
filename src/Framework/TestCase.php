@@ -1205,6 +1205,12 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
      */
     final protected function expectNotToPerformAssertions(): void
     {
+        Event\Facade::emitter()->testTriggeredPhpunitDeprecation(
+            $this->valueObjectForEvents(),
+            'expectNotToPerformAssertions() is deprecated and will be removed in PHPUnit 15. ' .
+            'Use the #[DoesNotPerformAssertions] attribute instead.',
+        );
+
         if ($this->doesNotPerformAssertions) {
             Event\Facade::emitter()->testTriggeredPhpunitNotice(
                 $this->valueObjectForEvents(),

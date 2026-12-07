@@ -15,7 +15,7 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
 
-NN                                                                  2 / 2 (100%)
+DD                                                                  2 / 2 (100%)
 
 Time: %s, Memory: %s
 
@@ -32,4 +32,4 @@ expectNotToPerformAssertions() is redundant because the test is already expected
 %s%eRedundantExpectNotToPerformAssertionsTest.php:23
 
 OK, but there were issues!
-Tests: 2, Assertions: 0, PHPUnit Notices: 2.
+Tests: 2, Assertions: 0, PHPUnit Deprecations: 2, PHPUnit Notices: 2.

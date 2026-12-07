@@ -25,6 +25,8 @@ Test Passed (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::test
 Test Finished (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testOne)
 Test Preparation Started (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testTwo)
 Test Prepared (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testTwo)
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testTwo)
+expectNotToPerformAssertions() is deprecated and will be removed in PHPUnit 15. Use the #[DoesNotPerformAssertions] attribute instead.
 Test Passed (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testTwo)
 Test Finished (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testTwo)
 Test Preparation Started (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testThree)
@@ -35,6 +37,8 @@ This test is not expected to perform assertions but performed 1 assertion
 Test Finished (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testThree)
 Test Preparation Started (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testFour)
 Test Prepared (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testFour)
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testFour)
+expectNotToPerformAssertions() is deprecated and will be removed in PHPUnit 15. Use the #[DoesNotPerformAssertions] attribute instead.
 Test Passed (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testFour)
 Test Considered Risky (PHPUnit\TestFixture\Event\ExpectedAndUnexpectedAssertionsTest::testFour)
 This test is not expected to perform assertions but performed 1 assertion
