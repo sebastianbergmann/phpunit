@@ -212,7 +212,7 @@ EOT;
                 $classes .= sprintf(
                     "                    <li class=\"%s\">%s</li>\n",
                     $outcome,
-                    htmlspecialchars($prettifiedMethodName, ENT_QUOTES | ENT_SUBSTITUTE),
+                    htmlspecialchars((string) $prettifiedMethodName, ENT_QUOTES | ENT_SUBSTITUTE),
                 );
             }
 
@@ -244,7 +244,7 @@ EOT;
     }
 
     /**
-     * @return array<string, 'defect'|'success'>
+     * @return array<array-key, 'defect'|'success'>
      */
     private function reduce(TestResultCollection $tests): array
     {
