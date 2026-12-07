@@ -8,6 +8,10 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 
 * [#7213](https://github.com/sebastianbergmann/phpunit/pull/7213): A PHPUnit notice is now emitted when `expectNotToPerformAssertions()` is called in a test that is already expected not to perform assertions, for instance because it has the `#[DoesNotPerformAssertions]` attribute or because `expectNotToPerformAssertions()` was already called
 
+### Fixed
+
+* [#7220](https://github.com/sebastianbergmann/phpunit/pull/7220): The test runner crashes (`An error occurred inside PHPUnit.`) when the TestDox HTML report (`--testdox-html`) is generated for a test method whose prettified name is numeric, for instance `test404()`
+
 ## [12.5.47] - 2026-12-04
 
 ### Fixed
