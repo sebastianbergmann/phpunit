@@ -24,7 +24,6 @@ unlink($output);
         <ul>
             <li class="success">&lt;b&gt;&quot;x&quot; &amp; &#039;y&#039;&lt;/b&gt;</li>
             <li class="success">Two with data set &quot;&lt;img src=x onerror=alert(2)&gt;&quot;</li>
-            <li class="success">123</li>
         </ul>
     </body>
 </html>

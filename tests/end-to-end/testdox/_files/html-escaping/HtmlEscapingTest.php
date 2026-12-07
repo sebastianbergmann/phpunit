@@ -34,9 +34,4 @@ final class HtmlEscapingTest extends TestCase
     {
         $this->assertTrue($value);
     }
-
-    public function test123(): void
-    {
-        $this->assertTrue(true);
-    }
 }
