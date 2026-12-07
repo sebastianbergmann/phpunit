@@ -12,6 +12,10 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 
 * [#7217](https://github.com/sebastianbergmann/phpunit/issues/7217): Soft-deprecate `expectNotToPerformAssertions()`, use the `#[DoesNotPerformAssertions]` attribute instead
 
+### Fixed
+
+* [#7220](https://github.com/sebastianbergmann/phpunit/pull/7220): The test runner crashes (`An error occurred inside PHPUnit.`) when the TestDox HTML report (`--testdox-html`) is generated for a test method whose prettified name is numeric, for instance `test404()`
+
 ## [13.5.1] - 2026-12-04
 
 ### Changed
