@@ -1200,6 +1200,9 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         $this->expectExceptionCode($exception->getCode());
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7217
+     */
     final protected function expectNotToPerformAssertions(): void
     {
         if ($this->doesNotPerformAssertions) {

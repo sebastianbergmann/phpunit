@@ -15,6 +15,7 @@ use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
@@ -27,22 +28,20 @@ use ReflectionProperty;
 #[Small]
 final class ErrorLogCaptureTest extends TestCase
 {
+    #[DoesNotPerformAssertions]
     public function testVerifyDoesNothingWhenErrorLogOutputWasNotExpected(): void
     {
         $capture = new ErrorLogCapture;
 
         $capture->verify();
-
-        $this->expectNotToPerformAssertions();
     }
 
+    #[DoesNotPerformAssertions]
     public function testStopIsNoOpWhenCaptureWasNeverStarted(): void
     {
         $capture = new ErrorLogCapture;
 
         $capture->stop();
-
-        $this->expectNotToPerformAssertions();
     }
 
     #[RunInSeparateProcess]
