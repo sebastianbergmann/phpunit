@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<phive xmlns="https://phar.io/phive">
-  <phar name="humbug/php-scoper" version="^0.18" installed="0.18.20" location="./tools/php-scoper" copy="true"/>
-</phive>
