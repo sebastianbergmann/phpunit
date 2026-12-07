@@ -70,7 +70,6 @@ In addition to the components listed above, PHPUnit depends on the components li
 These tools are used to develop PHPUnit:
 
 * [Composer](https://getcomposer.org/)
-* [Phive](https://phar.io/)
 * [PHP-CS-Fixer](https://cs.symfony.com/)
 * [PHP-Scoper](https://github.com/humbug/php-scoper)
 * [PHPStan](https://phpstan.org/)

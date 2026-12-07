@@ -50,18 +50,15 @@
     </target>
 
     <target name="update-tools">
-        <exec executable="${basedir}/tools/phive">
-            <arg value="--no-progress"/>
-            <arg value="self-update"/>
-        </exec>
-
-        <exec executable="${basedir}/tools/phive">
-            <arg value="--no-progress"/>
-            <arg value="update"/>
-        </exec>
-
         <exec executable="${basedir}/tools/composer" taskname="composer">
             <arg value="self-update"/>
+            <arg value="--no-interaction"/>
+            <arg value="--no-progress"/>
+            <arg value="--no-ansi"/>
+        </exec>
+
+        <exec executable="${basedir}/tools/composer" dir="${basedir}/tools/.php-cs-fixer" taskname="composer">
+            <arg value="update"/>
             <arg value="--no-interaction"/>
             <arg value="--no-progress"/>
             <arg value="--no-ansi"/>
@@ -81,13 +78,19 @@
         </exec>
 
         <exec executable="${basedir}/tools/composer" dir="${basedir}/tools/.php-cs-fixer" taskname="composer">
+            <arg value="bump"/>
+            <arg value="--no-interaction"/>
+            <arg value="--no-ansi"/>
+        </exec>
+
+        <exec executable="${basedir}/tools/composer" dir="${basedir}/tools/.php-scoper" taskname="composer">
             <arg value="update"/>
             <arg value="--no-interaction"/>
             <arg value="--no-progress"/>
             <arg value="--no-ansi"/>
         </exec>
 
-        <exec executable="${basedir}/tools/composer" dir="${basedir}/tools/.php-cs-fixer" taskname="composer">
+        <exec executable="${basedir}/tools/composer" dir="${basedir}/tools/.php-scoper" taskname="composer">
             <arg value="bump"/>
             <arg value="--no-interaction"/>
             <arg value="--no-ansi"/>
