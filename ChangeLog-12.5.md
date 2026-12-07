@@ -2,6 +2,12 @@
 
 All notable changes of the PHPUnit 12.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [12.5.48] - 2026-MM-DD
+
+### Changed
+
+* [#7213](https://github.com/sebastianbergmann/phpunit/pull/7213): A PHPUnit notice is now emitted when `expectNotToPerformAssertions()` is called in a test that is already expected not to perform assertions, for instance because it has the `#[DoesNotPerformAssertions]` attribute or because `expectNotToPerformAssertions()` was already called
+
 ## [12.5.47] - 2026-12-04
 
 ### Fixed
@@ -433,6 +439,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * [#6380](https://github.com/sebastianbergmann/phpunit/pull/6380): Allow `Throwable` in `expectExceptionObject()`
 * A PHPUnit notice is now emitted for test methods that create a mock object but do not configure an expectation for it
 
+[12.5.48]: https://github.com/sebastianbergmann/phpunit/compare/12.5.47...12.5
 [12.5.47]: https://github.com/sebastianbergmann/phpunit/compare/12.5.46...12.5.47
 [12.5.46]: https://github.com/sebastianbergmann/phpunit/compare/12.5.45...12.5.46
 [12.5.45]: https://github.com/sebastianbergmann/phpunit/compare/12.5.44...12.5.45
