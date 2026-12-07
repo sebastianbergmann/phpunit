@@ -14,6 +14,7 @@ use function ob_flush;
 use function ob_get_level;
 use function ob_start;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
@@ -354,12 +355,11 @@ final class OutputBufferTest extends TestCase
         $buffer->performAssertions();
     }
 
+    #[DoesNotPerformAssertions]
     public function testPerformAssertionsDoesNothingWithoutExpectation(): void
     {
         $buffer = new OutputBuffer;
 
         $buffer->performAssertions();
-
-        $this->expectNotToPerformAssertions();
     }
 }

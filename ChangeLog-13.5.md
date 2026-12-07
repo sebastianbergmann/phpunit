@@ -8,6 +8,10 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 
 * [#7213](https://github.com/sebastianbergmann/phpunit/pull/7213): A PHPUnit notice is now emitted when `expectNotToPerformAssertions()` is called in a test that is already expected not to perform assertions, for instance because it has the `#[DoesNotPerformAssertions]` attribute or because `expectNotToPerformAssertions()` was already called
 
+### Deprecated
+
+* [#7217](https://github.com/sebastianbergmann/phpunit/issues/7217): Soft-deprecate `expectNotToPerformAssertions()`, use the `#[DoesNotPerformAssertions]` attribute instead
+
 ## [13.5.1] - 2026-12-04
 
 ### Changed

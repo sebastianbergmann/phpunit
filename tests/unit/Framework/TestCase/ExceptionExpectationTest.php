@@ -12,6 +12,7 @@ namespace PHPUnit\Framework\TestCase;
 use Exception as PhpException;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\ErrorLogNotWritableException;
@@ -197,13 +198,12 @@ final class ExceptionExpectationTest extends TestCase
         $expectation->verify(new RuntimeException('', 99));
     }
 
+    #[DoesNotPerformAssertions]
     public function testAssertWasRaisedDoesNothingWhenNoExpectationActive(): void
     {
         $expectation = new ExceptionExpectation;
 
         $expectation->assertWasRaised(new Success('testOne'));
-
-        $this->expectNotToPerformAssertions();
     }
 
     public function testAssertWasRaisedFailsWhenClassWasExpected(): void
