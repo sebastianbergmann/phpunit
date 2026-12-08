@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b57a7c0a03c84fcaf80fac507e462ee5",
+    "content-hash": "20d4133b9b34c4a497ab3859ebfa344a",
     "packages": [
         {
             "name": "fidry/cpu-core-counter",
@@ -1888,7 +1888,6 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "phpunit/php-code-coverage": 20,
         "sebastian/choice-sequence": 20
     },
     "prefer-stable": true,
