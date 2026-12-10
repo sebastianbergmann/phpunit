@@ -2,6 +2,12 @@
 
 All notable changes of the PHPUnit 12.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [12.5.49] - 2026-MM-DD
+
+### Changed
+
+* [#7223](https://github.com/sebastianbergmann/phpunit/issues/7223): When an attribute is used on a method although it can only be used on a class, or on a class although it can only be used on a method, the message that reports this now says so, for instance `This attribute can only be used on a class, not on a method`, instead of passing on PHP's `Attribute "PHPUnit\Framework\Attributes\CoversFunction" cannot target method (allowed targets: class)`
+
 ## [12.5.48] - 2026-12-08
 
 ### Changed
@@ -443,6 +449,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * [#6380](https://github.com/sebastianbergmann/phpunit/pull/6380): Allow `Throwable` in `expectExceptionObject()`
 * A PHPUnit notice is now emitted for test methods that create a mock object but do not configure an expectation for it
 
+[12.5.49]: https://github.com/sebastianbergmann/phpunit/compare/12.5.48...12.5
 [12.5.48]: https://github.com/sebastianbergmann/phpunit/compare/12.5.47...12.5.48
 [12.5.47]: https://github.com/sebastianbergmann/phpunit/compare/12.5.46...12.5.47
 [12.5.46]: https://github.com/sebastianbergmann/phpunit/compare/12.5.45...12.5.46
