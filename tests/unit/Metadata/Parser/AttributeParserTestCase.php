@@ -84,6 +84,8 @@ use PHPUnit\TestFixture\Metadata\Attribute\LargeTest;
 use PHPUnit\TestFixture\Metadata\Attribute\MediumTest;
 use PHPUnit\TestFixture\Metadata\Attribute\MethodLevelAttributeOnClassTest;
 use PHPUnit\TestFixture\Metadata\Attribute\NonPhpunitAttributeTest;
+use PHPUnit\TestFixture\Metadata\Attribute\ParameterLevelAttributeOnClassTest;
+use PHPUnit\TestFixture\Metadata\Attribute\ParameterLevelAttributeOnMethodTest;
 use PHPUnit\TestFixture\Metadata\Attribute\ParentClassWithInvalidUsesFixture;
 use PHPUnit\TestFixture\Metadata\Attribute\ParentClassWithUsesFixture;
 use PHPUnit\TestFixture\Metadata\Attribute\PhpunitAttributeThatDoesNotExistTest;
@@ -2033,6 +2035,46 @@ abstract class AttributeParserTestCase extends TestCase
         );
         $this->assertStringEndsWith(
             "\nThis attribute can only be used on a method, not on a class",
+            $invalidAttribute->message(),
+        );
+    }
+
+    public function testExplainsThatAttributeUsedOnMethodCanOnlyBeUsedOnParameter(): void
+    {
+        $metadata = $this->parser()->forMethod(ParameterLevelAttributeOnMethodTest::class, 'testOne')->isInvalidAttribute();
+
+        $this->assertCount(1, $metadata);
+
+        $invalidAttribute = $metadata->asArray()[0];
+
+        assert($invalidAttribute instanceof InvalidAttribute);
+
+        $this->assertStringContainsString(
+            'Invalid attribute PHPUnit\Framework\Attributes\FromPool for method ' . ParameterLevelAttributeOnMethodTest::class . '::testOne()',
+            $invalidAttribute->message(),
+        );
+        $this->assertStringEndsWith(
+            "\nThis attribute can only be used on a parameter, not on a method",
+            $invalidAttribute->message(),
+        );
+    }
+
+    public function testExplainsThatAttributeUsedOnClassCanOnlyBeUsedOnParameter(): void
+    {
+        $metadata = $this->parser()->forClass(ParameterLevelAttributeOnClassTest::class)->isInvalidAttribute();
+
+        $this->assertCount(1, $metadata);
+
+        $invalidAttribute = $metadata->asArray()[0];
+
+        assert($invalidAttribute instanceof InvalidAttribute);
+
+        $this->assertStringContainsString(
+            'Invalid attribute PHPUnit\Framework\Attributes\FromPool for class ' . ParameterLevelAttributeOnClassTest::class,
+            $invalidAttribute->message(),
+        );
+        $this->assertStringEndsWith(
+            "\nThis attribute can only be used on a parameter, not on a class",
             $invalidAttribute->message(),
         );
     }

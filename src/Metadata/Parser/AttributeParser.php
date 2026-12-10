@@ -1635,17 +1635,37 @@ final class AttributeParser implements Parser
      */
     private function reasonAttributeIsInvalid(ReflectionAttribute $attribute, Error $error): string
     {
-        $declarations = new ReflectionClass($attribute->getName())->getAttributes(Attribute::class);
+        $flags = Attribute::TARGET_ALL;
 
-        if ($declarations === [] || ($declarations[0]->newInstance()->flags & $attribute->getTarget()) !== 0) {
+        foreach (new ReflectionClass($attribute->getName())->getAttributes(Attribute::class) as $declaration) {
+            $flags = $declaration->newInstance()->flags;
+        }
+
+        if (($flags & $attribute->getTarget()) !== 0) {
             return $error->getMessage();
         }
 
+        $usedOn = 'class';
+
         if ($attribute->getTarget() === Attribute::TARGET_METHOD) {
-            return 'This attribute can only be used on a class, not on a method';
+            $usedOn = 'method';
         }
 
-        return 'This attribute can only be used on a method, not on a class';
+        $canBeUsedOn = 'method';
+
+        if (($flags & Attribute::TARGET_CLASS) !== 0) {
+            $canBeUsedOn = 'class';
+        }
+
+        if (($flags & Attribute::TARGET_PARAMETER) !== 0) {
+            $canBeUsedOn = 'parameter';
+        }
+
+        return sprintf(
+            'This attribute can only be used on a %s, not on a %s',
+            $canBeUsedOn,
+            $usedOn,
+        );
     }
 
     /**
