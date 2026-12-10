@@ -19,6 +19,7 @@ use function sprintf;
 use function str_starts_with;
 use function strtolower;
 use function trim;
+use Attribute;
 use Error;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Framework\Attributes\After;
@@ -95,6 +96,7 @@ use PHPUnit\Metadata\InvalidVersionRequirementException;
 use PHPUnit\Metadata\Metadata;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Metadata\Version\Requirement;
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -136,7 +138,7 @@ final readonly class AttributeParser implements Parser
                     'class ' . $className,
                     $reflector->getFileName(),
                     $reflector->getStartLine(),
-                    $e->getMessage(),
+                    $this->reasonAttributeIsInvalid($attribute, $e),
                 );
             }
 
@@ -548,7 +550,7 @@ final readonly class AttributeParser implements Parser
                     'method ' . $className . '::' . $methodName . '()',
                     $reflector->getFileName(),
                     $reflector->getStartLine(),
-                    $e->getMessage(),
+                    $this->reasonAttributeIsInvalid($attribute, $e),
                 );
             }
 
@@ -1006,6 +1008,24 @@ final readonly class AttributeParser implements Parser
                 ),
             );
         }
+    }
+
+    /**
+     * @param ReflectionAttribute<object> $attribute
+     */
+    private function reasonAttributeIsInvalid(ReflectionAttribute $attribute, Error $error): string
+    {
+        $declarations = (new ReflectionClass($attribute->getName()))->getAttributes(Attribute::class);
+
+        if ($declarations === [] || ($declarations[0]->newInstance()->flags & $attribute->getTarget()) !== 0) {
+            return $error->getMessage();
+        }
+
+        if ($attribute->getTarget() === Attribute::TARGET_METHOD) {
+            return 'This attribute can only be used on a class, not on a method';
+        }
+
+        return 'This attribute can only be used on a method, not on a class';
     }
 
     /**

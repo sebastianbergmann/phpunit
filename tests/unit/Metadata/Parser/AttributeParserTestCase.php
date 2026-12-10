@@ -29,6 +29,7 @@ use PHPUnit\TestFixture\Metadata\Attribute\AllowMockObjectsWithoutExpectationsOn
 use PHPUnit\TestFixture\Metadata\Attribute\AnotherTest;
 use PHPUnit\TestFixture\Metadata\Attribute\BackupGlobalsTest;
 use PHPUnit\TestFixture\Metadata\Attribute\BackupStaticPropertiesTest;
+use PHPUnit\TestFixture\Metadata\Attribute\ClassLevelAttributeOnMethodTest;
 use PHPUnit\TestFixture\Metadata\Attribute\CoversNothingTest;
 use PHPUnit\TestFixture\Metadata\Attribute\CoversTest;
 use PHPUnit\TestFixture\Metadata\Attribute\DependencyTest;
@@ -46,6 +47,7 @@ use PHPUnit\TestFixture\Metadata\Attribute\IgnorePhpunitDeprecationsMethodTest;
 use PHPUnit\TestFixture\Metadata\Attribute\IgnorePhpunitWarningsTest;
 use PHPUnit\TestFixture\Metadata\Attribute\LargeTest;
 use PHPUnit\TestFixture\Metadata\Attribute\MediumTest;
+use PHPUnit\TestFixture\Metadata\Attribute\MethodLevelAttributeOnClassTest;
 use PHPUnit\TestFixture\Metadata\Attribute\NonPhpunitAttributeTest;
 use PHPUnit\TestFixture\Metadata\Attribute\PhpunitAttributeThatDoesNotExistTest;
 use PHPUnit\TestFixture\Metadata\Attribute\PreserveGlobalStateTest;
@@ -1240,6 +1242,22 @@ abstract class AttributeParserTestCase extends TestCase
         $this->expectException(InvalidAttributeException::class);
 
         $this->parser()->forMethod(DuplicateTestAttributeTest::class, 'testOne');
+    }
+
+    public function testExplainsThatAttributeUsedOnMethodCanOnlyBeUsedOnClass(): void
+    {
+        $this->expectException(InvalidAttributeException::class);
+        $this->expectExceptionMessage('This attribute can only be used on a class, not on a method');
+
+        $this->parser()->forMethod(ClassLevelAttributeOnMethodTest::class, 'testOne');
+    }
+
+    public function testExplainsThatAttributeUsedOnClassCanOnlyBeUsedOnMethod(): void
+    {
+        $this->expectException(InvalidAttributeException::class);
+        $this->expectExceptionMessage('This attribute can only be used on a method, not on a class');
+
+        $this->parser()->forClass(MethodLevelAttributeOnClassTest::class);
     }
 
     abstract protected function parser(): Parser;
