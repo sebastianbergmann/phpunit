@@ -19,6 +19,7 @@ use function sprintf;
 use function str_starts_with;
 use function strtolower;
 use function trim;
+use Attribute;
 use Error;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\After;
@@ -172,7 +173,7 @@ final class AttributeParser implements Parser
             } catch (Error $e) {
                 $file    = $reflector->getFileName();
                 $line    = $reflector->getStartLine();
-                $message = $e->getMessage();
+                $message = $this->reasonAttributeIsInvalid($attribute, $e);
 
                 assert($file !== false && $file !== '');
                 assert($line !== false);
@@ -653,7 +654,7 @@ final class AttributeParser implements Parser
             } catch (Error $e) {
                 $file    = $reflector->getFileName();
                 $line    = $reflector->getStartLine();
-                $message = $e->getMessage();
+                $message = $this->reasonAttributeIsInvalid($attribute, $e);
 
                 assert($file !== false && $file !== '');
                 assert($line !== false);
@@ -1377,6 +1378,24 @@ final class AttributeParser implements Parser
             $line,
             $message,
         );
+    }
+
+    /**
+     * @param ReflectionAttribute<object> $attribute
+     */
+    private function reasonAttributeIsInvalid(ReflectionAttribute $attribute, Error $error): string
+    {
+        $declarations = new ReflectionClass($attribute->getName())->getAttributes(Attribute::class);
+
+        if ($declarations === [] || ($declarations[0]->newInstance()->flags & $attribute->getTarget()) !== 0) {
+            return $error->getMessage();
+        }
+
+        if ($attribute->getTarget() === Attribute::TARGET_METHOD) {
+            return 'This attribute can only be used on a class, not on a method';
+        }
+
+        return 'This attribute can only be used on a method, not on a class';
     }
 
     /**

@@ -2,6 +2,12 @@
 
 All notable changes of the PHPUnit 13.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [13.5.3] - 2026-MM-DD
+
+### Changed
+
+* [#7223](https://github.com/sebastianbergmann/phpunit/issues/7223): When an attribute is used on a method although it can only be used on a class, or on a class although it can only be used on a method, the message that reports this now says so, for instance `This attribute can only be used on a class, not on a method`, instead of passing on PHP's `Attribute "PHPUnit\Framework\Attributes\CoversFunction" cannot target method (allowed targets: class)`
+
 ## [13.5.2] - 2026-12-08
 
 ### Changed
@@ -103,6 +109,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * A test run history that cannot be written, for instance because the directory of the XML configuration file is read-only and no cache directory is configured, leads to a PHP warning that is printed as it is (`fopen(): Failed to open stream: Permission denied`) instead of a test runner warning
 * The test runner crashes (`An error occurred inside PHPUnit.`) when code coverage is collected and the directory in which the result of the static analysis is cached cannot be created: a test runner warning is now triggered and the result of the static analysis is not cached, and `--warm-coverage-cache` reports the directory it cannot use
 
+[13.5.3]: https://github.com/sebastianbergmann/phpunit/compare/13.5.2...13.5
 [13.5.2]: https://github.com/sebastianbergmann/phpunit/compare/13.5.1...13.5.2
 [13.5.1]: https://github.com/sebastianbergmann/phpunit/compare/13.5.0...13.5.1
 [13.5.0]: https://github.com/sebastianbergmann/phpunit/compare/13.4.8...13.5.0

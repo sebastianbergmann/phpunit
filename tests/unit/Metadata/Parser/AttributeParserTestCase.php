@@ -32,6 +32,7 @@ use PHPUnit\TestFixture\Metadata\Attribute\AllowMockObjectsWithoutExpectationsOn
 use PHPUnit\TestFixture\Metadata\Attribute\AnotherTest;
 use PHPUnit\TestFixture\Metadata\Attribute\BackupGlobalsTest;
 use PHPUnit\TestFixture\Metadata\Attribute\BackupStaticPropertiesTest;
+use PHPUnit\TestFixture\Metadata\Attribute\ClassLevelAttributeOnMethodTest;
 use PHPUnit\TestFixture\Metadata\Attribute\CoversFilesystemTest;
 use PHPUnit\TestFixture\Metadata\Attribute\CoversNothingTest;
 use PHPUnit\TestFixture\Metadata\Attribute\CoversTest;
@@ -55,6 +56,7 @@ use PHPUnit\TestFixture\Metadata\Attribute\InvalidRepeatTest;
 use PHPUnit\TestFixture\Metadata\Attribute\InvalidRetryTest;
 use PHPUnit\TestFixture\Metadata\Attribute\LargeTest;
 use PHPUnit\TestFixture\Metadata\Attribute\MediumTest;
+use PHPUnit\TestFixture\Metadata\Attribute\MethodLevelAttributeOnClassTest;
 use PHPUnit\TestFixture\Metadata\Attribute\NonPhpunitAttributeTest;
 use PHPUnit\TestFixture\Metadata\Attribute\PhpunitAttributeThatDoesNotExistTest;
 use PHPUnit\TestFixture\Metadata\Attribute\PreserveGlobalStateTest;
@@ -1513,6 +1515,46 @@ abstract class AttributeParserTestCase extends TestCase
         $metadata = $this->parserWithEmitter($emitter)->forClass(VersionRequirementWithoutOperatorTest::class)->isRequiresPhp();
 
         $this->assertCount(0, $metadata);
+    }
+
+    public function testExplainsThatAttributeUsedOnMethodCanOnlyBeUsedOnClass(): void
+    {
+        $metadata = $this->parser()->forMethod(ClassLevelAttributeOnMethodTest::class, 'testOne')->isInvalidAttribute();
+
+        $this->assertCount(1, $metadata);
+
+        $invalidAttribute = $metadata->asArray()[0];
+
+        assert($invalidAttribute instanceof InvalidAttribute);
+
+        $this->assertStringContainsString(
+            'Invalid attribute PHPUnit\Framework\Attributes\CoversFunction for method ' . ClassLevelAttributeOnMethodTest::class . '::testOne()',
+            $invalidAttribute->message(),
+        );
+        $this->assertStringEndsWith(
+            "\nThis attribute can only be used on a class, not on a method",
+            $invalidAttribute->message(),
+        );
+    }
+
+    public function testExplainsThatAttributeUsedOnClassCanOnlyBeUsedOnMethod(): void
+    {
+        $metadata = $this->parser()->forClass(MethodLevelAttributeOnClassTest::class)->isInvalidAttribute();
+
+        $this->assertCount(1, $metadata);
+
+        $invalidAttribute = $metadata->asArray()[0];
+
+        assert($invalidAttribute instanceof InvalidAttribute);
+
+        $this->assertStringContainsString(
+            'Invalid attribute PHPUnit\Framework\Attributes\Test for class ' . MethodLevelAttributeOnClassTest::class,
+            $invalidAttribute->message(),
+        );
+        $this->assertStringEndsWith(
+            "\nThis attribute can only be used on a method, not on a class",
+            $invalidAttribute->message(),
+        );
     }
 
     abstract protected function parserWithEmitter(Emitter $emitter): Parser;
