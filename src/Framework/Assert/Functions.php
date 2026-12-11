@@ -209,10 +209,14 @@ if (!function_exists('PHPUnit\Framework\assertArraysAreIdentical')) {
      *
      * The (key, value) relationship matters, the order of the (key, value) pairs in the array matters, and keys as well as values are compared strictly.
      *
-     * @param array<mixed> $expected
+     * @template ExpectedType of array<mixed>
+     *
+     * @param ExpectedType $expected
      * @param array<mixed> $actual
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =ExpectedType $actual
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

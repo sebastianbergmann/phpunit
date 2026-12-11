@@ -217,10 +217,14 @@ abstract class Assert
      *
      * The (key, value) relationship matters, the order of the (key, value) pairs in the array matters, and keys as well as values are compared strictly.
      *
-     * @param array<mixed> $expected
+     * @template ExpectedType of array<mixed>
+     *
+     * @param ExpectedType $expected
      * @param array<mixed> $actual
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =ExpectedType $actual
      */
     final public static function assertArraysAreIdentical(array $expected, array $actual, string $message = ''): void
     {
