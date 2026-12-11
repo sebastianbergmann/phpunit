@@ -24,6 +24,7 @@ use ArrayAccess;
 use Countable;
 use DOMDocument;
 use DOMElement;
+use EmptyIterator;
 use PHPUnit\Framework\Constraint\Constraint;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\MockObject\Rule\AnyInvokedCount as AnyInvokedCountMatcher;

@@ -13,6 +13,7 @@ use function func_get_args;
 use function function_exists;
 use ArrayAccess;
 use Countable;
+use EmptyIterator;
 use PHPUnit\Framework\Constraint\ArrayHasKey;
 use PHPUnit\Framework\Constraint\Callback;
 use PHPUnit\Framework\Constraint\Constraint;
@@ -1071,6 +1072,8 @@ if (!function_exists('PHPUnit\Framework\assertEmpty')) {
      *
      * @throws ExpectationFailedException
      * @throws GeneratorNotSupportedException
+     *
+     * @phpstan-assert =Countable|empty|EmptyIterator $actual
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

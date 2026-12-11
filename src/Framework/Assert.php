@@ -19,6 +19,7 @@ use function is_bool;
 use function sprintf;
 use ArrayAccess;
 use Countable;
+use EmptyIterator;
 use Generator;
 use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Framework\Constraint\ArrayHasKey;
@@ -1166,6 +1167,8 @@ abstract class Assert
      *
      * @throws ExpectationFailedException
      * @throws GeneratorNotSupportedException
+     *
+     * @phpstan-assert =Countable|empty|EmptyIterator $actual
      */
     final public static function assertEmpty(mixed $actual, string $message = ''): void
     {
