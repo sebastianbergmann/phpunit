@@ -497,7 +497,7 @@ if (!function_exists('PHPUnit\Framework\assertContainsOnlyClosedResource')) {
     /**
      * Asserts that a haystack contains only values of type closed resource.
      *
-     * @phpstan-assert iterable<resource> $haystack
+     * @phpstan-assert =iterable<resource> $haystack
      *
      * @param iterable<mixed> $haystack
      *
@@ -2046,7 +2046,7 @@ if (!function_exists('PHPUnit\Framework\assertIsClosedResource')) {
      * @throws Exception
      * @throws ExpectationFailedException
      *
-     * @phpstan-assert resource $actual
+     * @phpstan-assert =resource $actual
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
@@ -2273,8 +2273,6 @@ if (!function_exists('PHPUnit\Framework\assertIsNotClosedResource')) {
      *
      * @throws Exception
      * @throws ExpectationFailedException
-     *
-     * @phpstan-assert !resource $actual
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

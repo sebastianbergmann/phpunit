@@ -535,7 +535,7 @@ abstract class Assert
     /**
      * Asserts that a haystack contains only values of type closed resource.
      *
-     * @phpstan-assert iterable<resource> $haystack
+     * @phpstan-assert =iterable<resource> $haystack
      *
      * @param iterable<mixed> $haystack
      *
@@ -1963,7 +1963,7 @@ abstract class Assert
      * @throws Exception
      * @throws ExpectationFailedException
      *
-     * @phpstan-assert resource $actual
+     * @phpstan-assert =resource $actual
      */
     final public static function assertIsClosedResource(mixed $actual, string $message = ''): void
     {
@@ -2166,8 +2166,6 @@ abstract class Assert
      *
      * @throws Exception
      * @throws ExpectationFailedException
-     *
-     * @phpstan-assert !resource $actual
      */
     final public static function assertIsNotClosedResource(mixed $actual, string $message = ''): void
     {
