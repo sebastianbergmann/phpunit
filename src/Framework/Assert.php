@@ -2333,7 +2333,13 @@ abstract class Assert
     }
 
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      */
     final public static function assertStringContainsStringIgnoringLineEndings(string $needle, string $haystack, string $message = ''): void
     {
@@ -2454,7 +2460,13 @@ abstract class Assert
     }
 
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      */
     final public static function assertStringContainsString(string $needle, string $haystack, string $message = ''): void
     {
@@ -2464,7 +2476,13 @@ abstract class Assert
     }
 
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      */
     final public static function assertStringContainsStringIgnoringCase(string $needle, string $haystack, string $message = ''): void
     {

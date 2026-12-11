@@ -2442,7 +2442,13 @@ if (!function_exists('PHPUnit\Framework\assertNotSameSize')) {
 
 if (!function_exists('PHPUnit\Framework\assertStringContainsStringIgnoringLineEndings')) {
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
@@ -2576,7 +2582,13 @@ if (!function_exists('PHPUnit\Framework\assertStringStartsNotWith')) {
 
 if (!function_exists('PHPUnit\Framework\assertStringContainsString')) {
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
@@ -2590,7 +2602,13 @@ if (!function_exists('PHPUnit\Framework\assertStringContainsString')) {
 
 if (!function_exists('PHPUnit\Framework\assertStringContainsStringIgnoringCase')) {
     /**
+     * @template NeedleType of string
+     *
+     * @param NeedleType $needle
+     *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =(NeedleType is non-empty-string ? non-empty-string : string) $haystack
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
