@@ -1755,6 +1755,8 @@ if (!function_exists('PHPUnit\Framework\assertInfinite')) {
      *
      * @throws ExpectationFailedException
      *
+     * @phpstan-assert =float $actual
+     *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
      * @see Assert::assertInfinite
@@ -1770,6 +1772,8 @@ if (!function_exists('PHPUnit\Framework\assertNan')) {
      * Asserts that a variable is nan.
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =float $actual
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

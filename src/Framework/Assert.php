@@ -1691,6 +1691,8 @@ abstract class Assert
      * Asserts that a variable is infinite.
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =float $actual
      */
     final public static function assertInfinite(mixed $actual, string $message = ''): void
     {
@@ -1701,6 +1703,8 @@ abstract class Assert
      * Asserts that a variable is nan.
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =float $actual
      */
     final public static function assertNan(mixed $actual, string $message = ''): void
     {
