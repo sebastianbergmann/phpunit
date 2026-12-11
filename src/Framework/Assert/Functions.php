@@ -2543,6 +2543,8 @@ if (!function_exists('PHPUnit\Framework\assertStringStartsWith')) {
      * @throws ExpectationFailedException
      * @throws InvalidArgumentException
      *
+     * @phpstan-assert =non-empty-string $string
+     *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
      * @see Assert::assertStringStartsWith
@@ -2636,6 +2638,8 @@ if (!function_exists('PHPUnit\Framework\assertStringEndsWith')) {
      *
      * @throws ExpectationFailedException
      * @throws InvalidArgumentException
+     *
+     * @phpstan-assert =non-empty-string $string
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

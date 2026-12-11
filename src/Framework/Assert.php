@@ -2426,6 +2426,8 @@ abstract class Assert
      *
      * @throws ExpectationFailedException
      * @throws InvalidArgumentException
+     *
+     * @phpstan-assert =non-empty-string $string
      */
     final public static function assertStringStartsWith(string $prefix, string $string, string $message = ''): void
     {
@@ -2498,6 +2500,8 @@ abstract class Assert
      *
      * @throws ExpectationFailedException
      * @throws InvalidArgumentException
+     *
+     * @phpstan-assert =non-empty-string $string
      */
     final public static function assertStringEndsWith(string $suffix, string $string, string $message = ''): void
     {
