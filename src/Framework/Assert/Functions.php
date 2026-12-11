@@ -211,6 +211,8 @@ if (!function_exists('PHPUnit\Framework\assertContains')) {
      * @throws Exception
      * @throws ExpectationFailedException
      *
+     * @phpstan-assert !=array{} $haystack
+     *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
      * @see Assert::assertContains
@@ -226,6 +228,8 @@ if (!function_exists('PHPUnit\Framework\assertContainsEquals')) {
      * @param iterable<mixed> $haystack
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert !=array{} $haystack
      *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *

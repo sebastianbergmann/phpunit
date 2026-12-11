@@ -217,6 +217,8 @@ abstract class Assert
      *
      * @throws Exception
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert !=array{} $haystack
      */
     final public static function assertContains(mixed $needle, iterable $haystack, string $message = ''): void
     {
@@ -229,6 +231,8 @@ abstract class Assert
      * @param iterable<mixed> $haystack
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert !=array{} $haystack
      */
     final public static function assertContainsEquals(mixed $needle, iterable $haystack, string $message = ''): void
     {
