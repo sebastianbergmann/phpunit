@@ -1181,6 +1181,8 @@ abstract class Assert
      *
      * @throws ExpectationFailedException
      * @throws GeneratorNotSupportedException
+     *
+     * @phpstan-assert !=empty $actual
      */
     final public static function assertNotEmpty(mixed $actual, string $message = ''): void
     {
