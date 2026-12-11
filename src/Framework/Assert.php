@@ -2628,6 +2628,8 @@ abstract class Assert
      * Asserts that a string is a valid JSON string.
      *
      * @throws ExpectationFailedException
+     *
+     * @phpstan-assert =non-empty-string $actual
      */
     final public static function assertJson(string $actual, string $message = ''): void
     {

@@ -2795,6 +2795,8 @@ if (!function_exists('PHPUnit\Framework\assertJson')) {
      *
      * @throws ExpectationFailedException
      *
+     * @phpstan-assert =non-empty-string $actual
+     *
      * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
      *
      * @see Assert::assertJson
