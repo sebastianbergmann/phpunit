@@ -13,7 +13,6 @@ use const DIRECTORY_SEPARATOR;
 use const PHP_INT_SIZE;
 use function assert;
 use function basename;
-use function count;
 use function explode;
 use function getcwd;
 use function is_file;
@@ -1875,22 +1874,24 @@ final class Builder
             }
         }
 
-        $usedCommandOptions = [];
+        $usedCommandOption = null;
 
         foreach (self::COMMAND_OPTIONS as $commandOption) {
-            if (isset($this->processed[$commandOption])) {
-                $usedCommandOptions[] = $commandOption;
+            if (!isset($this->processed[$commandOption])) {
+                continue;
             }
-        }
 
-        if (count($usedCommandOptions) > 1) {
-            throw new Exception(
-                sprintf(
-                    'Options %s and %s cannot be used together',
-                    $usedCommandOptions[0],
-                    $usedCommandOptions[1],
-                ),
-            );
+            if ($usedCommandOption !== null) {
+                throw new Exception(
+                    sprintf(
+                        'Options %s and %s cannot be used together',
+                        $usedCommandOption,
+                        $commandOption,
+                    ),
+                );
+            }
+
+            $usedCommandOption = $commandOption;
         }
     }
 
