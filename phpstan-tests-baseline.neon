@@ -127,42 +127,6 @@ parameters:
 			path: tests/unit/Framework/Constraint/Array/IsListTest.php
 
 		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualCanonicalizingTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualIgnoringCaseTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualWithDeltaTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/IsIdenticalTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/JsonMatchesTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Framework\Constraint\IsTypeTest::closedResource() has no return type specified.'
 			identifier: missingType.return
 			count: 1

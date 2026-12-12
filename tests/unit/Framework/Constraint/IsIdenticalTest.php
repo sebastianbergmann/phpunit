@@ -167,7 +167,7 @@ EOT,
             $constraint->evaluate($actual);
         } catch (ExpectationFailedException $e) {
             $this->assertSame($failureDescription, $e->getMessage());
-            $this->assertSame($comparisonFailureAsString, $e->getComparisonFailure() ? $e->getComparisonFailure()->toString() : '');
+            $this->assertSame($comparisonFailureAsString, $e->getComparisonFailure() !== null ? $e->getComparisonFailure()->toString() : '');
 
             return;
         }
