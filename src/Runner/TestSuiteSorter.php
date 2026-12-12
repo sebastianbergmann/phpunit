@@ -240,7 +240,7 @@ final class TestSuiteSorter
             return $priorityB <=> $priorityA;
         }
 
-        if ($priorityA > 0 || $priorityB > 0) {
+        if ($priorityA > 0) {
             return $this->cmpDuration($a, $b);
         }
 
