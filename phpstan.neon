@@ -86,4 +86,9 @@ parameters:
             path: src/Framework/MockObject/MockBuilder.php
 
 includes:
+    - tools/.phpstan/vendor/phpstan/phpstan-phpunit/extension.neon
+    - tools/.phpstan/vendor/phpstan/phpstan-phpunit/rules.neon
+    - tools/.phpstan/vendor/ergebnis/phpstan-rules/rules.neon
+    - tools/.phpstan/vendor/phpstan/phpstan-deprecation-rules/rules.neon
+    - tools/.phpstan/vendor/phpstan/phpstan-strict-rules/rules.neon
     - phar://phpstan.phar/conf/bleedingEdge.neon
