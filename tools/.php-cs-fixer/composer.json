@@ -1,6 +1,6 @@
 {
     "require-dev": {
-        "php-cs-fixer/shim": "^3.95.32"
+        "php-cs-fixer/shim": "^3.95.33"
     },
     "config": {
         "policy": {
