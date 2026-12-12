@@ -74,6 +74,7 @@ final readonly class ArrayGenerator extends AbstractGenerator
 
     protected function generateValue(ChoiceSource $source): array
     {
+        /** @var array<K, V> $array */
         $array = [];
 
         $source->repeat(
