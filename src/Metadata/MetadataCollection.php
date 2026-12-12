@@ -60,6 +60,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
     /**
      * @phpstan-assert-if-true 0 $this->count()
      * @phpstan-assert-if-true array{} $this->asArray()
+     *
+     * @phpstan-assert-if-false positive-int $this->count()
+     * @phpstan-assert-if-false non-empty-list<Metadata> $this->asArray()
      */
     public function isEmpty(): bool
     {
@@ -69,6 +72,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
     /**
      * @phpstan-assert-if-true positive-int $this->count()
      * @phpstan-assert-if-true non-empty-list<Metadata> $this->asArray()
+     *
+     * @phpstan-assert-if-false 0 $this->count()
+     * @phpstan-assert-if-false array{} $this->asArray()
      */
     public function isNotEmpty(): bool
     {
