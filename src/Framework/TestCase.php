@@ -56,7 +56,6 @@ use function stream_get_meta_data;
 use function tmpfile;
 use function trim;
 use AssertionError;
-use DeepCopy\DeepCopy;
 use PHPUnit\Event;
 use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Constraint\Exception as ExceptionConstraint;
@@ -90,6 +89,7 @@ use PHPUnit\Runner\HookMethodCollection;
 use PHPUnit\Runner\ShutdownHandler;
 use PHPUnit\TestRunner\TestResult\PassedTests;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
+use PHPUnit\Util\DeepCloner;
 use PHPUnit\Util\Exporter;
 use PHPUnit\Util\Sanitizer;
 use PHPUnit\Util\Test as TestUtil;
@@ -1569,10 +1569,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
             $returnValue = $passedTests->returnValue($dependencyTarget);
 
             if ($dependency->deepClone()) {
-                $deepCopy = new DeepCopy;
-                $deepCopy->skipUncloneable(false);
-
-                $this->dependencyInput[$dependencyTarget] = $deepCopy->copy($returnValue);
+                $this->dependencyInput[$dependencyTarget] = DeepCloner::clone($returnValue);
             } elseif ($dependency->shallowClone()) {
                 $this->dependencyInput[$dependencyTarget] = clone $returnValue;
             } else {
