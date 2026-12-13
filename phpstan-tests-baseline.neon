@@ -571,12 +571,6 @@ parameters:
 			path: tests/unit/Runner/ExecutionOrder/Stage/RandomizeTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledGroupFilterTest::provider() should return non-empty-list<array{bool, list<non-empty-string>, list<non-empty-string>}> but returns array{''no group is selected'': array{false, array{}, array{''a''}}, ''test is in the selected group'': array{true, array{''a''}, array{''a''}}, ''test is in one of the selected groups'': array{true, array{''a'', ''b''}, array{''b''}}, ''test is in none of the selected groups'': array{false, array{''a'', ''b''}, array{''c''}}, ''test is in both groups of the conjunction'': array{true, array{''a+b''}, array{''a'', ''b''}}, ''test is in more groups than the conjunction'': array{true, array{''a+b''}, array{''a'', ''b'', ''c''}}, ''test is in only one group of the conjunction'': array{false, array{''a+b''}, array{''a''}}, ''test is in neither group of the conjunction'': array{false, array{''a+b''}, array{''c''}}, ...}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Runner/Filter/CompiledGroupFilterTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Runner\Filter\CompiledNameFilterTest::provideFiltersAndRegularExpressions() should return non-empty-list<array{string, non-empty-string}> but returns array{''empty string'': array{'''', ''{}i''}, ''method name'': array{''testFoo'', ''{testFoo}i''}, ''fully qualified method name'': array{''PHPUnit\\TestFixture…'', ''{PHPUnit…''}, ''with numeric data set index'': array{''testFoo#0'', ''{testFoo.*with data…''}, ''with numeric data set range'': array{''testFoo#0-3'', ''{testFoo.*with data…''}, ''with descending data set range'': array{''testFoo#3-0'', ''{testFoo.*with data…''}, ''with named data set'': array{''testFoo#named'', ''{testFoo.*with data…''}, ''with attribute constant'': array{''testFoo@CONST'', ''{testFoo.*with data…''}, ...}.'
 			identifier: return.type
 			count: 1

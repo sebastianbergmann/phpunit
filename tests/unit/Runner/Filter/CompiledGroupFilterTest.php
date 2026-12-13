@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 final class CompiledGroupFilterTest extends TestCase
 {
     /**
-     * @return non-empty-list<array{0: bool, 1: list<non-empty-string>, 2: list<non-empty-string>}>
+     * @return non-empty-array<non-empty-string, array{0: bool, 1: list<non-empty-string>, 2: list<non-empty-string>}>
      */
     public static function provider(): array
     {
