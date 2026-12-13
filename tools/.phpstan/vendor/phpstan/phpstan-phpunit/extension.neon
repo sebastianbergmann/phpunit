@@ -112,6 +112,9 @@ services:
 		class: PHPStan\Type\PHPUnit\DataProviderReturnTypeIgnoreExtension
 
 	-
+		class: PHPStan\Rules\PHPUnit\DataProviderMethodCollector
+
+	-
 		class: PHPStan\Type\PHPUnit\DynamicCallToAssertionIgnoreExtension
 
 	-
@@ -125,5 +128,7 @@ conditionalTags:
 		phpstan.phpDoc.typeNodeResolverExtension: %phpunit.convertUnionToIntersectionType%
 	PHPStan\Type\PHPUnit\DataProviderReturnTypeIgnoreExtension:
 		phpstan.ignoreErrorExtension: [%featureToggles.bleedingEdge%, not(%phpunit.reportMissingDataProviderReturnType%)]
+	PHPStan\Rules\PHPUnit\DataProviderMethodCollector:
+		phpstan.collector: [%featureToggles.bleedingEdge%, not(%phpunit.reportMissingDataProviderReturnType%)]
 	PHPStan\Type\PHPUnit\DynamicCallToAssertionIgnoreExtension:
 		phpstan.ignoreErrorExtension: %featureToggles.bleedingEdge%

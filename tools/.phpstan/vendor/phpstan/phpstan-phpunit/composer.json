@@ -9,7 +9,7 @@
 	"require": {
 		"php": "^7.4 || ^8.0",
 		"phar-io/version": "^3.2",
-		"phpstan/phpstan": "^2.3.6"
+		"phpstan/phpstan": "^2.4.0"
 	},
 	"conflict": {
 		"phpunit/phpunit": "<7.0"

@@ -6,7 +6,9 @@ use PhpParser\Node;
 use PHPStan\Analyser\Error;
 use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\PHPUnit\DataProviderHelper;
+use PHPStan\Rules\PHPUnit\DataProviderMethodCollector;
 use PHPStan\Rules\PHPUnit\TestMethodsHelper;
 use function in_array;
 
@@ -32,6 +34,23 @@ final class DataProviderReturnTypeIgnoreExtension implements IgnoreErrorExtensio
 			'missingType.iterableValue',
 			'missingType.generics',
 		], true)) {
+			return false;
+		}
+
+		// in a closed project, the errors of methods that can be overridden are reported on CollectedDataNode,
+		// without the scope of the method
+		// @phpstan-ignore phpstanApi.instanceofAssumption
+		if ($node instanceof CollectedDataNode) {
+			foreach ($node->get(DataProviderMethodCollector::class) as $classes) {
+				foreach ($classes as $methods) {
+					foreach ($methods as [$file, $line]) {
+						if ($file === $error->getFilePath() && $line === $error->getLine()) {
+							return true;
+						}
+					}
+				}
+			}
+
 			return false;
 		}
 
