@@ -26,7 +26,7 @@ use PHPUnit\TestFixture\SampleArrayAccess;
 final class assertArrayHasKeyTest extends TestCase
 {
     /**
-     * @return non-empty-list<array{0: int|string, 1: array<mixed>|ArrayAccess<array-key, mixed>}>
+     * @return non-empty-list<array{0: int|string, 1: array<mixed>|ArrayAccess<*, *>}>
      */
     public static function successProvider(): array
     {
@@ -45,7 +45,7 @@ final class assertArrayHasKeyTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{0: int|string, 1: array<mixed>|ArrayAccess<array-key, mixed>}>
+     * @return non-empty-list<array{0: int|string, 1: array<mixed>|ArrayAccess<*, *>}>
      */
     public static function failureProvider(): array
     {

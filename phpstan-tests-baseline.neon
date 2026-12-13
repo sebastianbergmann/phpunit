@@ -25,18 +25,6 @@ parameters:
 			path: tests/unit/Event/Value/TestSuite/TestSuiteBuilderTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Framework\assertArrayHasKeyTest::failureProvider() should return non-empty-list<array{int|string, array<mixed>|ArrayAccess<(int|string), mixed>}> but returns array{array{1, array{''foo''}}, array{''bar'', array{foo: ''bar''}}, array{''bar'', PHPUnit\TestFixture\SampleArrayAccess}, array{''bar'', ArrayObject<(int|string), ''bar''>}}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Framework/Assert/assertArrayHasKeyTest.php
-
-		-
-			rawMessage: 'Method PHPUnit\Framework\assertArrayHasKeyTest::successProvider() should return non-empty-list<array{int|string, array<mixed>|ArrayAccess<(int|string), mixed>}> but returns array{array{0, array{''foo''}}, array{''foo'', array{foo: ''bar''}}, array{''foo'', PHPUnit\TestFixture\SampleArrayAccess}, array{''foo'', ArrayObject<(int|string), ''bar''>}}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Framework/Assert/assertArrayHasKeyTest.php
-
-		-
 			rawMessage: Invalid array key type float.
 			identifier: array.invalidKey
 			count: 4
