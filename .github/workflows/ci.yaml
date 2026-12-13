@@ -10,6 +10,16 @@ on:
       - "**.png"
       - "**.svg"
   push:
+    # A pull request is opened for every branch that Renovate pushes, the
+    # pull_request event then runs this workflow for the same commit
+    branches-ignore:
+      - "renovate/**"
+    # Without this filter, the branches-ignore filter would stop this workflow
+    # from being run for tags. zizmor takes a workflow that is run for tags for
+    # one that publishes a release and reports the caches used by its jobs.
+    # This workflow ran for tags before and does not publish a release.
+    tags: # zizmor: ignore[cache-poisoning]
+      - "**"
     paths-ignore:
       - ".editorconfig"
       - ".github/FUNDING.yml"
