@@ -1,18 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Event/Dispatcher/CollectingDispatcherTest.php:140::$messages is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
-
-		-
-			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Event/Dispatcher/CollectingDispatcherTest.php:93::$messages is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Event/Dispatcher/CollectingDispatcherTest.php
-
-		-
 			rawMessage: 'Call to an undefined method PHPUnit\Framework\Test::tests().'
 			identifier: method.notFound
 			count: 1
@@ -247,7 +235,7 @@ parameters:
 			path: tests/unit/Framework/PhptRepeatTestSuiteTest.php
 
 		-
-			rawMessage: Type AnonymousClass54f099a5f4c5490b585a04d1df22f6fc is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
+			rawMessage: Type AnonymousClass60fc28d55cadc05890091d9bfbea78a5 is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
 			identifier: class.disallowedSubtype
 			count: 1
 			path: tests/unit/Framework/PropertyBased/Derivation/GeneratorRegistryTest.php
@@ -295,7 +283,7 @@ parameters:
 			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
 
 		-
-			rawMessage: Type AnonymousClass416daf64bf8d4e186757e61dd46bca0e is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
+			rawMessage: Type AnonymousClass011d5d415cf69228252b63e61949cc5b is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
 			identifier: class.disallowedSubtype
 			count: 1
 			path: tests/unit/Framework/PropertyBased/GeneratorsTest.php
@@ -643,30 +631,6 @@ parameters:
 			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
 
 		-
-			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1554::$forwarded is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
-
-		-
-			rawMessage: 'Property PHPUnit\Event\TestRunner\PhpunitWarningTriggeredSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1608::$forwarded is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
-
-		-
-			rawMessage: 'Property PHPUnit\Event\TestSuite\FinishedSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1654::$forwarded is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
-
-		-
-			rawMessage: 'Property PHPUnit\Event\TestSuite\StartedSubscriber@anonymous/tests/unit/Runner/Parallel/ResultAggregatorTest.php:1631::$forwarded is never read, only written.'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/unit/Runner/Parallel/ResultAggregatorTest.php
-
-		-
 			rawMessage: Cannot access property $value on mixed.
 			identifier: property.nonObject
 			count: 1
@@ -751,19 +715,19 @@ parameters:
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::dependencies() should return list<array{string, string}> but returns list<array{mixed, string}>.'
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::dependencies() should return list<array{0: string, 1: string}> but returns list<array{mixed, string}>.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::persistedData() should return array{version: int, phpunit: string, php: int, files: list<string>, versions: list<array{int, string}>, tests: array<string, list<int>>} but returns array<mixed, mixed>.'
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::persistedData() should return array{version: int, phpunit: string, php: int, files: list<string>, versions: list<array{0: int, 1: string}>, tests: array<string, list<int>>} but returns array<mixed, mixed>.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::provideDataThatIsDiscardedForAReason() should return array<non-empty-string, array{string, PHPUnit\Runner\TestImpactAnalysis\DiscardReason}> but returns array{''that is not JSON'': array{''this is not JSON'', PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written in another format'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written by another version of PHPUnit'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHPUnit in another shape'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHP'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhp}, ''recorded with another configuration'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::ConfigurationChanged}, ''recorded with another bootstrap script'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::BootstrapScriptChanged}, ''recorded with other first-party code'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::FirstPartyCodeChanged}, ...}.'
+			rawMessage: 'Method PHPUnit\Runner\TestImpactAnalysis\TestImpactDataFileTest::provideDataThatIsDiscardedForAReason() should return array<non-empty-string, array{0: string, 1: PHPUnit\Runner\TestImpactAnalysis\DiscardReason}> but returns array{''that is not JSON'': array{''this is not JSON'', PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written in another format'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::CannotBeRead}, ''written by another version of PHPUnit'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHPUnit in another shape'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhpunit}, ''written by another version of PHP'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::RecordedWithAnotherVersionOfPhp}, ''recorded with another configuration'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::ConfigurationChanged}, ''recorded with another bootstrap script'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::BootstrapScriptChanged}, ''recorded with other first-party code'': array{non-empty-string|false, PHPUnit\Runner\TestImpactAnalysis\DiscardReason::FirstPartyCodeChanged}, ...}.'
 			identifier: return.type
 			count: 1
 			path: tests/unit/Runner/TestImpactAnalysis/TestImpactDataFileTest.php
