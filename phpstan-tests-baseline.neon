@@ -1033,12 +1033,6 @@ parameters:
 			path: tests/unit/TextUI/Output/Compact/ProgressPrinterTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\TextUI\Output\Compact\ResultPrinterTest::provider() should return array<string, array{string, PHPUnit\TestRunner\TestResult\TestResult, bool, bool, bool, bool, bool, bool, ...}> but returns array{''no tests'': array{''no_tests.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''no tests and PHPUnit test runner warning'': array{''no_tests_phpunit…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''successful test without issues'': array{''successful_test…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''errored test'': array{''errored_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''failed test'': array{''failed_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''risky test'': array{''risky_test.txt'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''errored test that is risky'': array{''errored_test_that…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ''failed test that is risky'': array{''failed_test_that_is…'', PHPUnit\TestRunner\TestResult\TestResult, false, false, false, false, false, false, ...}, ...}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/TextUI/Output/Compact/ResultPrinterTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\TextUI\Output\Default\ProgressPrinter\ProgressPrinterTest::progressPrinter() has an unused parameter $numberOfTests.'
 			identifier: method.unusedParameter
 			count: 1

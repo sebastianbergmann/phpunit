@@ -67,7 +67,7 @@ use PHPUnit\TextUI\Output\Printer;
 final class ResultPrinterTest extends TestCase
 {
     /**
-     * @return array<string,array{0: string, 1: TestResult, 2: bool, 3: bool, 4: bool, 5: bool, 6: bool, 7: bool, 8: bool, 9: bool}>
+     * @return array<string,array{0: string, 1: TestResult, 2: bool, 3: bool, 4: bool, 5: bool, 6: bool, 7: bool, 8: bool, 9: bool, 10?: int}>
      */
     public static function provider(): array
     {
