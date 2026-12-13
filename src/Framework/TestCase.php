@@ -91,6 +91,7 @@ use PHPUnit\TestRunner\TestResult\PassedTests;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\DeepCloner;
 use PHPUnit\Util\Exporter;
+use PHPUnit\Util\ObjectIsNotCloneableException;
 use PHPUnit\Util\Sanitizer;
 use PHPUnit\Util\Test as TestUtil;
 use ReflectionClass;
@@ -1568,13 +1569,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
 
             $returnValue = $passedTests->returnValue($dependencyTarget);
 
-            if ($dependency->deepClone()) {
-                $this->dependencyInput[$dependencyTarget] = DeepCloner::clone($returnValue);
-            } elseif ($dependency->shallowClone()) {
-                $this->dependencyInput[$dependencyTarget] = clone $returnValue;
-            } else {
-                $this->dependencyInput[$dependencyTarget] = $returnValue;
-            }
+            $this->dependencyInput[$dependencyTarget] = $this->cloneDependencyInputIfRequested($dependency, $returnValue);
         }
 
         $this->testValueObjectForEvents = null;
@@ -1616,6 +1611,26 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         );
 
         $this->status = TestStatus::error($message);
+    }
+
+    /**
+     * @throws ObjectIsNotCloneableException
+     */
+    private function cloneDependencyInputIfRequested(ExecutionOrderDependency $dependency, mixed $returnValue): mixed
+    {
+        if ($dependency->deepClone()) {
+            return DeepCloner::clone($returnValue);
+        }
+
+        if (!$dependency->shallowClone()) {
+            return $returnValue;
+        }
+
+        if (!is_object($returnValue)) {
+            return $returnValue;
+        }
+
+        return clone $returnValue;
     }
 
     private function markSkippedForMissingDependency(ExecutionOrderDependency $dependency): void
