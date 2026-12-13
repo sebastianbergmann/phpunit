@@ -21,7 +21,6 @@ use function realpath;
 use function str_starts_with;
 use function sys_get_temp_dir;
 use Composer\Autoload\ClassLoader;
-use DeepCopy\DeepCopy;
 use PharIo\Manifest\Manifest;
 use PharIo\Version\Version as PharIoVersion;
 use PhpParser\Parser;
@@ -61,9 +60,6 @@ final class ExcludeList
     private const array EXCLUDED_CLASS_NAMES = [
         // composer
         ClassLoader::class => 1,
-
-        // myclabs/deepcopy
-        DeepCopy::class => 1,
 
         // nikic/php-parser
         Parser::class => 1,

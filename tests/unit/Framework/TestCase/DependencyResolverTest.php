@@ -12,9 +12,13 @@ namespace PHPUnit\Framework\TestCase;
 use PHPUnit\Event\Code\TestMethodBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\ExecutionOrderDependency;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\TestFixture\DeepClone\ClassThatCannotBeCloned;
+use PHPUnit\TestFixture\DeepClone\ClassWithCloneMethodThatThrowsException;
+use PHPUnit\TestFixture\DependencyResolver\ArrayProviderTest;
 use PHPUnit\TestFixture\DependencyResolver\LargeProviderTest;
 use PHPUnit\TestFixture\DependencyResolver\ProviderTest;
 use PHPUnit\TestFixture\DependencyResolver\SmallConsumerTest;
@@ -29,6 +33,17 @@ final class DependencyResolverTest extends TestCase
 {
     private ?PassedTests $originalPassedTests;
     private PassedTests $passedTests;
+
+    /**
+     * @return non-empty-array<non-empty-string, array{bool, bool}>
+     */
+    public static function cloneProvider(): array
+    {
+        return [
+            'deep clone'    => [true, false],
+            'shallow clone' => [false, true],
+        ];
+    }
 
     protected function setUp(): void
     {
@@ -288,6 +303,81 @@ final class DependencyResolverTest extends TestCase
         $this->assertNotSame($returnValue, $input);
         $this->assertNotSame($returnValue->child, $input->child);
         $this->assertEquals($returnValue, $input);
+    }
+
+    public function testReturnValueOfDependencyThatIsNotObjectIsNotShallowCloned(): void
+    {
+        $test        = new TestWithDifferentNames('testWithName');
+        $emitter     = $this->createMock(Emitter::class);
+        $returnValue = ['key' => 'value'];
+
+        $emitter
+            ->expects($this->never())
+            ->method($this->anything());
+
+        $this->markAsPassed(new ArrayProviderTest('testReturnsArray'), $returnValue);
+
+        $result = (new DependencyResolver)->resolve(
+            $test,
+            [new ExecutionOrderDependency(ArrayProviderTest::class, 'testReturnsArray', false, true)],
+            $emitter,
+        );
+
+        $this->assertTrue($result);
+        $this->assertSame(
+            [ArrayProviderTest::class . '::testReturnsArray' => $returnValue],
+            $test->dependencyInput(),
+        );
+    }
+
+    #[DataProvider('cloneProvider')]
+    public function testTestThatDependsOnMethodThatReturnedObjectThatIsNotCloneableCannotBeRun(bool $deepClone, bool $shallowClone): void
+    {
+        $test    = new TestWithDifferentNames('testWithName');
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testErrored')
+            ->seal();
+
+        $this->markAsPassed(new ProviderTest('testReturnsObject'), new ClassThatCannotBeCloned);
+
+        $result = (new DependencyResolver)->resolve(
+            $test,
+            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', $deepClone, $shallowClone)],
+            $emitter,
+        );
+
+        $this->assertFalse($result);
+        $this->assertFalse($test->hasDependencyInput());
+        $this->assertTrue($test->status()->isError());
+        $this->assertSame('This test depends on "PHPUnit\TestFixture\DependencyResolver\ProviderTest::testReturnsObject" but the value returned by that test could not be cloned: Object of class PHPUnit\TestFixture\DeepClone\ClassThatCannotBeCloned is not cloneable', $test->status()->message());
+    }
+
+    #[DataProvider('cloneProvider')]
+    public function testTestThatDependsOnMethodThatReturnedObjectWithCloneMethodThatThrowsExceptionCannotBeRun(bool $deepClone, bool $shallowClone): void
+    {
+        $test    = new TestWithDifferentNames('testWithName');
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testErrored')
+            ->seal();
+
+        $this->markAsPassed(new ProviderTest('testReturnsObject'), new ClassWithCloneMethodThatThrowsException);
+
+        $result = (new DependencyResolver)->resolve(
+            $test,
+            [new ExecutionOrderDependency(ProviderTest::class, 'testReturnsObject', $deepClone, $shallowClone)],
+            $emitter,
+        );
+
+        $this->assertFalse($result);
+        $this->assertFalse($test->hasDependencyInput());
+        $this->assertTrue($test->status()->isError());
+        $this->assertSame('This test depends on "PHPUnit\TestFixture\DependencyResolver\ProviderTest::testReturnsObject" but the value returned by that test could not be cloned: message from __clone()', $test->status()->message());
     }
 
     private function markAsPassed(TestCase $test, mixed $returnValue): void
