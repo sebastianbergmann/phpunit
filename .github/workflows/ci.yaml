@@ -10,6 +10,16 @@ on:
       - "**.png"
       - "**.svg"
   push:
+    # A pull request is opened for every branch that Renovate pushes, the
+    # pull_request event then runs this workflow for the same commit
+    branches-ignore:
+      - "renovate/**"
+    # Without this filter, the branches-ignore filter would stop this workflow
+    # from being run for tags. zizmor takes a workflow that is run for tags for
+    # one that publishes a release and reports the caches used by its jobs.
+    # This workflow ran for tags before and does not publish a release.
+    tags: # zizmor: ignore[cache-poisoning]
+      - "**"
     paths-ignore:
       - ".editorconfig"
       - ".github/FUNDING.yml"
@@ -32,8 +42,88 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Changes
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      coding-guidelines: ${{ steps.select.outputs.coding-guidelines }}
+      tests: ${{ steps.select.outputs.tests }}
+      phar: ${{ steps.select.outputs.phar }}
+
+    steps:
+      - name: Select jobs based on changed files
+        id: select
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # All jobs are run unless the list of changed files is known to be
+          # complete and every changed file is known to affect only some jobs
+          CODING_GUIDELINES=true
+          TESTS=true
+          PHAR=true
+
+          NUMBER_OF_FILES=0
+
+          # This fails when there is no commit to compare with, for a new
+          # branch or a tag, for instance
+          if gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${HEAD}" > compare.json 2> /dev/null; then
+            NUMBER_OF_FILES="$(jq '.files | length' compare.json 2> /dev/null || echo 0)"
+          fi
+
+          # The list has at most 300 files, it may be incomplete when it has
+          # that many
+          if [ "$NUMBER_OF_FILES" -gt 0 ] && [ "$NUMBER_OF_FILES" -lt 300 ]; then
+            CODING_GUIDELINES=false
+            TESTS=false
+            PHAR=false
+
+            while IFS= read -r FILE; do
+              case "$FILE" in
+                tools/.php-cs-fixer/*)
+                  CODING_GUIDELINES=true
+                  ;;
+                tools/.php-scoper/*)
+                  PHAR=true
+                  ;;
+                .github/workflows/ci.yaml)
+                  CODING_GUIDELINES=true
+                  TESTS=true
+                  PHAR=true
+                  ;;
+                # No job is affected by a change to another workflow or to the
+                # configuration of Renovate
+                .github/workflows/* | renovate.json)
+                  ;;
+                *)
+                  CODING_GUIDELINES=true
+                  TESTS=true
+                  PHAR=true
+                  ;;
+              esac
+            done < <(jq -r '.files[] | .filename, (.previous_filename // empty)' compare.json)
+          fi
+
+          {
+            echo "coding-guidelines=${CODING_GUIDELINES}"
+            echo "tests=${TESTS}"
+            echo "phar=${PHAR}"
+          } | tee -a "$GITHUB_OUTPUT"
+
   dependency-validation:
     name: Dependency Validation
+
+    needs:
+      - changes
+
+    # The jobs that run the tests need this job, they are skipped when this
+    # job is skipped
+    if: ${{ needs.changes.outputs.tests == 'true' }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -94,6 +184,11 @@ jobs:
 
   coding-guidelines:
     name: Coding Guidelines
+
+    needs:
+      - changes
+
+    if: ${{ needs.changes.outputs.coding-guidelines == 'true' }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -402,7 +497,12 @@ jobs:
     name: Build PHAR
 
     needs:
+      - changes
       - end-to-end-tests
+
+    # The PHAR is also built when the tests were not run because the change
+    # does not affect them
+    if: ${{ !cancelled() && needs.changes.outputs.phar == 'true' && (needs.end-to-end-tests.result == 'success' || needs.changes.outputs.tests != 'true') }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -466,6 +566,10 @@ jobs:
 
     needs:
       - build-phar
+
+    # Without an explicit condition, this job is skipped when a job that is
+    # needed by the job that builds the PHAR was skipped
+    if: ${{ !cancelled() && needs.build-phar.result == 'success' }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -553,7 +657,7 @@ jobs:
     # The artifact is kept when the PHAR-specific tests did not succeed, so that
     # they can be run again. The token of a pull request from a fork is
     # read-only, the artifact then expires after a day.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && needs.test-phar.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
 
     permissions:
       actions: write # needed to delete the artifact
