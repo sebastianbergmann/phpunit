@@ -475,12 +475,6 @@ parameters:
 			path: tests/unit/Framework/TestRunner/TestRunnerTest.php
 
 		-
-			rawMessage: 'Method PHPUnit\Logging\TestDox\NamePrettifierTest::methodNameProvider() should return non-empty-list<array{non-empty-string, non-empty-string}> but returns array{array{'''', ''''}, array{'''', ''test''}, array{''This is a test'', ''this_is_a_test''}, array{''This is a test'', ''test_this_is_a_test''}, array{''Foo for bar is 0'', ''testFooForBarIs0''}, array{''Foo for baz is 1'', ''testFooForBazIs1''}, array{''This has a 123 in…'', ''testThisHasA123InIt…''}, array{''Sets redirect…'', ''testSetsRedirectHea…''}, ...}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Logging/TestDox/NamePrettifierTest.php
-
-		-
 			rawMessage: Cannot access offset 0 on mixed.
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2

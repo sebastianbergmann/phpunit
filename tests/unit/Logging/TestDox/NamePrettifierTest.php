@@ -79,7 +79,7 @@ final class NamePrettifierTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{0: non-empty-string, 1: non-empty-string}>
+     * @return non-empty-list<array{0: string, 1: string}>
      */
     public static function methodNameProvider(): array
     {
