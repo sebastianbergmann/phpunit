@@ -50,6 +50,7 @@ jobs:
 
     outputs:
       coding-guidelines: ${{ steps.select.outputs.coding-guidelines }}
+      static-analysis: ${{ steps.select.outputs.static-analysis }}
       tests: ${{ steps.select.outputs.tests }}
       phar: ${{ steps.select.outputs.phar }}
 
@@ -65,6 +66,7 @@ jobs:
           # All jobs are run unless the list of changed files is known to be
           # complete and every changed file is known to affect only some jobs
           CODING_GUIDELINES=true
+          STATIC_ANALYSIS=true
           TESTS=true
           PHAR=true
 
@@ -80,6 +82,7 @@ jobs:
           # that many
           if [ "$NUMBER_OF_FILES" -gt 0 ] && [ "$NUMBER_OF_FILES" -lt 300 ]; then
             CODING_GUIDELINES=false
+            STATIC_ANALYSIS=false
             TESTS=false
             PHAR=false
 
@@ -88,11 +91,15 @@ jobs:
                 tools/.php-cs-fixer/*)
                   CODING_GUIDELINES=true
                   ;;
+                tools/.phpstan/*)
+                  STATIC_ANALYSIS=true
+                  ;;
                 tools/.php-scoper/*)
                   PHAR=true
                   ;;
                 .github/workflows/ci.yaml)
                   CODING_GUIDELINES=true
+                  STATIC_ANALYSIS=true
                   TESTS=true
                   PHAR=true
                   ;;
@@ -102,6 +109,7 @@ jobs:
                   ;;
                 *)
                   CODING_GUIDELINES=true
+                  STATIC_ANALYSIS=true
                   TESTS=true
                   PHAR=true
                   ;;
@@ -111,6 +119,7 @@ jobs:
 
           {
             echo "coding-guidelines=${CODING_GUIDELINES}"
+            echo "static-analysis=${STATIC_ANALYSIS}"
             echo "tests=${TESTS}"
             echo "phar=${PHAR}"
           } | tee -a "$GITHUB_OUTPUT"
@@ -240,7 +249,12 @@ jobs:
     name: Static Analysis
 
     needs:
+      - changes
       - dependency-validation
+
+    # The static analysis is also performed when the dependencies were not
+    # validated because the change does not affect the tests
+    if: ${{ !cancelled() && needs.changes.outputs.static-analysis == 'true' && (needs.dependency-validation.result == 'success' || needs.changes.outputs.tests != 'true') }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 10
