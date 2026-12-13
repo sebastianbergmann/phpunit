@@ -9,6 +9,7 @@ on:
       - "**.png"
       - "**.svg"
       - "tests/**"
+      - "tools/**"
 
 name: "API Surface Check"
 
