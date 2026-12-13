@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 final class SanitizerTest extends TestCase
 {
     /**
-     * @return non-empty-list<array{0: string, 1: string}>
+     * @return non-empty-array<non-empty-string, array{0: string, 1: string}>
      */
     public static function controlCharacterProvider(): array
     {

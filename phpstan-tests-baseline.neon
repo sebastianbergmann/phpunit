@@ -1043,9 +1043,3 @@ parameters:
 			identifier: plus.leftNonNumeric
 			count: 1
 			path: tests/unit/Util/FilesystemTest.php
-
-		-
-			rawMessage: 'Method PHPUnit\Util\SanitizerTest::controlCharacterProvider() should return non-empty-list<array{string, string}> but returns array{''U+0000 NULL'': array{"a\000b", ''a\\u{0000}b''}, ''U+0007 BELL'': array{"a\ab", ''a\\u{0007}b''}, ''U+0008 BACKSPACE'': array{"a\bb", ''a\\u{0008}b''}, ''U+000B VERTICAL TAB'': array{"a\vb", ''a\\u{000B}b''}, ''U+000C FORM FEED'': array{"a\fb", ''a\\u{000C}b''}, ''U+001B ESCAPE'': array{"a\033b", ''a\\u{001B}b''}, ''U+007F DELETE'': array{''ab'', ''a\\u{007F}b''}, ''U+0085 NEXT LINE'': array{''ab'', ''a\\u{0085}b''}, ...}.'
-			identifier: return.type
-			count: 1
-			path: tests/unit/Util/SanitizerTest.php
