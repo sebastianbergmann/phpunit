@@ -7,6 +7,15 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 ### Changed
 
 * [#7223](https://github.com/sebastianbergmann/phpunit/issues/7223): When an attribute is used on a method although it can only be used on a class, or on a class although it can only be used on a method, the message that reports this now says so, for instance `This attribute can only be used on a class, not on a method`, instead of passing on PHP's `Attribute "PHPUnit\Framework\Attributes\CoversFunction" cannot target method (allowed targets: class)`
+* PHPUnit no longer depends on `myclabs/deep-copy`: the value that is passed to a test that uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` is now deep-cloned by PHPUnit itself
+
+### Fixed
+
+* The test runner crashes (`An error occurred inside PHPUnit.`) when a test uses `#[DependsUsingDeepClone]`, `#[DependsExternalUsingDeepClone]`, `#[DependsUsingShallowClone]`, or `#[DependsExternalUsingShallowClone]` and the value returned by the test it depends on cannot be cloned: the depending test is now reported as errored
+* The test runner crashes (`An error occurred inside PHPUnit.`) when a test uses `#[DependsUsingShallowClone]` or `#[DependsExternalUsingShallowClone]` and the value returned by the test it depends on is not an object: such a value is now passed as-is
+* The test runner crashes (`An error occurred inside PHPUnit.`) when a test uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` and the value returned by the test it depends on references an object that has a virtual property without a set hook
+* PHP deprecations (`Creation of dynamic property DateInterval::$days is deprecated`, for instance) are triggered when a test uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` and the value returned by the test it depends on references a `DateInterval` object
+* The value that is passed to a test that uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` is not cloned correctly: an object in a private property of a parent class is not cloned when a child class declares a property of the same name, an object in a property that is declared by a class that extends `DateTime` or `DateTimeImmutable` is not cloned, an object that is referenced more than once is cloned more than once when the value references an `ArrayObject`, and an array element that is a reference is replaced with its clone in the value returned by the depended-upon test
 
 ## [12.5.48] - 2026-12-08
 
