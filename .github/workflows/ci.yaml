@@ -91,6 +91,15 @@ jobs:
                 tools/.php-scoper/*)
                   PHAR=true
                   ;;
+                .github/workflows/ci.yaml)
+                  CODING_GUIDELINES=true
+                  TESTS=true
+                  PHAR=true
+                  ;;
+                # No job is affected by a change to another workflow or to the
+                # configuration of Renovate
+                .github/workflows/* | renovate.json)
+                  ;;
                 *)
                   CODING_GUIDELINES=true
                   TESTS=true
