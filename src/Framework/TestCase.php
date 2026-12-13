@@ -1569,7 +1569,13 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
 
             $returnValue = $passedTests->returnValue($dependencyTarget);
 
-            $this->dependencyInput[$dependencyTarget] = $this->cloneDependencyInputIfRequested($dependency, $returnValue);
+            try {
+                $this->dependencyInput[$dependencyTarget] = $this->cloneDependencyInputIfRequested($dependency, $returnValue);
+            } catch (Throwable $t) {
+                $this->markErrorForDependencyInputThatCannotBeCloned($dependency, $t);
+
+                return false;
+            }
         }
 
         $this->testValueObjectForEvents = null;
@@ -1630,7 +1636,33 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
             return $returnValue;
         }
 
+        if (!(new ReflectionObject($returnValue))->isCloneable()) {
+            throw new ObjectIsNotCloneableException($returnValue::class);
+        }
+
         return clone $returnValue;
+    }
+
+    /**
+     * @throws Exception
+     * @throws NoPreviousThrowableException
+     */
+    private function markErrorForDependencyInputThatCannotBeCloned(ExecutionOrderDependency $dependency, Throwable $reason): void
+    {
+        $message = sprintf(
+            'This test depends on "%s" but the value returned by that test could not be cloned: %s',
+            $dependency->getTarget(),
+            $reason->getMessage(),
+        );
+
+        $exception = new InvalidDependencyException($message);
+
+        Event\Facade::emitter()->testErrored(
+            $this->valueObjectForEvents(),
+            Event\Code\ThrowableBuilder::from($exception),
+        );
+
+        $this->status = TestStatus::error($message);
     }
 
     private function markSkippedForMissingDependency(ExecutionOrderDependency $dependency): void
