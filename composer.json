@@ -36,7 +36,6 @@
         "ext-mbstring": "*",
         "ext-xmlwriter": "*",
         "fidry/cpu-core-counter": "^1.5.0",
-        "myclabs/deep-copy": "^1.14.0",
         "nikic/php-parser": "^5.10.0",
         "phpunit/php-code-coverage": "^14.6.1",
         "phpunit/php-file-iterator": "^7.0.2",

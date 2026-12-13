@@ -12,13 +12,16 @@ namespace PHPUnit\Framework\TestCase;
 use function class_exists;
 use function is_object;
 use function sprintf;
-use DeepCopy\DeepCopy;
 use PHPUnit\Event;
 use PHPUnit\Framework\ExecutionOrderDependency;
 use PHPUnit\Framework\InvalidDependencyException;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\TestRunner\TestResult\PassedTests;
+use PHPUnit\Util\DeepCloner;
+use PHPUnit\Util\ObjectIsNotCloneableException;
+use ReflectionObject;
+use Throwable;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -84,15 +87,12 @@ final class DependencyResolver
 
                 $returnValue = $passedTests->returnValue($dependencyTarget);
 
-                if ($dependency->deepClone()) {
-                    $deepCopy = new DeepCopy;
-                    $deepCopy->skipUncloneable(false);
+                try {
+                    $dependencyInput[$dependencyTarget] = $this->cloneDependencyInputIfRequested($dependency, $returnValue);
+                } catch (Throwable $t) {
+                    $this->markErrorForDependencyInputThatCannotBeCloned($test, $dependency, $t, $emitter);
 
-                    $dependencyInput[$dependencyTarget] = $deepCopy->copy($returnValue);
-                } elseif ($dependency->shallowClone() && is_object($returnValue)) {
-                    $dependencyInput[$dependencyTarget] = clone $returnValue;
-                } else {
-                    $dependencyInput[$dependencyTarget] = $returnValue;
+                    return false;
                 }
             }
         }
@@ -124,6 +124,46 @@ final class DependencyResolver
         $message = sprintf(
             'This test depends on "%s" which does not exist',
             $target,
+        );
+
+        $emitter->testErrored(
+            $test->valueObjectForEvents(),
+            Event\Code\ThrowableBuilder::from(new InvalidDependencyException($message)),
+        );
+
+        $test->setStatus(TestStatus::error($message));
+    }
+
+    /**
+     * @throws ObjectIsNotCloneableException
+     */
+    private function cloneDependencyInputIfRequested(ExecutionOrderDependency $dependency, mixed $returnValue): mixed
+    {
+        if ($dependency->deepClone()) {
+            return DeepCloner::clone($returnValue);
+        }
+
+        if (!$dependency->shallowClone()) {
+            return $returnValue;
+        }
+
+        if (!is_object($returnValue)) {
+            return $returnValue;
+        }
+
+        if (!new ReflectionObject($returnValue)->isCloneable()) {
+            throw new ObjectIsNotCloneableException($returnValue::class);
+        }
+
+        return clone $returnValue;
+    }
+
+    private function markErrorForDependencyInputThatCannotBeCloned(TestCase $test, ExecutionOrderDependency $dependency, Throwable $reason, Event\Emitter $emitter): void
+    {
+        $message = sprintf(
+            'This test depends on "%s" but the value returned by that test could not be cloned: %s',
+            $dependency->getTarget(),
+            $reason->getMessage(),
         );
 
         $emitter->testErrored(
