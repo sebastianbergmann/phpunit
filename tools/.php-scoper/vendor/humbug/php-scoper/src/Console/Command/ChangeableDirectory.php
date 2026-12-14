@@ -41,7 +41,6 @@ final class ChangeableDirectory
             'd',
             InputOption::VALUE_REQUIRED,
             'If specified, use the given directory as working directory.',
-            null,
         );
     }
 

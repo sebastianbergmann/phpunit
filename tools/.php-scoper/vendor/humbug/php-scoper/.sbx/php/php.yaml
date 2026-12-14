@@ -1,0 +1,66 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: PHP-Scoper PHP
+description: PHP and Composer for working on the Composer package `humbug/php-scoper`.
+
+capabilities:
+    -   type: com.docker.sandbox/network-policy@1
+        config:
+            # Only open while the install hook below runs.
+            install:
+                allow:
+                    # The apt sources of the claude workload (Debian trixie
+                    # and Docker Hardened Images). If one is blocked,
+                    # `apt-get update` fails and the PHP install stops.
+                    - "deb.debian.org"
+                    - "dhi.io"
+            runtime:
+                allow:
+                    # The public Composer package repository.
+                    - "repo.packagist.org:443"
+                    # Security advisories, used by `composer audit`.
+                    - "packagist.org:443"
+
+                    # Dist downloads for Composer packages, hosted on GitHub.
+                    - "api.github.com:443"
+                    - "codeload.github.com:443"
+                    - "objects.githubusercontent.com:443"
+
+    -   type: com.docker.sandbox/lifecycle@1
+        config:
+            install:
+                -   command: |
+                        set -e
+                        export DEBIAN_FRONTEND=noninteractive
+
+                        # The claude workload runs its own `apt-get update` in a
+                        # background startup hook, so this step may find the apt
+                        # lock held. Retry until the lock frees up (or ~5 minutes
+                        # pass).
+                        apt_retry() {
+                            i=0
+                            until "$@"; do
+                                i=$((i + 1))
+                                [ "$i" -ge 60 ] && return 1
+                                sleep 5
+                            done
+                        }
+
+                        apt_retry apt-get update
+                        apt_retry apt-get install -y --no-install-recommends \
+                            php-cli \
+                            php-mbstring \
+                            php-xml \
+                            php-curl \
+                            php-zip \
+                            php-pcov \
+                            unzip \
+                            composer
+
+                        ini_dir=/usr/local/share/php-scoper
+                        ln -sf "$ini_dir/development.ini" "$ini_dir/php-scoper.ini" \
+                            "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')/"
+                    user: "0"
+                    description: Install PHP and Composer.
+

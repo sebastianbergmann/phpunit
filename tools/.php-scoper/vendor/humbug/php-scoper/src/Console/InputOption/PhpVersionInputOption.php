@@ -32,9 +32,8 @@ final class PhpVersionInputOption
     {
         return new InputOption(
             self::PHP_VERSION_OPT,
-            null,
-            InputOption::VALUE_REQUIRED,
-            'PHP version in which the PHP parser and printer will be configured, e.g. "7.2", or "host" for the current PHP version.',
+            mode: InputOption::VALUE_REQUIRED,
+            description: 'PHP version in which the PHP parser and printer will be configured, e.g. "7.2", or "host" for the current PHP version.',
         );
     }
 

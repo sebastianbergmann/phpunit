@@ -14,9 +14,8 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\Scoper\Composer;
 
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use stdClass;
-use function array_map;
 use function array_merge;
 use function is_array;
 use function is_string;
@@ -27,54 +26,49 @@ use function str_ends_with;
 use function str_replace;
 
 /**
+ * Prefixes the namespaces of the `autoload` and `autoload-dev` configuration of
+ * a Composer package.
+ *
  * @private
  */
-final readonly class AutoloadPrefixer
+final readonly class AutoloadPrefixer implements ComposerFileScoper
 {
     public function __construct(
         private string $prefix,
-        private EnrichedReflector $enrichedReflector,
+        private SymbolReflector $symbolReflector,
     ) {
     }
 
-    /**
-     * @param stdClass $contents Decoded JSON
-     *
-     * @return stdClass Prefixed decoded JSON
-     */
-    public function prefixPackageAutoloadStatements(stdClass $contents): stdClass
+    public function scopeComposerFile(ComposerFile $file): void
     {
-        if (isset($contents->autoload)) {
-            $contents->autoload = self::prefixAutoloadStatements(
-                $contents->autoload,
+        foreach ($file->getPackages() as $package) {
+            $this->prefixPackageAutoloadStatements($package);
+        }
+    }
+
+    private function prefixPackageAutoloadStatements(stdClass $package): void
+    {
+        if (isset($package->autoload)) {
+            $package->autoload = self::prefixAutoloadStatements(
+                $package->autoload,
                 $this->prefix,
-                $this->enrichedReflector,
+                $this->symbolReflector,
             );
         }
 
-        if (isset($contents->{'autoload-dev'})) {
-            $contents->{'autoload-dev'} = self::prefixAutoloadStatements(
-                $contents->{'autoload-dev'},
+        if (isset($package->{'autoload-dev'})) {
+            $package->{'autoload-dev'} = self::prefixAutoloadStatements(
+                $package->{'autoload-dev'},
                 $this->prefix,
-                $this->enrichedReflector,
+                $this->symbolReflector,
             );
         }
-
-        if (isset($contents->extra->laravel->providers)) {
-            $contents->extra->laravel->providers = self::prefixLaravelProviders(
-                $contents->extra->laravel->providers,
-                $this->prefix,
-                $this->enrichedReflector,
-            );
-        }
-
-        return $contents;
     }
 
     private static function prefixAutoloadStatements(
         stdClass $autoload,
         string $prefix,
-        EnrichedReflector $enrichedReflector,
+        SymbolReflector $symbolReflector,
     ): stdClass {
         if (!isset($autoload->{'psr-4'}) && !isset($autoload->{'psr-0'})) {
             return $autoload;
@@ -105,7 +99,7 @@ final readonly class AutoloadPrefixer
             $autoload->{'psr-4'} = self::prefixAutoload(
                 (array) $autoload->{'psr-4'},
                 $prefix,
-                $enrichedReflector,
+                $symbolReflector,
             );
         }
 
@@ -115,12 +109,12 @@ final readonly class AutoloadPrefixer
     private static function prefixAutoload(
         array $autoload,
         string $prefix,
-        EnrichedReflector $enrichedReflector,
+        SymbolReflector $symbolReflector,
     ): array {
         $loader = [];
 
         foreach ($autoload as $namespace => $paths) {
-            $newNamespace = $enrichedReflector->isExcludedNamespace($namespace)
+            $newNamespace = $symbolReflector->isExcludedNamespace($namespace)
                 ? $namespace
                 : sprintf('%s\%s', $prefix, $namespace);
 
@@ -235,18 +229,5 @@ final readonly class AutoloadPrefixer
         }
 
         return $psr0Path;
-    }
-
-    private static function prefixLaravelProviders(
-        array $providers,
-        string $prefix,
-        EnrichedReflector $enrichedReflector,
-    ): array {
-        return array_map(
-            static fn (string $provider) => $enrichedReflector->isExcludedNamespace($provider)
-                ? $provider
-                : sprintf('%s\%s', $prefix, $provider),
-            $providers,
-        );
     }
 }

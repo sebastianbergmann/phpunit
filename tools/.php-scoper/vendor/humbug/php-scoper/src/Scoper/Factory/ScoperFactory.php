@@ -16,14 +16,14 @@ namespace Humbug\PhpScoper\Scoper\Factory;
 
 use Humbug\PhpScoper\Configuration\Configuration;
 use Humbug\PhpScoper\Scoper\Scoper;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\PhpVersion;
 
 interface ScoperFactory
 {
     public function createScoper(
         Configuration $configuration,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
         ?PhpVersion $phpVersion = null,
     ): Scoper;
 }

@@ -1,0 +1,40 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: PHP-Scoper Ant
+description: Apache Ant and a Java runtime, for building PHPUnit's scoped PHAR in the e2e test `e2e_038`.
+
+capabilities:
+    -   type: com.docker.sandbox/network-policy@1
+        config:
+            # Only open while the install hook below runs.
+            install:
+                allow:
+                    # The apt sources of the claude workload (Debian trixie
+                    # and Docker Hardened Images).
+                    - "deb.debian.org"
+                    - "dhi.io"
+
+    -   type: com.docker.sandbox/lifecycle@1
+        config:
+            install:
+                -   command: |
+                        set -e
+                        export DEBIAN_FRONTEND=noninteractive
+
+                        # The claude workload and the php kit run apt too, so
+                        # this step may find the apt lock held. Retry until the
+                        # lock frees up (or ~5 minutes pass).
+                        apt_retry() {
+                            i=0
+                            until "$@"; do
+                                i=$((i + 1))
+                                [ "$i" -ge 60 ] && return 1
+                                sleep 5
+                            done
+                        }
+
+                        apt_retry apt-get update
+                        apt_retry apt-get install -y --no-install-recommends ant
+                    user: "0"
+                    description: Install Apache Ant and a Java runtime.

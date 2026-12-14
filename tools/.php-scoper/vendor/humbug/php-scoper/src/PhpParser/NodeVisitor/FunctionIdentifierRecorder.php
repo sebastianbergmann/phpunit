@@ -14,12 +14,14 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\FunctionAliasSignatureFactory;
 use Humbug\PhpScoper\PhpParser\Node\FullyQualifiedFactory;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\IdentifierResolver;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
@@ -35,41 +37,57 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @private
  */
-final class FunctionIdentifierRecorder extends NodeVisitorAbstract
+final class FunctionIdentifierRecorder extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly string $prefix,
         private readonly IdentifierResolver $identifierResolver,
-        private readonly SymbolsRegistry $symbolsRegistry,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolRecorder $symbolRecorder,
+        private readonly SymbolReflector $symbolReflector,
+        private readonly FunctionAliasSignatureFactory $signatureFactory,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Identifier::class, Name::class, String_::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if (!($node instanceof Identifier || $node instanceof Name || $node instanceof String_)
             || !ParentNodeAppender::hasParent($node)
         ) {
-            return $node;
+            return null;
         }
 
         $resolvedName = $this->retrieveResolvedName($node);
 
         if (null !== $resolvedName && $this->shouldBeAliased($node, $resolvedName)) {
-            $this->symbolsRegistry->recordFunction(
+            $this->symbolRecorder->recordFunction(
                 $resolvedName,
                 FullyQualifiedFactory::concat($this->prefix, $resolvedName),
             );
+
+            $parent = ParentNodeAppender::getParent($node);
+
+            $signature = $parent instanceof Function_
+                ? $this->signatureFactory->create($parent, $resolvedName->toString())
+                : null;
+
+            if (null !== $signature) {
+                $this->symbolRecorder->recordFunctionSignature($resolvedName, $signature);
+            }
         }
 
-        return $node;
+        return null;
     }
 
     private function shouldBeAliased(
         Node $node,
         FullyQualified $resolvedName,
     ): bool {
-        if ($this->enrichedReflector->isExposedFunction($resolvedName->toString())) {
+        if ($this->symbolReflector->isExposedFunction($resolvedName->toString())) {
             return true;
         }
 
@@ -79,8 +97,8 @@ final class FunctionIdentifierRecorder extends NodeVisitorAbstract
         // PHP autoloading fallback mechanism, but now that the declaration is
         // namespaced because of the prefix, an alias is needed.
         return self::isFunctionDeclaration($node)
-            && $this->enrichedReflector->belongsToGlobalNamespace($resolvedName->toString())
-            && $this->enrichedReflector->isFunctionExcluded($resolvedName->toString());
+            && $this->symbolReflector->belongsToGlobalNamespace($resolvedName->toString())
+            && $this->symbolReflector->isFunctionExcluded($resolvedName->toString());
     }
 
     private function retrieveResolvedName(Node $node): ?FullyQualified
