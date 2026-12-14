@@ -375,7 +375,7 @@
             <arg value="${type}"/>
         </exec>
 
-        <exec executable="${basedir}/tools/php-scoper" taskname="php-scoper">
+        <exec executable="${basedir}/tools/php-scoper" taskname="php-scoper" failonerror="true">
             <arg value="add-prefix" />
             <arg value="--no-ansi" />
             <arg value="--force" />
