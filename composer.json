@@ -44,7 +44,7 @@
         "phpunit/php-timer": "^9.0.0",
         "sebastian/choice-sequence": "^1.0@dev",
         "sebastian/cli-parser": "^5.0.1",
-        "sebastian/comparator": "^8.4",
+        "sebastian/comparator": "^8.4.1",
         "sebastian/diff": "^9.0.1",
         "sebastian/environment": "^9.3.3",
         "sebastian/exporter": "^8.2.1",
