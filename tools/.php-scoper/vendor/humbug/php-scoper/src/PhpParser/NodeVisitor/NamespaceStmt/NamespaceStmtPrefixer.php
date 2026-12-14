@@ -14,7 +14,9 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor\NamespaceStmt;
 
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\NamePrefix;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Namespace_;
@@ -35,20 +37,25 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @private
  */
-final class NamespaceStmtPrefixer extends NodeVisitorAbstract
+final class NamespaceStmtPrefixer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly string $prefix,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolReflector $symbolReflector,
         private readonly NamespaceStmtCollection $namespaceStatements,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Namespace_::class];
+    }
+
+    public function enterNode(Node $node): ?Node
     {
         return ($node instanceof Namespace_)
             ? $this->prefixNamespaceStmt($node)
-            : $node;
+            : null;
     }
 
     private function prefixNamespaceStmt(Namespace_ $namespace): Node
@@ -66,13 +73,11 @@ final class NamespaceStmtPrefixer extends NodeVisitorAbstract
     {
         $name = $namespace->name;
 
-        if ($this->enrichedReflector->isExcludedNamespace((string) $name)) {
+        if ($this->symbolReflector->isExcludedNamespace((string) $name)) {
             return false;
         }
 
-        $nameFirstPart = $name?->getFirst() ?? '';
-
-        return $this->prefix !== $nameFirstPart;
+        return !NamePrefix::isPrefixed($name, $this->prefix);
     }
 
     private static function prefixStmt(Namespace_ $namespace, string $prefix): void

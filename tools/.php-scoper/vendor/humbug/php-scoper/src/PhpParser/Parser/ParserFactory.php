@@ -17,6 +17,9 @@ namespace Humbug\PhpScoper\PhpParser\Parser;
 use PhpParser\Parser;
 use PhpParser\PhpVersion;
 
+/**
+ * @internal
+ */
 interface ParserFactory
 {
     public function createParser(?PhpVersion $phpVersion = null): Parser;

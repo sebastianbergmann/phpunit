@@ -21,6 +21,9 @@ use PhpParser\Parser\Php7;
 use PhpParser\Parser\Php8;
 use PhpParser\PhpVersion;
 
+/**
+ * @internal
+ */
 final class StandardParserFactory implements ParserFactory
 {
     public function createParser(?PhpVersion $phpVersion = null): Parser

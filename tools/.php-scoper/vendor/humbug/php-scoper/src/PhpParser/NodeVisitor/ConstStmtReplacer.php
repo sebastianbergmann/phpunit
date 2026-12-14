@@ -14,8 +14,10 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\IdentifierResolver;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
+use LogicException;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -25,8 +27,9 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Const_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeVisitorAbstract;
-use UnexpectedValueException;
+use Psr\Log\LoggerInterface;
 use function count;
+use function sprintf;
 
 /**
  * Replaces constants `const` declarations by `define` for exposed constants.
@@ -43,55 +46,78 @@ use function count;
  *
  * @private
  */
-final class ConstStmtReplacer extends NodeVisitorAbstract
+final class ConstStmtReplacer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly IdentifierResolver $identifierResolver,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolReflector $symbolReflector,
+        private readonly LoggerInterface $logger,
+        private readonly string $filePath,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
     {
-        if (!$node instanceof Const_) {
-            return $node;
-        }
-
-        foreach ($node->consts as $constant) {
-            $replacement = $this->replaceConst($node, $constant);
-
-            if (null !== $replacement) {
-                // If there is more than one constant declare in the node we
-                // will not have a replacement (this case is not supported)
-                // hence the return statement is safe here.
-                return $replacement;
-            }
-        }
-
-        return $node;
+        return [Const_::class];
     }
 
-    private function replaceConst(Const_ $const, Node\Const_ $constant): ?Node
+    public function enterNode(Node $node): ?Node
     {
-        $resolvedConstantName = $this->identifierResolver->resolveIdentifier(
-            $constant->name,
-        );
-
-        if (!$this->enrichedReflector->isExposedConstant((string) $resolvedConstantName)) {
-            // No replacement
+        if (!$node instanceof Const_) {
             return null;
         }
 
-        if (count($const->consts) > 1) {
-            // TODO: add support for this case instead of bailing out.
-            throw new UnexpectedValueException(
-                'Exposing a constant declared in a grouped constant statement (e.g. `const FOO = \'foo\', BAR = \'bar\'; is not supported. Consider breaking it down in multiple constant declaration statements',
+        self::assertDeclaresSingleConstant($node);
+
+        $constant = $node->consts[0];
+
+        $resolvedConstantName = (string) $this->identifierResolver->resolveIdentifier(
+            $constant->name,
+        );
+
+        if (!$this->symbolReflector->isExposedConstant($resolvedConstantName)) {
+            return null;
+        }
+
+        if ([] !== $node->attrGroups) {
+            $this->warnOfDroppedAttributes(
+                $resolvedConstantName,
+                $node->getStartLine(),
             );
         }
 
         return self::createConstDefineNode(
-            (string) $resolvedConstantName,
+            $resolvedConstantName,
             $constant->value,
+        );
+    }
+
+    private static function assertDeclaresSingleConstant(Const_ $statement): void
+    {
+        if (1 !== count($statement->consts)) {
+            throw new LogicException(
+                sprintf(
+                    'Expected the constant statement to declare a single constant. The visitor "%s" should have split it.',
+                    MultiConstStmtReplacer::class,
+                ),
+            );
+        }
+    }
+
+    private function warnOfDroppedAttributes(string $constantName, int $line): void
+    {
+        $this->logger->warning(
+            sprintf(
+                'The attributes of the exposed constant "%s" (%s:%d) are dropped: it is declared with define(), which cannot carry attributes.',
+                $constantName,
+                $this->filePath,
+                $line,
+            ),
+            [
+                'constant' => $constantName,
+                'file' => $this->filePath,
+                'line' => $line,
+            ],
         );
     }
 

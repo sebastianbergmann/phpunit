@@ -16,8 +16,24 @@ declare(strict_types=1);
 namespace Humbug\PhpScoper;
 
 use Fidry\Console\Application\ApplicationRunner;
+use Humbug\PhpScoper\Configuration\SymbolsConfiguration;
 use Humbug\PhpScoper\Console\Application;
+use Humbug\PhpScoper\Patcher\Patcher;
+use Humbug\PhpScoper\Patcher\ScopingContext;
+use Humbug\PhpScoper\Symbol\NamespaceRegistry;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
+use Humbug\PhpScoper\Symbol\SymbolRegistry;
+use Isolated\Humbug\PhpScoper\Configuration\SymbolsConfiguration as IsolatedSymbolsConfiguration;
+use Isolated\Humbug\PhpScoper\Patcher\Patcher as IsolatedPatcher;
+use Isolated\Humbug\PhpScoper\Patcher\ScopingContext as IsolatedScopingContext;
+use Isolated\Humbug\PhpScoper\Symbol\NamespaceRegistry as IsolatedNamespaceRegistry;
+use Isolated\Humbug\PhpScoper\Symbol\Reflector\SymbolReflector as IsolatedSymbolReflector;
+use Isolated\Humbug\PhpScoper\Symbol\SymbolRegistry as IsolatedSymbolRegistry;
+use Isolated\PhpParser\PhpVersion as IsolatedPhpVersion;
+use Isolated\Psr\Log\LoggerInterface as IsolatedLoggerInterface;
 use Isolated\Symfony\Component\Finder\Finder as IsolatedFinder;
+use PhpParser\PhpVersion;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\Finder\Finder;
 use const PHP_EOL;
@@ -47,9 +63,24 @@ $autoload = $findAutoload();
 
 require $autoload;
 
-// Exposes the finder used by PHP-Scoper PHAR to allow its usage in the configuration file.
-if (false === class_exists(IsolatedFinder::class)) {
-    class_alias(Finder::class, IsolatedFinder::class);
+// Exposes, under the Isolated namespace, the classes the PHP-Scoper PHAR prefixes, to allow their usage in the
+// configuration file.
+$isolatedClasses = [
+    Finder::class => IsolatedFinder::class,
+    LoggerInterface::class => IsolatedLoggerInterface::class,
+    NamespaceRegistry::class => IsolatedNamespaceRegistry::class,
+    Patcher::class => IsolatedPatcher::class,
+    PhpVersion::class => IsolatedPhpVersion::class,
+    ScopingContext::class => IsolatedScopingContext::class,
+    SymbolReflector::class => IsolatedSymbolReflector::class,
+    SymbolRegistry::class => IsolatedSymbolRegistry::class,
+    SymbolsConfiguration::class => IsolatedSymbolsConfiguration::class,
+];
+
+foreach ($isolatedClasses as $class => $isolatedClass) {
+    if (false === class_exists($isolatedClass) && false === interface_exists($isolatedClass)) {
+        class_alias($class, $isolatedClass);
+    }
 }
 
 ApplicationRunner::runApplication(Application::create());

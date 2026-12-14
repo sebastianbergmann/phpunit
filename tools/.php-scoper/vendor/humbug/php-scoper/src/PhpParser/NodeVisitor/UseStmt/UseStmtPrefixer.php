@@ -14,9 +14,11 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor\UseStmt;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\NamePrefix;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Use_;
@@ -28,21 +30,26 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @private
  */
-final class UseStmtPrefixer extends NodeVisitorAbstract
+final class UseStmtPrefixer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly string $prefix,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolReflector $symbolReflector,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [UseUse::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if ($node instanceof UseUse && $this->shouldPrefixUseStmt($node)) {
             self::prefixStmt($node, $this->prefix);
         }
 
-        return $node;
+        return null;
     }
 
     private function shouldPrefixUseStmt(UseUse $use): bool
@@ -50,26 +57,27 @@ final class UseStmtPrefixer extends NodeVisitorAbstract
         $useType = self::findUseType($use);
         $nameString = $use->name->toString();
 
-        $alreadyPrefixed = $this->prefix === $use->name->getFirst();
-
-        if ($alreadyPrefixed) {
+        if (NamePrefix::isPrefixed($use->name, $this->prefix)) {
             return false;
         }
 
-        if ($this->enrichedReflector->belongsToExcludedNamespace($nameString)) {
+        if ($this->symbolReflector->belongsToExcludedNamespace($nameString)) {
             return false;
         }
 
         if (Use_::TYPE_FUNCTION === $useType) {
-            return !$this->enrichedReflector->isFunctionInternal($nameString);
+            return !$this->symbolReflector->isFunctionInternal($nameString);
         }
 
         if (Use_::TYPE_CONSTANT === $useType) {
-            return !$this->enrichedReflector->isExposedConstant($nameString);
+            return !$this->symbolReflector->isExposedConstant($nameString);
         }
 
         return Use_::TYPE_NORMAL !== $useType
-            || !$this->enrichedReflector->isClassInternal($nameString);
+            || (
+                !$this->symbolReflector->isClassInternal($nameString)
+                && !$this->symbolReflector->isExcludedNamespace($nameString)
+            );
     }
 
     private static function prefixStmt(UseUse $use, string $prefix): void

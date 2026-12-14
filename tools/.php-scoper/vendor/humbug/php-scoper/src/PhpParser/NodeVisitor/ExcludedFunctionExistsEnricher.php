@@ -14,21 +14,33 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\AfterTraverseVisitor;
+use Humbug\PhpScoper\PhpParser\Node\NodeAttributes;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ElseIf_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeVisitorAbstract;
+use function ltrim;
+use function strtolower;
 
 /**
  * Ensures that when a `function_exists` function call for an excluded function within an if
@@ -55,7 +67,7 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @internal
  */
-final class ExcludedFunctionExistsEnricher extends NodeVisitorAbstract
+final class ExcludedFunctionExistsEnricher extends NodeVisitorAbstract implements AfterTraverseVisitor
 {
     public function __construct(
         private readonly string $prefix,
@@ -65,140 +77,176 @@ final class ExcludedFunctionExistsEnricher extends NodeVisitorAbstract
 
     /**
      * @param Node[] $nodes
-     *
-     * @return Node[]
      */
-    public function afterTraverse(array $nodes): array
+    public function afterTraverse(array $nodes): null
     {
         $strings = $this->excludedFunctionExistsStringNodeStack->fetch();
 
         foreach ($strings as $string) {
-            self::addScopedFunctionExistsCondition(
-                $this->prefix,
-                $string,
-            );
+            $this->addScopedFunctionExistsCondition($string);
         }
 
-        return $nodes;
+        return null;
     }
 
-    private static function addScopedFunctionExistsCondition(string $prefix, String_ $string): void
+    private function addScopedFunctionExistsCondition(String_ $string): void
     {
-        $parentNodes = self::findFlattenedParentIfStmt($string);
+        $funcCall = self::findFunctionExistsCall($string);
 
-        if (null === $parentNodes) {
+        if (null === $funcCall) {
             return;
         }
 
-        [$ifStmt, $ifCondition, $boolExpr, $funcCall] = $parentNodes;
+        $nonExistenceCheck = self::findNonExistenceCheck($funcCall);
 
-        self::replaceCondition(
-            $prefix,
-            $ifStmt,
-            $ifCondition,
-            $boolExpr,
-            $funcCall,
-            $string,
+        if (null === $nonExistenceCheck) {
+            return;
+        }
+
+        $ifStmt = self::findParentIfStmt($nonExistenceCheck);
+
+        if (null === $ifStmt) {
+            return;
+        }
+
+        $scopedFunctionName = (string) FullyQualified::concat(
+            $this->prefix,
+            ltrim($string->value, '\\'),
+        );
+
+        if (self::containsFunctionExistsCall($ifStmt->cond, $scopedFunctionName)) {
+            return;
+        }
+
+        $scopedNonExistenceCheck = new BooleanNot(
+            self::createNewFuncCall(
+                $funcCall,
+                new String_($scopedFunctionName, $string->getAttributes()),
+            ),
+            NodeAttributes::copyWithoutOriginalNode($nonExistenceCheck),
+        );
+
+        self::replaceNode(
+            ParentNodeAppender::getParent($nonExistenceCheck),
+            $nonExistenceCheck,
+            new BooleanAnd($nonExistenceCheck, $scopedNonExistenceCheck),
         );
     }
 
-    /**
-     * Returns the if statement node if the structure is the following one:
-     *
-     * Stmt_If
-     *   + cond: Expr_BooleanNot
-     *       + exp: Expr_FuncCall(function_exists)
-     *
-     * @return null|array{If_, BooleanAnd|BooleanOr|null, BooleanNot|Identical|Equal, FuncCall}
-     */
-    private static function findFlattenedParentIfStmt(String_ $string): ?array
+    private static function findFunctionExistsCall(String_ $string): ?FuncCall
     {
-        $funcCallArg = ParentNodeAppender::getParent($string);
+        $funcCallArg = ParentNodeAppender::findParent($string);
 
         if (!($funcCallArg instanceof Arg)) {
             return null;
         }
 
-        $funcCall = ParentNodeAppender::getParent($funcCallArg);
+        $funcCall = ParentNodeAppender::findParent($funcCallArg);
 
-        if (!($funcCall instanceof FuncCall) || !($funcCall->name instanceof FullyQualified) || (string) $funcCall->name !== 'function_exists') {
-            return null;
+        return self::isFunctionExistsCall($funcCall) ? $funcCall : null;
+    }
+
+    /**
+     * @phpstan-assert-if-true FuncCall $node
+     */
+    private static function isFunctionExistsCall(?Node $node): bool
+    {
+        return $node instanceof FuncCall
+            && $node->name instanceof FullyQualified
+            && 'function_exists' === (string) $node->name;
+    }
+
+    private static function findNonExistenceCheck(FuncCall $funcCall): ?Expr
+    {
+        $parent = ParentNodeAppender::findParent($funcCall);
+
+        if ($parent instanceof BooleanNot) {
+            return $parent;
         }
 
-        $boolExpr = ParentNodeAppender::getParent($funcCall);
-
-        // TODO: check for other expr
-        if (!($boolExpr instanceof BooleanNot)
-            && !($boolExpr instanceof Identical)
-            && !($boolExpr instanceof Equal)
-        ) {
-            return null;
+        if ($parent instanceof Identical || $parent instanceof Equal) {
+            return self::isComparedTo($parent, $funcCall, 'false') ? $parent : null;
         }
 
-        $ifStmtOrExpr = ParentNodeAppender::getParent($boolExpr);
+        if ($parent instanceof NotIdentical || $parent instanceof NotEqual) {
+            return self::isComparedTo($parent, $funcCall, 'true') ? $parent : null;
+        }
 
-        if ($ifStmtOrExpr instanceof Expr) {
-            if ($ifStmtOrExpr instanceof BooleanAnd
-                || $ifStmtOrExpr instanceof BooleanOr
-            ) {
-                $ifCondition = $ifStmtOrExpr;
+        return null;
+    }
 
-                $ifStmt = ParentNodeAppender::getParent($ifStmtOrExpr);
-            } else {
+    private static function isComparedTo(BinaryOp $comparison, FuncCall $funcCall, string $constant): bool
+    {
+        $otherOperand = $comparison->left === $funcCall
+            ? $comparison->right
+            : $comparison->left;
+
+        return $otherOperand instanceof ConstFetch
+            && $constant === strtolower($otherOperand->name->toString());
+    }
+
+    private static function findParentIfStmt(Expr $nonExistenceCheck): If_|ElseIf_|null
+    {
+        $node = $nonExistenceCheck;
+
+        while (true) {
+            $parent = ParentNodeAppender::findParent($node);
+
+            if ($parent instanceof If_ || $parent instanceof ElseIf_) {
+                return $parent;
+            }
+
+            if (!self::isLogicalOperation($parent)) {
                 return null;
             }
-        } else {
-            $ifCondition = null;
-            $ifStmt = $ifStmtOrExpr;
-        }
 
-        if (!($ifStmt instanceof If_)) {
-            return null;
+            $node = $parent;
         }
-
-        return [$ifStmt, $ifCondition, $boolExpr, $funcCall];
     }
 
-    private static function replaceCondition(
-        string $prefix,
-        If_ $ifStmt,
-        BooleanAnd|BooleanOr|null $ifCondition,
-        BooleanNot|Equal|Identical $boolExpr,
-        FuncCall $funcCall,
-        String_ $string,
-    ): void {
-        $scopedString = self::prefixString($prefix, $string);
+    /**
+     * @phpstan-assert-if-true BooleanAnd|BooleanOr|LogicalAnd|LogicalOr $node
+     */
+    private static function isLogicalOperation(?Node $node): bool
+    {
+        return $node instanceof BooleanAnd
+            || $node instanceof BooleanOr
+            || $node instanceof LogicalAnd
+            || $node instanceof LogicalOr;
+    }
 
-        $scopedBoolExpr = new BooleanNot(
-            self::createNewFuncCall($funcCall, $scopedString),
-            $boolExpr->getAttributes(),
+    private static function containsFunctionExistsCall(Expr $condition, string $functionName): bool
+    {
+        $normalizedFunctionName = strtolower($functionName);
+
+        $funcCall = (new NodeFinder())->findFirst(
+            $condition,
+            static fn (Node $node) => self::isFunctionExistsCall($node)
+                && ($node->args[0] ?? null) instanceof Arg
+                && $node->args[0]->value instanceof String_
+                && $normalizedFunctionName === strtolower($node->args[0]->value->value),
         );
 
-        $newCondition = self::createNewCondition($ifCondition, $boolExpr, $scopedBoolExpr);
-
-        $ifStmt->cond = $newCondition;
+        return null !== $funcCall;
     }
 
-    private static function createNewCondition(
-        BooleanAnd|BooleanOr|null $previous,
-        BooleanNot|Equal|Identical $left,
-        BooleanNot|Equal|Identical $right,
-    ): Expr {
-        $newCondition = new BooleanAnd($left, $right);
+    private static function replaceNode(Node $parent, Expr $previous, Expr $new): void
+    {
+        if ($parent instanceof If_ || $parent instanceof ElseIf_) {
+            $parent->cond = $new;
 
-        if (null === $previous) {
-            return $newCondition;
+            return;
         }
 
-        $newConditionBinaryOp = clone $previous;
+        if (!self::isLogicalOperation($parent)) {
+            throw UnexpectedParsingScenario::create();
+        }
 
-        if ($previous->left === $left) {
-            $newConditionBinaryOp->left = $newCondition;
+        if ($parent->left === $previous) {
+            $parent->left = $new;
         } else {
-            $newConditionBinaryOp->right = $newCondition;
+            $parent->right = $new;
         }
-
-        return $newConditionBinaryOp;
     }
 
     private static function createNewFuncCall(FuncCall $previous, String_ $string): FuncCall
@@ -221,16 +269,5 @@ final class ExcludedFunctionExistsEnricher extends NodeVisitorAbstract
         $newArg->value = $string;
 
         return $newArg;
-    }
-
-    private static function prefixString(string $prefix, String_ $previous): String_
-    {
-        return new String_(
-            (string) FullyQualified::concat(
-                $prefix,
-                $previous->value,
-            ),
-            $previous->getAttributes(),
-        );
     }
 }

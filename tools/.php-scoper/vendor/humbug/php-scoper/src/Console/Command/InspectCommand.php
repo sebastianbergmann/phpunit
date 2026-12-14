@@ -22,10 +22,10 @@ use Fidry\Console\ExitCode;
 use Fidry\Console\IO;
 use Humbug\PhpScoper\Configuration\Configuration;
 use Humbug\PhpScoper\Configuration\ConfigurationFactory;
-use Humbug\PhpScoper\Console\ConfigLoader;
+use Humbug\PhpScoper\Console\ConfigurationLoader;
 use Humbug\PhpScoper\Console\InputOption\PhpVersionInputOption;
 use Humbug\PhpScoper\Scoper\Factory\ScoperFactory;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use InvalidArgumentException;
 use PhpParser\PhpVersion;
 use Symfony\Component\Console\Input\InputArgument;
@@ -65,22 +65,22 @@ final class InspectCommand implements Command, CommandAware
         return new CommandConfiguration(
             'inspect',
             'Outputs the processed file content based on the configuration.',
-            '',
-            [
+            help: '',
+            arguments: [
                 new InputArgument(
                     self::FILE_PATH_ARG,
                     InputArgument::REQUIRED,
                     'The file path to process.',
                 ),
             ],
-            [
+            options: [
                 ChangeableDirectory::createOption(),
                 new InputOption(
                     self::PREFIX_OPT,
                     'p',
                     InputOption::VALUE_REQUIRED,
                     'The namespace prefix to add.',
-                    '',
+                    default: '',
                 ),
                 new InputOption(
                     self::CONFIG_FILE_OPT,
@@ -93,9 +93,8 @@ final class InspectCommand implements Command, CommandAware
                 ),
                 new InputOption(
                     self::NO_CONFIG_OPT,
-                    null,
-                    InputOption::VALUE_NONE,
-                    'Do not look for a configuration file.',
+                    mode: InputOption::VALUE_NONE,
+                    description: 'Do not look for a configuration file.',
                 ),
                 PhpVersionInputOption::createInputOption(),
             ],
@@ -117,24 +116,24 @@ final class InspectCommand implements Command, CommandAware
         $config = $this->retrieveConfig($io, [$filePath], $cwd);
 
         if (array_key_exists($filePath, $config->getExcludedFilesWithContents())) {
-            $io->writeln('The file was ignored as part of the excluded files.');
+            $io->getErrorIO()->writeln('The file was ignored as part of the excluded files.');
 
             return ExitCode::SUCCESS;
         }
 
-        $symbolsRegistry = new SymbolsRegistry();
+        $symbolRecorder = new SymbolRecorder();
         $filesWithContents = $config->getFilesWithContents();
         $fileContents = ($filesWithContents[$filePath] ?? $filesWithContents[realpath($filePath)])[1];
 
         $scopedContents = $this->scopeFile(
             $config,
-            $symbolsRegistry,
+            $symbolRecorder,
             $phpversion,
             $filePath,
             $fileContents,
         );
 
-        $this->printScopedContents($io, $scopedContents, $symbolsRegistry);
+        $this->printScopedContents($io, $scopedContents, $symbolRecorder);
 
         return ExitCode::SUCCESS;
     }
@@ -144,7 +143,7 @@ final class InspectCommand implements Command, CommandAware
      */
     private function retrieveConfig(IO $io, array $paths, string $cwd): Configuration
     {
-        $configLoader = new ConfigLoader(
+        $configLoader = new ConfigurationLoader(
             $this->getCommandRegistry(),
             $this->fileSystem,
             $this->configFactory,
@@ -156,9 +155,9 @@ final class InspectCommand implements Command, CommandAware
             $io->getTypedOption(self::NO_CONFIG_OPT)->asBoolean(),
             $this->getConfigFilePath($io, $cwd),
             ConfigurationFactory::DEFAULT_FILE_NAME,
-            false,
-            $paths,
-            $cwd,
+            isInitCommandExecuted: false,
+            paths: $paths,
+            cwd: $cwd,
         );
     }
 
@@ -203,14 +202,14 @@ final class InspectCommand implements Command, CommandAware
 
     private function scopeFile(
         Configuration $config,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
         ?PhpVersion $phpversion,
         string $filePath,
         string $fileContents,
     ): string {
         $scoper = $this->scoperFactory->createScoper(
             $config,
-            $symbolsRegistry,
+            $symbolRecorder,
             $phpversion,
         );
 
@@ -223,7 +222,7 @@ final class InspectCommand implements Command, CommandAware
     private function printScopedContents(
         IO $io,
         string $scopedContents,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
     ): void {
         if ($io->isQuiet()) {
             $io->writeln($scopedContents, OutputInterface::VERBOSITY_QUIET);
@@ -238,16 +237,16 @@ final class InspectCommand implements Command, CommandAware
 
             $io->writeln([
                 '',
-                'Symbols Registry:',
+                'Symbol Recorder:',
                 '',
                 '<comment>"""</comment>',
-                self::exportSymbolsRegistry($symbolsRegistry, $io),
+                self::exportSymbolRecorder($symbolRecorder, $io),
                 '<comment>"""</comment>',
             ]);
         }
     }
 
-    private static function exportSymbolsRegistry(SymbolsRegistry $symbolsRegistry, IO $io): string
+    private static function exportSymbolRecorder(SymbolRecorder $symbolRecorder, IO $io): string
     {
         $cloner = new VarCloner();
         $cloner->setMaxItems(-1);
@@ -259,8 +258,8 @@ final class InspectCommand implements Command, CommandAware
         }
 
         return (string) $cliDumper->dump(
-            $cloner->cloneVar($symbolsRegistry),
-            true,
+            $cloner->cloneVar($symbolRecorder),
+            output: true,
         );
     }
 }
