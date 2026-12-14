@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\Scoper;
 
-use Humbug\PhpScoper\Throwable\Exception\ParsingException;
+use Humbug\PhpScoper\Throwable\ParsingException;
 
 interface Scoper
 {

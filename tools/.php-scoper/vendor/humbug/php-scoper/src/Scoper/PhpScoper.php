@@ -15,8 +15,8 @@ declare(strict_types=1);
 namespace Humbug\PhpScoper\Scoper;
 
 use Humbug\PhpScoper\PhpParser\Printer\Printer;
-use Humbug\PhpScoper\PhpParser\TraverserFactory;
-use Humbug\PhpScoper\Throwable\Exception\ParsingException;
+use Humbug\PhpScoper\PhpParser\Traverser\TraverserFactory;
+use Humbug\PhpScoper\Throwable\ParsingException;
 use PhpParser\Error as PhpParserError;
 use PhpParser\Parser;
 use function basename;
@@ -24,6 +24,9 @@ use function func_get_args;
 use function ltrim;
 use function preg_match as native_preg_match;
 
+/**
+ * @internal
+ */
 final readonly class PhpScoper implements Scoper
 {
     private const FILE_PATH_PATTERN = '/\.php$/';
@@ -49,24 +52,24 @@ final readonly class PhpScoper implements Scoper
         }
 
         try {
-            return $this->scopePhp($contents);
+            return $this->scopePhp($contents, $filePath);
         } catch (PhpParserError $parsingException) {
             throw ParsingException::forFile($filePath, $parsingException);
         }
     }
 
-    public function scopePhp(string $php): string
+    public function scopePhp(string $php, string $filePath): string
     {
-        $statements = $this->parser->parse($php);
+        $statements = $this->parser->parse($php) ?? [];
         $oldTokens = $this->parser->getTokens();
 
         $scopedStatements = $this->traverserFactory
-            ->create($this)
+            ->create($this, $filePath)
             ->traverse($statements);
 
         return $this->printer->print(
             $scopedStatements,
-            $scopedStatements,
+            $statements,
             $oldTokens,
         );
     }

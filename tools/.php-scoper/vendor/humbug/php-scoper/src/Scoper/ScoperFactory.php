@@ -14,15 +14,19 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\Scoper;
 
+use Humbug\PhpScoper\Bridge\BridgeChain;
 use Humbug\PhpScoper\Configuration\Configuration;
+use Humbug\PhpScoper\Patcher\ScopingContext;
 use Humbug\PhpScoper\PhpParser\Printer\Printer;
-use Humbug\PhpScoper\PhpParser\TraverserFactory;
+use Humbug\PhpScoper\PhpParser\Traverser\TraverserFactory;
 use Humbug\PhpScoper\Scoper\Composer\AutoloadPrefixer;
 use Humbug\PhpScoper\Scoper\Composer\InstalledPackagesScoper;
 use Humbug\PhpScoper\Scoper\Composer\JsonFileScoper;
-use Humbug\PhpScoper\Symbol\EnrichedReflectorFactory;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\Symbol\Reflector\ConfigurationSymbolReflectorFactory;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\Parser;
+use PhpParser\PhpVersion;
+use Psr\Log\NullLogger;
 
 /**
  * @final
@@ -33,48 +37,57 @@ class ScoperFactory
 {
     public function __construct(
         private readonly Parser $parser,
-        private readonly EnrichedReflectorFactory $enrichedReflectorFactory,
+        private readonly ConfigurationSymbolReflectorFactory $symbolReflectorFactory,
         private readonly Printer $printer,
     ) {
     }
 
     public function createScoper(
         Configuration $configuration,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
     ): Scoper {
         $prefix = $configuration->getPrefix();
         $symbolsConfiguration = $configuration->getSymbolsConfiguration();
-        $enrichedReflector = $this->enrichedReflectorFactory->create($symbolsConfiguration);
+        $symbolReflector = $this->symbolReflectorFactory->create($symbolsConfiguration);
 
-        $autoloadPrefixer = new AutoloadPrefixer(
-            $prefix,
-            $enrichedReflector,
-        );
+        $bridge = BridgeChain::createWithBuiltInBridges();
+        $composerFileScopers = [
+            new AutoloadPrefixer($prefix, $symbolReflector),
+            ...$bridge->createComposerFileScopers($prefix, $symbolReflector),
+        ];
 
         return new PatchScoper(
             new PhpScoper(
                 $this->parser,
                 new JsonFileScoper(
                     new InstalledPackagesScoper(
-                        new SymfonyScoper(
+                        $bridge->createScoper(
                             new NullScoper(),
                             $prefix,
-                            $enrichedReflector,
-                            $symbolsRegistry,
+                            $symbolReflector,
+                            $symbolRecorder,
                         ),
-                        $autoloadPrefixer,
+                        $composerFileScopers,
                     ),
-                    $autoloadPrefixer,
+                    $composerFileScopers,
                 ),
                 new TraverserFactory(
-                    $enrichedReflector,
+                    $symbolReflector,
                     $prefix,
-                    $symbolsRegistry,
+                    $symbolRecorder,
+                    cloneStatements: false,
                 ),
                 $this->printer,
             ),
             $prefix,
             $configuration->getPatcher(),
+            new ScopingContext(
+                PhpVersion::getHostVersion(),
+                false,
+                $symbolsConfiguration,
+                $symbolReflector,
+                new NullLogger(),
+            ),
         );
     }
 }

@@ -18,7 +18,7 @@ use ArrayIterator;
 use Humbug\PhpScoper\PhpParser\Node\NamedIdentifier;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\OriginalNameResolver;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
 use IteratorAggregate;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ConstFetch;
@@ -35,8 +35,8 @@ use function implode;
 use function strtolower;
 
 /**
- * Utility class collecting all the use statements for the scoped files allowing to easily find the use which a node
- * may use.
+ * The use statements of the scoped file, to find the use statement a name
+ * refers to.
  *
  * @private
  *

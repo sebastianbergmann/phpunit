@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => '__root__',
-        'pretty_version' => '8.5.x-dev',
-        'version' => '8.5.9999999.9999999-dev',
-        'reference' => '2b129cb9cc86e5401431feb33ad490e3895ba3de',
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => 'd444d3cced3ab2a1e16d0fa0d1cfda2dae273276',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,9 +11,9 @@
     ),
     'versions' => array(
         '__root__' => array(
-            'pretty_version' => '8.5.x-dev',
-            'version' => '8.5.9999999.9999999-dev',
-            'reference' => '2b129cb9cc86e5401431feb33ad490e3895ba3de',
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'd444d3cced3ab2a1e16d0fa0d1cfda2dae273276',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -38,9 +38,9 @@
             'dev_requirement' => true,
         ),
         'humbug/php-scoper' => array(
-            'pretty_version' => '0.18.20',
-            'version' => '0.18.20.0',
-            'reference' => 'f1991b803eb84b534b8b2aa1b477c170d1b611e1',
+            'pretty_version' => '0.19.0',
+            'version' => '0.19.0.0',
+            'reference' => '2b01f01c3ea1b0129d58f339ddf2b36d6487f72d',
             'type' => 'library',
             'install_path' => __DIR__ . '/../humbug/php-scoper',
             'aliases' => array(),

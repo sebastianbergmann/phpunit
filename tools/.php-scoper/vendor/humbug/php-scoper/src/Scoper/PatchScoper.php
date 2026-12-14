@@ -15,14 +15,19 @@ declare(strict_types=1);
 namespace Humbug\PhpScoper\Scoper;
 
 use Humbug\PhpScoper\Patcher\Patcher;
+use Humbug\PhpScoper\Patcher\ScopingContext;
 use function func_get_args;
 
+/**
+ * @internal
+ */
 final readonly class PatchScoper implements Scoper
 {
     public function __construct(
         private Scoper $decoratedScoper,
         private string $prefix,
         private Patcher $patcher,
+        private ScopingContext $context,
     ) {
     }
 
@@ -32,6 +37,7 @@ final readonly class PatchScoper implements Scoper
             $filePath,
             $this->prefix,
             $this->decoratedScoper->scope(...func_get_args()),
+            $this->context,
         );
     }
 }
