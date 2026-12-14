@@ -5,12 +5,5 @@
         "ergebnis/phpstan-rules": "^2.19.0",
         "phpstan/phpstan-deprecation-rules": "^2.0.7",
         "phpstan/phpstan-phpunit": "^2.1.8"
-    },
-    "config": {
-        "policy": {
-            "cooldown": {
-                "period": "7 days"
-            }
-        }
     }
 }
