@@ -14,26 +14,26 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\LeaveNodeVisitor;
 use Humbug\PhpScoper\PhpParser\Node\ClassAliasFuncCall;
+use Humbug\PhpScoper\PhpParser\Node\NodeAttributes;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\IdentifierResolver;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\Node;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Expression;
-use PhpParser\Node\Stmt\If_;
-use PhpParser\Node\Stmt\Interface_;
-use PhpParser\Node\Stmt\Switch_;
-use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeVisitorAbstract;
 use function array_reduce;
 use function in_array;
 
 /**
- * Appends a `class_alias` statement to the exposed classes.
+ * Appends a `class_alias` statement to the exposed class-likes (classes,
+ * interfaces, traits and enums).
  *
  * ```
  * namespace A;
@@ -57,62 +57,35 @@ use function in_array;
  *
  * @internal
  */
-final class ClassAliasStmtAppender extends NodeVisitorAbstract
+final class ClassAliasStmtAppender extends NodeVisitorAbstract implements LeaveNodeVisitor
 {
     public function __construct(
         private readonly IdentifierResolver $identifierResolver,
-        private readonly SymbolsRegistry $symbolsRegistry,
+        private readonly SymbolRecorder $symbolRecorder,
     ) {
     }
 
-    /**
-     * @param Node[] $nodes
-     *
-     * @return Node[]
-     */
-    public function afterTraverse(array $nodes): array
+    public function leaveNode(Node $node): null
     {
-        $this->traverseNodes($nodes);
-
-        return $nodes;
-    }
-
-    /**
-     * @param Node[] $nodes
-     */
-    private function traverseNodes(array $nodes): void
-    {
-        foreach ($nodes as $node) {
-            if (self::isNodeAStatementWithStatements($node)) {
-                $this->updateStatements($node);
-            }
+        if ($node instanceof Closure || self::isStatementWithStatements($node)) {
+            $node->stmts = array_reduce(
+                $node->stmts,
+                $this->appendClassAliasStmtIfApplicable(...),
+                initial: [],
+            );
         }
+
+        return null;
     }
 
     /**
      * @phpstan-assert-if-true Stmt $node
      */
-    private static function isNodeAStatementWithStatements(Node $node): bool
+    private static function isStatementWithStatements(Node $node): bool
     {
-        return $node instanceof Stmt && in_array('stmts', $node->getSubNodeNames(), true);
-    }
-
-    /**
-     * @template T of Stmt
-     *
-     * @param T|null $statement
-     */
-    private function updateStatements(?Stmt $statement): void
-    {
-        if (null === $statement || null === $statement->stmts) {
-            return;
-        }
-
-        $statement->stmts = array_reduce(
-            $statement->stmts,
-            $this->appendClassAliasStmtIfApplicable(...),
-            [],
-        );
+        return $node instanceof Stmt
+            && in_array('stmts', $node->getSubNodeNames(), true)
+            && null !== $node->stmts;
     }
 
     /**
@@ -124,25 +97,8 @@ final class ClassAliasStmtAppender extends NodeVisitorAbstract
     {
         $stmts[] = $stmt;
 
-        $isClassOrInterface = $stmt instanceof Class_ || $stmt instanceof Interface_;
-
-        if ($isClassOrInterface) {
+        if ($stmt instanceof ClassLike) {
             return $this->appendClassAliasStmtIfNecessary($stmts, $stmt);
-        }
-
-        /** @phpstan-ignore staticMethod.alreadyNarrowedType */
-        if (self::isNodeAStatementWithStatements($stmt)) {
-            $this->updateStatements($stmt);
-        }
-
-        if ($stmt instanceof If_) {
-            $this->updateStatements($stmt->else);
-            $this->traverseNodes($stmt->elseifs);
-        } elseif ($stmt instanceof Switch_) {
-            $this->traverseNodes($stmt->cases);
-        } elseif ($stmt instanceof TryCatch) {
-            $this->traverseNodes($stmt->catches);
-            $this->updateStatements($stmt->finally);
         }
 
         return $stmts;
@@ -153,7 +109,7 @@ final class ClassAliasStmtAppender extends NodeVisitorAbstract
      *
      * @return Stmt[]
      */
-    private function appendClassAliasStmtIfNecessary(array $stmts, Class_|Interface_ $stmt): array
+    private function appendClassAliasStmtIfNecessary(array $stmts, ClassLike $stmt): array
     {
         $name = $stmt->name;
 
@@ -167,7 +123,7 @@ final class ClassAliasStmtAppender extends NodeVisitorAbstract
             return $stmts;
         }
 
-        $record = $this->symbolsRegistry->getRecordedClass((string) $resolvedName);
+        $record = $this->symbolRecorder->getRecordedClass((string) $resolvedName);
 
         if (null !== $record) {
             $stmts[] = self::createAliasStmt($record[0], $record[1], $stmt);
@@ -181,15 +137,17 @@ final class ClassAliasStmtAppender extends NodeVisitorAbstract
         string $prefixedName,
         Node $stmt,
     ): Expression {
+        $attributes = NodeAttributes::copyWithoutOriginalNode($stmt);
+
         $call = new ClassAliasFuncCall(
             new FullyQualified($prefixedName),
             new FullyQualified($originalName),
-            $stmt->getAttributes(),
+            $attributes,
         );
 
         $expression = new Expression(
             $call,
-            $stmt->getAttributes(),
+            $attributes,
         );
 
         ParentNodeAppender::setParent($call, $expression);

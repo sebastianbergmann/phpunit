@@ -17,7 +17,7 @@ namespace Humbug\PhpScoper\PhpParser\NodeVisitor\NamespaceStmt;
 use ArrayIterator;
 use Countable;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
 use IteratorAggregate;
 use PhpParser\Node;
 use PhpParser\Node\Name;
@@ -27,8 +27,8 @@ use function count;
 use function end;
 
 /**
- * Utility class collecting all the namespaces for the scoped files allowing to easily find the namespace to which
- * belongs a node.
+ * The namespace statements of the scoped file, to find the namespace a node
+ * belongs to.
  *
  * @private
  *

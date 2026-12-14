@@ -16,6 +16,9 @@ namespace Humbug\PhpScoper\Console\Command;
 
 use function array_column;
 
+/**
+ * @internal
+ */
 enum SymbolType: string
 {
     case CLASS_TYPE = 'class';

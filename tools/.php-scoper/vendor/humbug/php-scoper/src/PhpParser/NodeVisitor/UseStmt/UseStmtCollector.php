@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor\UseStmt;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\NamespaceStmt\NamespaceStmtCollection;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Use_;
@@ -25,7 +26,7 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @private
  */
-final class UseStmtCollector extends NodeVisitorAbstract
+final class UseStmtCollector extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly NamespaceStmtCollection $namespaceStatements,
@@ -33,7 +34,12 @@ final class UseStmtCollector extends NodeVisitorAbstract
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Use_::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if ($node instanceof Use_) {
             $namespaceName = $this->namespaceStatements->getCurrentNamespaceName();
@@ -41,6 +47,6 @@ final class UseStmtCollector extends NodeVisitorAbstract
             $this->useStatements->add($namespaceName, $node);
         }
 
-        return $node;
+        return null;
     }
 }

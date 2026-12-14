@@ -14,50 +14,58 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
 use Humbug\PhpScoper\PhpParser\Node\FullyQualifiedFactory;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\IdentifierResolver;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\Node;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name\FullyQualified;
-use PhpParser\Node\Stmt\Class_;
-use PhpParser\Node\Stmt\Interface_;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeVisitorAbstract;
 
 /**
- * Records the classes that need to be aliased.
+ * Records the class-likes (classes, interfaces, traits and enums) that need
+ * to be aliased.
  *
  * @private
  */
-final class ClassIdentifierRecorder extends NodeVisitorAbstract
+final class ClassIdentifierRecorder extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(
         private readonly string $prefix,
         private readonly IdentifierResolver $identifierResolver,
-        private readonly SymbolsRegistry $symbolsRegistry,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolRecorder $symbolRecorder,
+        private readonly SymbolReflector $symbolReflector,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Identifier::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if (!($node instanceof Identifier) || !ParentNodeAppender::hasParent($node)) {
-            return $node;
+            return null;
         }
 
         $parent = ParentNodeAppender::getParent($node);
 
-        $isClassOrInterface = $parent instanceof Class_ || $parent instanceof Interface_;
-
-        if (!$isClassOrInterface) {
-            return $node;
+        if (!($parent instanceof ClassLike)) {
+            return null;
         }
 
         if (null === $parent->name) {
             throw UnexpectedParsingScenario::create();
+        }
+
+        if ($parent->name !== $node) {
+            return null;
         }
 
         $resolvedName = $this->identifierResolver->resolveIdentifier($node);
@@ -67,26 +75,28 @@ final class ClassIdentifierRecorder extends NodeVisitorAbstract
         }
 
         if ($this->shouldBeAliased($resolvedName->toString())) {
-            $this->symbolsRegistry->recordClass(
+            $this->symbolRecorder->recordClass(
                 $resolvedName,
                 FullyQualifiedFactory::concat($this->prefix, $resolvedName),
             );
         }
 
-        return $node;
+        return null;
     }
 
     private function shouldBeAliased(string $resolvedName): bool
     {
-        if ($this->enrichedReflector->isExposedClass($resolvedName)) {
+        if ($this->symbolReflector->isExposedClass($resolvedName)) {
             return true;
         }
 
-        // Excluded global classes (for which we found a declaration) need to be
-        // aliased since otherwise any usage will not point to the prefixed
-        // version (since it's an alias) but the declaration will now declare
-        // a prefixed version (due to the namespace).
-        return $this->enrichedReflector->belongsToGlobalNamespace($resolvedName)
-            && $this->enrichedReflector->isClassExcluded($resolvedName);
+        // Excluded classes (for which we found a declaration), e.g. an internal
+        // class declared by a polyfill, need to be aliased since otherwise any
+        // usage will not point to the prefixed version (since it's an alias)
+        // but the declaration will now declare a prefixed version (due to the
+        // namespace). A class of an excluded namespace is the exception: its
+        // declaration is not prefixed.
+        return $this->symbolReflector->isClassExcluded($resolvedName)
+            && !$this->symbolReflector->belongsToExcludedNamespace($resolvedName);
     }
 }

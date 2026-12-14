@@ -16,6 +16,9 @@ namespace Humbug\PhpScoper\Configuration;
 
 use Stringable;
 
+/**
+ * @internal
+ */
 final readonly class Prefix implements Stringable
 {
     /**

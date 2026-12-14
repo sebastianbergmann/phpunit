@@ -14,35 +14,44 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\NamePrefix;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
-use Humbug\PhpScoper\PhpParser\UnexpectedParsingScenario;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\PhpParser\Throwable\UnexpectedParsingScenario;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Const_;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\MatchArm;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
+use PhpParser\Node\Stmt\Case_;
+use PhpParser\Node\Stmt\Echo_;
+use PhpParser\Node\Stmt\EnumCase;
 use PhpParser\Node\Stmt\PropertyProperty;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitorAbstract;
 use function array_filter;
 use function array_key_exists;
-use function array_shift;
 use function array_values;
 use function explode;
 use function implode;
 use function in_array;
 use function ltrim;
 use function preg_match as native_preg_match;
+use function str_contains;
 use function strtolower;
 
 /**
@@ -60,12 +69,16 @@ use function strtolower;
  *
  * @private
  */
-final class StringScalarPrefixer extends NodeVisitorAbstract
+final class StringScalarPrefixer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     private const IGNORED_FUNCTIONS = [
         'date',
         'date_create',
         'date_create_from_format',
+        'date_create_immutable',
+        'date_create_immutable_from_format',
+        'date_format',
+        'date_parse_from_format',
         'gmdate',
     ];
 
@@ -76,6 +89,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
         'class_exists',
         'define',
         'defined',
+        'enum_exists',
         'function_exists',
         'interface_exists',
         'is_a',
@@ -124,16 +138,21 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
 
     public function __construct(
         private readonly string $prefix,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolReflector $symbolReflector,
         private readonly ExcludedFunctionExistsStringNodeStack $excludedFunctionExistsStringNodeStack,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [String_::class];
+    }
+
+    public function enterNode(Node $node): ?Node
     {
         return $node instanceof String_
             ? $this->prefixStringScalar($node)
-            : $node;
+            : null;
     }
 
     private function prefixStringScalar(String_ $string): String_
@@ -149,7 +168,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
 
         $normalizedValue = ltrim($string->value, '\\');
 
-        if ($this->enrichedReflector->belongsToExcludedNamespace($string->value)) {
+        if ($this->symbolReflector->belongsToExcludedNamespace($string->value)) {
             return $string;
         }
 
@@ -174,17 +193,21 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
             $parentNode instanceof Assign
                 || $parentNode instanceof Param
                 || $parentNode instanceof Const_
+                || ($parentNode instanceof Expr && !($parentNode instanceof Concat))
                 || $parentNode instanceof PropertyProperty
                 || $parentNode instanceof Return_
+                || $parentNode instanceof Echo_
+                || $parentNode instanceof MatchArm
+                || $parentNode instanceof Case_
+                || $parentNode instanceof EnumCase
+                || $parentNode instanceof StaticVar
         )) {
             return $string;
         }
 
         // If belongs to the global namespace then we cannot differentiate the
         // value from a symbol and a regular string hence we leave it alone
-        return $this->belongsToTheGlobalNamespace($string)
-            ? $string
-            : $this->createPrefixedString($string);
+        return $this->createPrefixedStringIfDoesNotBelongToGlobalNamespace($string);
     }
 
     private function prefixStringArg(String_ $string, Arg $parentNode, string $normalizedValue): String_
@@ -226,7 +249,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
     {
         // In the case of a function call, we allow prefixing strings which
         // could be classes belonging to the global namespace in some cases
-        $functionName = $functionNode->name instanceof Name ? (string) $functionNode->name : null;
+        $functionName = $functionNode->name instanceof Name ? strtolower((string) $functionNode->name) : null;
 
         if (in_array($functionName, self::IGNORED_FUNCTIONS, true)) {
             return $string;
@@ -237,7 +260,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
         }
 
         if ('function_exists' === $functionName) {
-            if ($this->enrichedReflector->isFunctionExcluded($normalizedValue)) {
+            if ($this->symbolReflector->isFunctionExcluded($normalizedValue)) {
                 $this->excludedFunctionExistsStringNodeStack->push($string);
 
                 return $string;
@@ -249,7 +272,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
         $isConstantNode = self::isConstantNode($string);
 
         if ($isConstantNode) {
-            return $this->enrichedReflector->isExposedConstant($normalizedValue)
+            return $this->symbolReflector->isExposedConstant($normalizedValue) || $this->isExcludedSymbol($normalizedValue)
                 ? $string
                 : $this->createPrefixedString($string);
         }
@@ -266,7 +289,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
                 && $firstArgument->value === $string;
 
             if ($isFirstArgument) {
-                return $this->enrichedReflector->isClassExcluded($normalizedValue)
+                return $this->symbolReflector->isClassExcluded($normalizedValue)
                     ? $string
                     : $this->createPrefixedString($string);
             }
@@ -274,8 +297,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
             return $string;
         }
 
-        return $this->enrichedReflector->isClassExcluded($normalizedValue)
-            || $this->enrichedReflector->isFunctionExcluded($normalizedValue)
+        return $this->isExcludedSymbol($normalizedValue)
             ? $string
             : $this->createPrefixedString($string);
     }
@@ -339,15 +361,18 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
         }
 
         if (!($functionNode->name instanceof Name)) {
-            return $string;
+            return $this->createPrefixedStringIfDoesNotBelongToGlobalNamespace($string);
         }
 
-        $functionName = (string) $functionNode->name;
+        $functionName = strtolower((string) $functionNode->name);
 
         return (in_array($functionName, self::SPECIAL_ARRAY_FUNCTION_NAMES, true)
+                && array_key_exists(0, $functionNode->args)
+                && $parentNode === $functionNode->args[0]
                 && array_key_exists(0, $arrayNode->items)
                 && $arrayItemNode === $arrayNode->items[0]
-                && !$this->enrichedReflector->isClassExcluded($normalizedValue)
+                && $arrayItemNode->value === $string
+                && !$this->symbolReflector->isClassExcluded($normalizedValue)
         )
             ? $this->createPrefixedString($string)
             : $string;
@@ -368,7 +393,7 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
         }
 
         if (!($argParent->name instanceof Name)
-            || !in_array((string) $argParent->name, ['define', 'defined'], true)
+            || !in_array(strtolower((string) $argParent->name), ['define', 'defined'], true)
         ) {
             return false;
         }
@@ -379,14 +404,37 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
     private function createPrefixedStringIfDoesNotBelongToGlobalNamespace(String_ $string): String_
     {
         // If belongs to the global namespace then we cannot differentiate the value from a symbol and a regular string
-        return $this->belongsToTheGlobalNamespace($string)
+        if ($this->belongsToTheGlobalNamespace($string)) {
+            return $string;
+        }
+
+        return $this->isExcludedSymbol(ltrim($string->value, '\\'))
             ? $string
             : $this->createPrefixedString($string);
     }
 
+    /**
+     * For a "Class::member" string, only the class part is checked.
+     *
+     * Do not treat unknown symbols of a namespace of internal symbols as
+     * excluded: see docs/limitations.md#string-values.
+     */
+    private function isExcludedSymbol(string $normalizedValue): bool
+    {
+        if (str_contains($normalizedValue, '::')) {
+            [$className] = explode('::', $normalizedValue, 2);
+
+            return $this->symbolReflector->isClassExcluded($className);
+        }
+
+        return $this->symbolReflector->isClassExcluded($normalizedValue)
+            || $this->symbolReflector->isFunctionExcluded($normalizedValue)
+            || $this->symbolReflector->isConstantInternal($normalizedValue);
+    }
+
     private function belongsToTheGlobalNamespace(String_ $string): bool
     {
-        return $this->enrichedReflector->belongsToGlobalNamespace($string->value);
+        return $this->symbolReflector->belongsToGlobalNamespace($string->value);
     }
 
     private function createPrefixedString(String_ $previous): String_
@@ -397,19 +445,16 @@ final class StringScalarPrefixer extends NodeVisitorAbstract
             ),
         );
 
-        $previousValueAlreadyPrefixed = $this->prefix === $previousValueParts[0];
-
-        if ($previousValueAlreadyPrefixed) {
-            // Remove the prefix and proceed as usual: this ensures that even
-            // if the value was correct-ish it is cleaned up (e.g. of leading
-            // backslashes)
-            array_shift($previousValueParts);
-        }
-
         $previousValue = implode('\\', $previousValueParts);
 
+        // An already prefixed value is still rebuilt, to clean it up (e.g. of
+        // its leading backslashes).
+        $prefixedValue = NamePrefix::isPrefixed($previousValue, $this->prefix)
+            ? $previousValue
+            : (string) FullyQualified::concat($this->prefix, $previousValue);
+
         $string = new String_(
-            (string) FullyQualified::concat($this->prefix, $previousValue),
+            $prefixedValue,
             $previous->getAttributes(),
         );
 
