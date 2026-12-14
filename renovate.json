@@ -66,6 +66,12 @@
             "matchManagers": ["composer"],
             "matchPackageNames": ["phpunit/*", "sebastian/*"],
             "minimumReleaseAge": null
+        },
+        {
+            "description": "Development tools that are managed with a composer.json of their own are exempt from the cooldown",
+            "matchManagers": ["composer"],
+            "matchFileNames": ["tools/**", "build/scripts/phar-set-timestamps/**"],
+            "minimumReleaseAge": null
         }
     ]
 }
