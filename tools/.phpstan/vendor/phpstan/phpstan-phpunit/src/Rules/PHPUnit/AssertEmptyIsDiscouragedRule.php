@@ -38,7 +38,7 @@ class AssertEmptyIsDiscouragedRule implements Rule
 			return [];
 		}
 
-		if ($node->isFirstClassCallable() || count($node->getArgs()) < 1) {
+		if ($node->isPartialFunctionApplication() || count($node->getArgs()) < 1) {
 			return [];
 		}
 
