@@ -17,6 +17,9 @@ namespace Humbug\PhpScoper\Configuration;
 use Humbug\PhpScoper\Configuration\Throwable\InvalidConfigurationValue;
 use function Safe\preg_match;
 
+/**
+ * @internal
+ */
 final class PrefixValidator
 {
     private const PREFIX_PATTERN = '/^[\p{L}\d_\\\]+$/u';

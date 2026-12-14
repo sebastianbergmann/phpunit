@@ -1,5 +1,5 @@
 {
     "require-dev": {
-        "humbug/php-scoper": "^0.18.20"
+        "humbug/php-scoper": "^0.19.0"
     }
 }

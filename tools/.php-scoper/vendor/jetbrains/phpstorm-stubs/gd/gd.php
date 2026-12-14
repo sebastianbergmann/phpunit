@@ -1190,7 +1190,7 @@ function imagegd2(GdImage $image, ?string $file = null, int $chunk_size = 128, i
  * such as imagecreatetruecolor.
  * @return bool true on success or false on failure.
  */
-#[Deprecated('Deprecated: it has no effect', since: '8.5')]
+#[Deprecated('as it has no effect since PHP 8.0', since: '8.5')]
 #[LanguageLevelTypeAware(['8.5' => 'true'], default: 'bool')]
 function imagedestroy(GdImage $image) {}
 
@@ -2459,6 +2459,7 @@ function imagebmp(GdImage $image, $file = null, bool $compressed = true): bool {
  * @link https://php.net/manual/en/function.imagecreatefromtga.php
  * @param string $filename Path to the Truevision TGA image.
  * @return resource|GdImage|false Returns an image object on success, false on errors.
+ * @since 7.4
  */
 function imagecreatefromtga(string $filename): GdImage|false {}
 
@@ -2493,6 +2494,7 @@ function imagegrabwindow($handle, $client_area = null) {}
  * @param GdImage $image A GdImage object, returned by one of the image creation functions, such as
  * imagecreatetruecolor.
  * @return int Returns the interpolation method.
+ * @since 8.0
  */
 #[Pure]
 function imagegetinterpolation(GdImage $image): int {}
@@ -3071,6 +3073,9 @@ define('IMG_WEIGHTED4', 21);
  */
 define('IMG_TRIANGLE', 20);
 
+/**
+ * @since 7.4
+ */
 define('IMG_TGA', 128);
 
 /**

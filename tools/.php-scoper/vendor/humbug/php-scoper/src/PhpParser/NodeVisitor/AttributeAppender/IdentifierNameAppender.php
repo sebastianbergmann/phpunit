@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\IdentifierResolver;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
@@ -29,10 +30,15 @@ use PhpParser\NodeVisitorAbstract;
  *
  * @private
  */
-final class IdentifierNameAppender extends NodeVisitorAbstract
+final class IdentifierNameAppender extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(private readonly IdentifierResolver $identifierResolver)
     {
+    }
+
+    public static function getEnterNodeTypes(): array
+    {
+        return [Class_::class, Interface_::class];
     }
 
     public function enterNode(Node $node): ?Node

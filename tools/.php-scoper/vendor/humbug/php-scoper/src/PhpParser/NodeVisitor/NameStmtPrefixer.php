@@ -14,13 +14,15 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\NamePrefix;
 use Humbug\PhpScoper\PhpParser\Node\FullyQualifiedFactory;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender\ParentNodeAppender;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\NamespaceStmt\NamespaceStmtCollection;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver\OriginalNameResolver;
 use Humbug\PhpScoper\PhpParser\NodeVisitor\UseStmt\UseStmtCollection;
 use Humbug\PhpScoper\PhpParser\UseStmtName;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use PhpParser\Node;
 use PhpParser\Node\Attribute;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -39,6 +41,7 @@ use PhpParser\Node\NullableType;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassConst;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Function_;
@@ -58,7 +61,7 @@ use function strtolower;
  *
  * ```
  * new Foo\Bar();
- * ```.
+ * ```
  *
  * =>
  *
@@ -68,7 +71,7 @@ use function strtolower;
  *
  * @private
  */
-final class NameStmtPrefixer extends NodeVisitorAbstract
+final class NameStmtPrefixer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     private const SUPPORTED_PARENT_NODE_CLASS_NAMES = [
         Alias::class,
@@ -77,6 +80,7 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         Catch_::class,
         ConstFetch::class,
         Class_::class,
+        ClassConst::class,
         ClassConstFetch::class,
         ClassMethod::class,
         Closure::class,
@@ -100,14 +104,19 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         private readonly string $prefix,
         private readonly NamespaceStmtCollection $namespaceStatements,
         private readonly UseStmtCollection $useStatements,
-        private readonly EnrichedReflector $enrichedReflector,
+        private readonly SymbolReflector $symbolReflector,
     ) {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Name::class];
+    }
+
+    public function enterNode(Node $node): ?Node
     {
         if (!($node instanceof Name)) {
-            return $node;
+            return null;
         }
 
         return $this->prefixName(
@@ -170,10 +179,14 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         // Do not prefix if the Name is inside the current namespace
         $currentNamespace = $this->namespaceStatements->getCurrentNamespaceName();
 
-        if (self::doesNameBelongToNamespace(
-            $originalName,
-            $resolvedName,
-            $currentNamespace,
+        if ((
+            self::doesNameBelongToNamespace(
+                $originalName,
+                $resolvedName,
+                $currentNamespace,
+            )
+            && !$this->isExposedConstantFetch($resolvedName, $parentNode)
+            && $this->isPrefixableClassName($resolvedName, $parentNode)
         )
             // At this point if the name belongs to the global namespace, since
             // we are NOT in an excluded namespace, the current namespace will
@@ -235,11 +248,9 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
             return false;
         }
 
-        $isAlreadyPrefixed = $this->prefix === $resolvedName->getFirst();
-
         return (
-            $isAlreadyPrefixed
-            || $this->enrichedReflector->belongsToExcludedNamespace((string) $resolvedName)
+            NamePrefix::isPrefixed($resolvedName, $this->prefix)
+            || $this->symbolReflector->belongsToExcludedNamespace((string) $resolvedName)
         );
     }
 
@@ -266,6 +277,12 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         return $originalNameFQParts === $resolvedName->getParts();
     }
 
+    private function isExposedConstantFetch(Name $resolvedName, Node $parentNode): bool
+    {
+        return $parentNode instanceof ConstFetch
+            && $this->symbolReflector->isExposedConstant($resolvedName->toString());
+    }
+
     private function doesNameBelongToGlobalNamespace(
         Name $originalName,
         string $resolvedName,
@@ -282,17 +299,17 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
             // If exposed we cannot keep the original non-FQCN UNLESS belongs
             // to the global namespace for the reasons mentioned in the caller
             && (
-                !$this->enrichedReflector->isExposedClass($resolvedName)
-                || $this->enrichedReflector->isExposedClassFromGlobalNamespace($resolvedName)
+                !$this->symbolReflector->isExposedClass($resolvedName)
+                || $this->symbolReflector->isExposedClassFromGlobalNamespace($resolvedName)
             )
             // If excluded we cannot keep the non-FQCN
-            && !$this->enrichedReflector->isClassExcluded($resolvedName)
+            && !$this->symbolReflector->isClassExcluded($resolvedName)
 
             && (
-                !$this->enrichedReflector->isExposedFunction($resolvedName)
-                || $this->enrichedReflector->isExposedFunctionFromGlobalNamespace($resolvedName)
+                !$this->symbolReflector->isExposedFunction($resolvedName)
+                || $this->symbolReflector->isExposedFunctionFromGlobalNamespace($resolvedName)
             )
-            && !$this->enrichedReflector->isFunctionExcluded($resolvedName);
+            && !$this->symbolReflector->isFunctionExcluded($resolvedName);
     }
 
     private function doesNameHasUseStatement(
@@ -319,7 +336,7 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         [$useStmtAlias, $useStmtType] = $useStmt->getUseStmtAliasAndType();
 
         if ($parentNode instanceof ConstFetch) {
-            $isExposedConstant = $this->enrichedReflector->isExposedConstant($resolvedName->toString());
+            $isExposedConstant = $this->symbolReflector->isExposedConstant($resolvedName->toString());
 
             // If a constant is exposed, it can be that letting a non FQ breaks
             // things. For example the exposed namespaced constant could be
@@ -327,6 +344,10 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
             // a constant one) which may not be prefixed.
             return ($isExposedConstant && Use_::TYPE_CONSTANT === $useStmtType)
                 || !$isExposedConstant;
+        }
+
+        if ($useStmt->isPrefixed() && $this->isExcludedSymbol($resolvedName, $parentNode)) {
+            return false;
         }
 
         if (null === $useStmtAlias) {
@@ -345,6 +366,15 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
             : strtolower($originalName->getFirst()) === strtolower($useStmtAlias);
     }
 
+    private function isExcludedSymbol(Name $resolvedName, Node $parentNode): bool
+    {
+        $resolvedNameString = $resolvedName->toString();
+
+        return $parentNode instanceof FuncCall
+            ? $this->symbolReflector->isFunctionExcluded($resolvedNameString)
+            : $this->symbolReflector->isClassExcluded($resolvedNameString);
+    }
+
     private function isPrefixableClassName(
         Name $resolvedName,
         Node $parentNode,
@@ -354,7 +384,7 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         return (
             $isClassNode
             || !$resolvedName->isFullyQualified()
-            || !$this->enrichedReflector->isClassExcluded($resolvedName->toString())
+            || !$this->symbolReflector->isClassExcluded($resolvedName->toString())
         );
     }
 
@@ -369,7 +399,7 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         $resolvedNameString = $resolvedName->toString();
 
         if ($resolvedName->isFullyQualified()) {
-            return $this->enrichedReflector->isExposedConstant($resolvedNameString)
+            return $this->symbolReflector->isExposedConstant($resolvedNameString)
                 ? $resolvedName
                 : null;
         }
@@ -379,25 +409,37 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         // See https://wiki.php.net/rfc/fallback-to-root-scope-deprecation
         //
         // HOWEVER. However. There is _very_ high chances that if a user
-        // explicitly register a constant to be exposed or that the constant
-        // is internal that it is the constant in question and not the one
-        // relative to the namespace.
+        // explicitly register a constant to be exposed that it is the
+        // constant in question and not the one relative to the namespace.
         // Indeed, it would otherwise mean that the user has for example Acme\FOO
         // and \FOO in the codebase AND decide to expose \FOO.
         // It is not only unlikely but sketchy, hence should not be an issue
         // in practice.
 
-        // We distinguish exposed from internal here as internal are a much safer
-        // bet.
-        if ($this->enrichedReflector->isConstantInternal($resolvedNameString)) {
+        // Internal constants are left as is, like internal functions. Check
+        // them first: they are also considered exposed.
+        if ($this->symbolReflector->isConstantInternal($resolvedNameString)) {
+            return $resolvedName;
+        }
+
+        // Only a constant listed by its exact name is known to be declared
+        // with its original name. A regex or an exposed namespace may also
+        // match a constant that is not declared, e.g. a global constant used
+        // through the fallback.
+        $namespacedName = $resolvedName->getAttribute('namespacedName');
+
+        if (
+            $namespacedName instanceof FullyQualified
+            && $this->symbolReflector->isConstantExposedOrExcludedByName($namespacedName->toString())
+        ) {
             return new FullyQualified(
-                $resolvedNameString,
+                $namespacedName,
                 $resolvedName->getAttributes(),
             );
         }
 
-        if ($this->enrichedReflector->isExposedConstant($resolvedNameString)) {
-            return $this->enrichedReflector->isExposedConstantFromGlobalNamespace($resolvedNameString)
+        if ($this->symbolReflector->isExposedConstant($resolvedNameString)) {
+            return $this->symbolReflector->isExposedConstantFromGlobalNamespace($resolvedNameString)
                 ? $resolvedName
                 : new FullyQualified(
                     $resolvedNameString,
@@ -425,7 +467,7 @@ final class NameStmtPrefixer extends NodeVisitorAbstract
         $resolvedNameString = $resolvedName->toString();
 
         if ($resolvedName->isFullyQualified()) {
-            return $this->enrichedReflector->isFunctionExcluded($resolvedNameString)
+            return $this->symbolReflector->isFunctionExcluded($resolvedNameString)
                 ? $resolvedName
                 : null;
         }

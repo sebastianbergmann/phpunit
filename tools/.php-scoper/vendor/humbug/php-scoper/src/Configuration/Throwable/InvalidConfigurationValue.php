@@ -127,6 +127,16 @@ final class InvalidConfigurationValue extends UnexpectedValueException implement
         );
     }
 
+    public static function forInvalidPreserveFormattingType(mixed $preserveFormatting): self
+    {
+        return new self(
+            sprintf(
+                'Expected the preserve formatting setting to be a boolean, got "%s" instead.',
+                gettype($preserveFormatting),
+            ),
+        );
+    }
+
     public static function forInvalidPhpVersion(string $stringVersion, Exception $previous): self
     {
         return new self(

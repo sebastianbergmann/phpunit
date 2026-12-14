@@ -19,6 +19,8 @@ use PhpParser\Node\Name;
 
 /**
  * Small wrapper to treat an identifier as a name node.
+ *
+ * @internal
  */
 final class NamedIdentifier extends Name
 {
