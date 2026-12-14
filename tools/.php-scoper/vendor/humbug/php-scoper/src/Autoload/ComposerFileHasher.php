@@ -20,6 +20,10 @@ use function md5;
 use function preg_match;
 use function sprintf;
 
+/**
+ * Computes the identifiers Composer gives to the files of the `files` autoload,
+ * i.e. the keys of `$GLOBALS['__composer_autoload_files']`.
+ */
 final readonly class ComposerFileHasher
 {
     private const ROOT_PACKAGE_NAME = '__root__';
@@ -70,6 +74,7 @@ final readonly class ComposerFileHasher
 
     /**
      * @see \Composer\Autoload::getFileIdentifier()
+     * @see https://github.com/composer/composer/blob/2.11.3/src/Composer/Autoload/AutoloadGenerator.php#L1372-L1376
      */
     private function generateHash(string $filePath): string
     {

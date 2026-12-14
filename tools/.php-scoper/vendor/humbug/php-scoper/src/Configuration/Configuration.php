@@ -44,6 +44,7 @@ final class Configuration
         private array $excludedFilesWithContents,
         private Patcher $patcher,
         private SymbolsConfiguration $symbolsConfiguration,
+        private bool $preserveFormatting = true,
     ) {
         $this->prefix = $prefix instanceof Prefix
             ? $prefix
@@ -82,6 +83,7 @@ final class Configuration
             $this->excludedFilesWithContents,
             $this->patcher,
             $this->symbolsConfiguration,
+            $this->preserveFormatting,
         );
     }
 
@@ -107,6 +109,7 @@ final class Configuration
             $this->excludedFilesWithContents,
             $this->patcher,
             $this->symbolsConfiguration,
+            $this->preserveFormatting,
         );
     }
 
@@ -137,6 +140,7 @@ final class Configuration
             $this->excludedFilesWithContents,
             $patcher,
             $this->symbolsConfiguration,
+            $this->preserveFormatting,
         );
     }
 
@@ -153,5 +157,10 @@ final class Configuration
     public function getPhpVersion(): ?PhpVersion
     {
         return $this->phpVersion;
+    }
+
+    public function shouldPreserveFormatting(): bool
+    {
+        return $this->preserveFormatting;
     }
 }

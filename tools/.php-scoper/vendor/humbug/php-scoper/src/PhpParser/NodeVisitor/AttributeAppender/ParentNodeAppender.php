@@ -14,6 +14,9 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor\AttributeAppender;
 
+use Humbug\PhpScoper\PhpParser\Framework\BeforeTraverseVisitor;
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
+use Humbug\PhpScoper\PhpParser\Framework\LeaveNodeVisitor;
 use PhpParser\Node;
 use PhpParser\NodeVisitorAbstract;
 use function array_pop;
@@ -25,7 +28,7 @@ use function count;
  *
  * @private
  */
-final class ParentNodeAppender extends NodeVisitorAbstract
+final class ParentNodeAppender extends NodeVisitorAbstract implements BeforeTraverseVisitor, EnterNodeVisitor, LeaveNodeVisitor
 {
     private const PARENT_ATTRIBUTE = 'parent';
 
@@ -68,7 +71,12 @@ final class ParentNodeAppender extends NodeVisitorAbstract
         return $nodes;
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [Node::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if ([] !== $this->stack) {
             self::setParent($node, $this->stack[count($this->stack) - 1]);
@@ -95,13 +103,13 @@ final class ParentNodeAppender extends NodeVisitorAbstract
 
         $this->stack[] = $node;
 
-        return $node;
+        return null;
     }
 
-    public function leaveNode(Node $node): Node
+    public function leaveNode(Node $node): null
     {
         array_pop($this->stack);
 
-        return $node;
+        return null;
     }
 }

@@ -17,6 +17,11 @@ namespace Humbug\PhpScoper\PhpParser\NodeVisitor\Resolver;
 use Humbug\PhpScoper\NotInstantiable;
 use PhpParser\Node\Name;
 
+/**
+ * Gives the name as written in the code, before PHP-Parser resolved it.
+ *
+ * @internal
+ */
 final class OriginalNameResolver
 {
     use NotInstantiable;

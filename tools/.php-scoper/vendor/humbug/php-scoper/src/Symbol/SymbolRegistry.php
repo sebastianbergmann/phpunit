@@ -39,6 +39,8 @@ final readonly class SymbolRegistry
     /**
      * @param string[] $names
      * @param string[] $regexes
+     *
+     * @internal
      */
     public static function create(
         array $names = [],
@@ -47,7 +49,7 @@ final readonly class SymbolRegistry
         return new self(
             array_values(self::normalizeNames($names)),
             array_values(array_unique($regexes)),
-            false,
+            constants: false,
         );
     }
 
@@ -57,6 +59,8 @@ final readonly class SymbolRegistry
      *
      * @param string[] $names
      * @param string[] $regexes
+     *
+     * @internal
      */
     public static function createForConstants(
         array $names = [],
@@ -65,7 +69,7 @@ final readonly class SymbolRegistry
         return new self(
             array_values(self::normalizeConstantNames($names)),
             array_values(array_unique($regexes)),
-            true,
+            constants: true,
         );
     }
 
@@ -91,14 +95,11 @@ final readonly class SymbolRegistry
 
     public function matches(string $symbol): bool
     {
-        $originalSymbol = ltrim($symbol, '\\');
-        $symbol = $this->constants
-            ? self::lowerCaseConstantName($originalSymbol)
-            : strtolower($originalSymbol);
-
-        if (array_key_exists($symbol, $this->names)) {
+        if ($this->matchesName($symbol)) {
             return true;
         }
+
+        $originalSymbol = ltrim($symbol, '\\');
 
         foreach ($this->regexes as $regex) {
             if (preg_match($regex, $originalSymbol)) {
@@ -109,6 +110,19 @@ final readonly class SymbolRegistry
         return false;
     }
 
+    public function matchesName(string $symbol): bool
+    {
+        $symbol = ltrim($symbol, '\\');
+        $symbol = $this->constants
+            ? self::lowerCaseConstantName($symbol)
+            : strtolower($symbol);
+
+        return array_key_exists($symbol, $this->names);
+    }
+
+    /**
+     * @internal
+     */
     public function merge(self $registry): self
     {
         if ($this->constants !== $registry->constants) {
@@ -132,8 +146,6 @@ final readonly class SymbolRegistry
     }
 
     /**
-     * @internal
-     *
      * @return list<string>
      */
     public function getNames(): array
@@ -142,8 +154,6 @@ final readonly class SymbolRegistry
     }
 
     /**
-     * @internal
-     *
      * @return list<string>
      */
     public function getRegexes(): array

@@ -12,14 +12,14 @@ class Relay
      *
      * @var string
      */
-    public const VERSION = "0.50.0";
+    public const VERSION = "0.62.0";
 
     /**
      * Relay's version.
      *
      * @var string
      */
-    public const Version = "0.50.0";
+    public const Version = "0.62.0";
 
     /**
      * Integer representing no compression algorithm.
@@ -83,6 +83,13 @@ class Relay
      * @var int
      */
     public const SERIALIZER_JSON = 4;
+
+    /**
+     * Integer representing the phpser serializer (requires a compatible loaded extension).
+     *
+     * @var int
+     */
+    public const SERIALIZER_PHPSER = 5;
 
     /**
      * Integer representing the atomic mode.
@@ -505,38 +512,38 @@ class Relay
      * Establishes a new connection to Redis, or reuses already opened connection.
      *
      * @example $context array{
-     *   use-cache: bool,                       // Whether to use in-memory caching
-     *   adaptive-cache: array{
-     *     enabled: bool,                       // Whether to disable adaptive caching
-     *     width: int,                          // Number of horizontal cells in the adaptive cache (Supported values: 512 - (2^31)
-     *     depth: int,                          // Number of vertical cells (Supported values: 1 - 8)
-     *     min_ratio: float,                    // Minimum read-write ratio before a key is cached
-     *     min_events: int,                     // Minimum number of reads + writes before a key should be cached
-     *     formula: string,                     // The formula used to calculate the read/write ratio for each key
+     *   'use-cache'?: bool,                    // Whether to use in-memory caching
+     *   'adaptive-cache'?: array{
+     *     enabled?: bool,                      // Whether to disable adaptive caching
+     *     width?: int,                         // Number of horizontal cells in the adaptive cache (Supported values: 512 - (2^31)
+     *     depth?: int,                         // Number of vertical cells (Supported values: 1 - 8)
+     *     minRatio?: float,                    // Minimum read-write ratio before a key is cached
+     *     minEvents?: int,                     // Minimum number of reads + writes before a key should be cached
+     *     formula?: string,                    // The formula used to calculate the read/write ratio for each key
      *   },
-     *   client-tracking: bool,                 // Whether to disable Redis' client tracking (write to in-memory cache only)
-     *   client-invalidations: bool,            // Whether to invalidate cached keys without waiting for client tracking
-     *   throw-on-error: bool,                  // Whether to throw exceptions when read errors occur
-     *   phpredis-compatibility: bool,          // Whether to use PhpRedis compatibility mode (https://relay.so/docs/compatibility)
-     *   persistent: bool,                      // Whether to use a persistent connection
-     *   prefix: string,                        // Prefix used for all keys
-     *   database: int,                         // Database index to switch to
-     *   auth: string|array<string>,            // Password or ACL credentials
-     *   max-retries: int,                      // Number of reconnection attempts when a command or connection fails
-     *   serializer: int,                       // The serializer to use (see `OPT_SERIALIZER_*` constants)
-     *   compression: int,                      // The compression algorithm to use (see `OPT_COMPRESSION_*` constants)
-     *   compression-level: int,                // The compression level to use
-     *   stream: array<string, mixed>,          // TLS options (see https://www.php.net/manual/en/context.ssl.php)
-     *   reply-literal: bool,                   // Whether to return reply literals like `OK` instead of `true`
-     *   null-mbulk-as-null: bool,              // Whether to return multibulk as empty array or `null`
-     *   capa-redirect: bool,                   // Whether to use CAPA redirects (https://valkey.io/commands/client-capa/)
-     * } $context
+     *   'client-tracking'?: bool,              // Whether to disable Redis' client tracking (write to in-memory cache only)
+     *   'client-invalidations'?: bool,         // Whether to invalidate cached keys without waiting for client tracking
+     *   'throw-on-error'?: bool,               // Whether to throw exceptions when read errors occur
+     *   'phpredis-compatibility'?: bool,       // Whether to use PhpRedis compatibility mode (https://relay.so/docs/compatibility)
+     *   persistent?: bool,                     // Whether to use a persistent connection
+     *   prefix?: string,                       // Prefix used for all keys
+     *   database?: int,                        // Database index to switch to
+     *   auth?: string|array<string>,           // Password or ACL credentials
+     *   'max-retries'?: int,                   // Number of reconnection attempts when a command or connection fails
+     *   serializer?: int,                      // The serializer to use (see `OPT_SERIALIZER_*` constants)
+     *   compression?: int,                     // The compression algorithm to use (see `OPT_COMPRESSION_*` constants)
+     *   'compression-level'?: int,             // The compression level to use
+     *   stream?: array<string, mixed>,         // TLS options (see https://www.php.net/manual/en/context.ssl.php)
+     *   'reply-literal'?: bool,                // Whether to return reply literals like `OK` instead of `true`
+     *   'null-mbulk-as-null'?: bool,           // Whether to return multibulk as empty array or `null`
+     *   'capa-redirect'?: bool,                // Whether to use CAPA redirects (https://valkey.io/commands/client-capa/)
+     * }|null $context
      *
      * @param  string|array|null  $host
      * @param  int  $port
      * @param  float  $connect_timeout
      * @param  float  $command_timeout
-     * @param  array  $context
+     * @param  array|null  $context
      * @param  int  $database
      */
     #[Attributes\Server]
@@ -545,7 +552,7 @@ class Relay
         int $port = 6379,
         float $connect_timeout = 0.0,
         float $command_timeout = 0.0,
-        #[\SensitiveParameter] array $context = [],
+        #[\SensitiveParameter] ?array $context = null,
         int $database = 0,
     ) {}
 
@@ -560,7 +567,7 @@ class Relay
      * @param  string|null  $persistent_id
      * @param  int  $retry_interval
      * @param  float  $read_timeout
-     * @param  array  $context
+     * @param  array|null  $context
      * @param  int  $database
      * @return bool
      */
@@ -572,7 +579,7 @@ class Relay
         ?string $persistent_id = null,
         int $retry_interval = 0,
         float $read_timeout = 0.0,
-        #[\SensitiveParameter] array $context = [],
+        #[\SensitiveParameter] ?array $context = null,
         int $database = 0
     ): bool {}
 
@@ -587,7 +594,7 @@ class Relay
      * @param  string|null  $persistent_id
      * @param  int  $retry_interval
      * @param  float  $read_timeout
-     * @param  array  $context
+     * @param  array|null  $context
      * @param  int  $database
      * @return bool
      */
@@ -599,7 +606,7 @@ class Relay
         ?string $persistent_id = null,
         int $retry_interval = 0,
         float $read_timeout = 0.0,
-        #[\SensitiveParameter] array $context = [],
+        #[\SensitiveParameter] ?array $context = null,
         int $database = 0
     ): bool {}
 
@@ -613,6 +620,16 @@ class Relay
      */
     #[Attributes\Local]
     public function close(): bool {}
+
+    /**
+     * Closes and reopens the connection, restoring authentication and the selected database.
+     * Event listeners are preserved on success. Pending transactions and pipelines are discarded.
+     *
+     * @throws Exception if not connected or reconnection fails.
+     * @return bool
+     */
+    #[Attributes\Local]
+    public function reconnect(): bool {}
 
     /**
      * Closes the current connection.
@@ -832,11 +849,11 @@ class Relay
     /**
      * Returns the unserialized value.
      *
-     * @param  mixed  $value
+     * @param  string  $value
      * @return mixed
      */
     #[Attributes\Local]
-    public function _unserialize(mixed $value): mixed {}
+    public function _unserialize(string $value): mixed {}
 
     /**
      * Compress data with Relay's currently configured compression algorithm.
@@ -878,11 +895,11 @@ class Relay
     /**
      * Returns the unserialized and decompressed value.
      *
-     * @param  mixed  $value
+     * @param  string  $value
      * @return mixed
      */
     #[Attributes\Local]
-    public function _unpack(mixed $value): mixed {}
+    public function _unpack(string $value): mixed {}
 
     /**
      * Returns the value with the prefix.
@@ -943,9 +960,12 @@ class Relay
      * - `stats.requests`: The total number of requests the cache has received
      * - `stats.misses`: Requests where we had to ask Redis for a value
      * - `stats.hits`: Requests where we did not have to ask Redis for the value
+     * - `stats.relative_hits`: Same as stats.hits; requests served from memory
+     * - `stats.relative_misses`: Cacheable-command misses where at least one key passes the allow/ignore patterns
      * - `stats.errors`: How many times a 'severe' error occurs (presently this is only incremented if we get a `null` response from hiredis)
      * - `stats.empty`: How many times we've run out of free requests (indicating the size of the ring buffers should be increased)
      * - `stats.oom`: The number of times we've run out of memory
+     * - `stats.evictions`: Cumulative keys removed by memory-pressure eviction; excludes invalid-entry sweeps and explicit deletions or flushes
      * - `stats.ops_per_sec`: The number of commands processed per second
      * - `stats.bytes_sent`: The number of bytes Relay has written to the network
      * - `stats.bytes_received`: The number of bytes Relay has read from the network
@@ -960,7 +980,11 @@ class Relay
      * - `memory.used`: The amount of memory pointing to live objects including metadata
      *
      * - `endpoints.*.redis`: Information about the connected Redis server of that endpoint
-     * - `endpoints.*.connections`: Information about the connection of each worker
+     * - `endpoints.*.writers`: Admitted tracking connections populating the endpoint's shared cache
+     * - `endpoints.*.keys`: Physical cached key counts indexed by Redis database number; includes invalid entries awaiting cleanup
+     * - `endpoints.*.flushes`: Number of explicit cache flushes at the endpoint
+     * - `endpoints.*.last_flush`: Unix timestamp of the last explicit cache flush
+     * - `endpoints.*.evictions`: Cumulative policy evictions across all Redis database numbers; preserved across memory flushes
      * - `endpoints.*.adaptive_cache`: Information about the adaptive cache for each endpoint
      *
      * @return array
@@ -1892,25 +1916,59 @@ class Relay
      * Return the position of the first bit set to 1 or 0 in a string.
      *
      * @param  mixed  $key
-     * @param  int  $bit
+     * @param  bool  $bit
      * @param  int|null  $start
      * @param  int|null  $end
      * @param  bool  $bybit
      * @return Relay|int|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function bitpos(mixed $key, int $bit, ?int $start = null, ?int $end = null, bool $bybit = false): Relay|int|false {}
+    public function bitpos(mixed $key, bool $bit, ?int $start = null, ?int $end = null, bool $bybit = false): Relay|int|false {}
+
+    /**
+     * Return absolute bit offsets in an inclusive range, using BYTE units by default.
+     * Options accept 'BYTE', 'BIT', 'ZEROS', and 'LIMIT' => count (zero returns []).
+     * The last unit wins. BYTE limits finish the last byte, returning up to seven extra offsets.
+     *
+     * @param  mixed  $key
+     * @param  int  $start
+     * @param  int  $end
+     * @param  array|null  $options
+     * @return Relay|array|false
+     */
+    #[Attributes\RedisCommand, Attributes\Cached]
+    public function bitrangeintarray(mixed $key, int $start, int $end, ?array $options = null): Relay|array|false {}
+
+    /**
+     * Manage Redis 8.12 key eviction protection.
+     *
+     * SET and CLEAR require a directive (NO-EVICT) and return 1 when changed or 0 otherwise.
+     * GET takes no directive and returns the active flags. Missing keys are server errors.
+     * SCAN requires a directive and a null key. It returns a lazy BlessScanIterator of key
+     * names, starting at cursor zero. Keys retain their prefixes and, as with SCAN, may be
+     * returned more than once. Iteration errors throw.
+     * SCAN requires atomic mode both when creating the iterator and fetching pages.
+     * Options accepts ['COUNT' => positive integer] for SCAN only.
+     *
+     * @param  string  $command
+     * @param  string|int|null  $key Required for SET, CLEAR and GET; omit for SCAN.
+     * @param  string|null  $directive
+     * @param  array|null  $options
+     * @return Relay|int|array|BlessScanIterator|false
+     */
+    #[Attributes\RedisCommand]
+    public function bless(string $command, string|int|null $key = null, ?string $directive = null, ?array $options = null): mixed {}
 
     /**
      * Sets or clears the bit at offset in the string value stored at key.
      *
      * @param  mixed  $key
      * @param  int  $pos
-     * @param  int  $val
+     * @param  bool  $val
      * @return Relay|int|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function setbit(mixed $key, int $pos, int $val): Relay|int|false {}
+    public function setbit(mixed $key, int $pos, bool $val): Relay|int|false {}
 
     /**
      * Interact with ACLs.
@@ -2100,7 +2158,7 @@ class Relay
      * @return Relay|int|false
      */
     #[Attributes\RedisCommand]
-    public function msetex(mixed $kvals, int|float|array|null $ttl = null): Relay|int|false {}
+    public function msetex(array $kvals, int|float|array|null $ttl = null): Relay|int|false {}
 
     /**
      * Sets the given keys to their respective values.
@@ -2186,20 +2244,22 @@ class Relay
      *
      * @param  mixed  $key
      * @param  int  $milliseconds
+     * @param  string|null  $mode
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function pexpire(mixed $key, int $milliseconds): Relay|bool {}
+    public function pexpire(mixed $key, int $milliseconds, ?string $mode = null): Relay|bool {}
 
     /**
      * Set a timeout on key using a unix timestamp.
      *
      * @param  mixed  $key
      * @param  int  $timestamp
+     * @param  string|null  $mode
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function expireat(mixed $key, int $timestamp): Relay|bool {}
+    public function expireat(mixed $key, int $timestamp, ?string $mode = null): Relay|bool {}
 
     /**
      * Returns the absolute Unix timestamp in seconds at which the given key will expire.
@@ -2217,10 +2277,11 @@ class Relay
      *
      * @param  mixed  $key
      * @param  int  $timestamp_ms
+     * @param  string|null  $mode
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function pexpireat(mixed $key, int $timestamp_ms): Relay|bool {}
+    public function pexpireat(mixed $key, int $timestamp_ms, ?string $mode = null): Relay|bool {}
 
     /**
      * Semantically the same as EXPIRETIME, but returns the absolute Unix expiration
@@ -2271,39 +2332,41 @@ class Relay
     /**
      * Move's one or more elements from the src to dst list with options
      *
-     * @param  mixed  $srckey
-     * @param  mixed  $dstkey
-     * @param  string  $srcpos
-     * @param  string  $dstpos
+     * @param  mixed  $src
+     * @param  mixed  $dst
+     * @param  string  $wherefrom
+     * @param  string  $whereto
      * @param  array|null  $options
      * @return Relay|array|null|false
      */
     #[Attributes\RedisCommand]
     public function lmovem(
-        mixed $srckey,
-        mixed $dstkey,
-        string $srcpos,
-        string $dstpos,
+        mixed $src,
+        mixed $dst,
+        string $wherefrom,
+        string $whereto,
         ?array $options = null
     ): Relay|array|null|false {}
+
+    // BLMOVEM source destination <LEFT|RIGHT> <LEFT|RIGHT> timeout [<COUNT|EXACTLY> count <OBO|BULK>]
 
     /**
      * Blocking more of one or more elements from the src to dst list with options
      *
-     * @param  mixed  $srckey
-     * @param  mixed  $dstkey
-     * @param  string  $srcpos
-     * @param  string  $dstpos
+     * @param  mixed  $src
+     * @param  mixed  $dst
+     * @param  string  $wherefrom
+     * @param  string  $whereto
      * @param  float  $timeout
      * @param  array|null  $options
      * @return Relay|array|null|false
      */
     #[Attributes\RedisCommand]
     public function blmovem(
-        mixed $srckey,
-        mixed $dstkey,
-        string $srcpos,
-        string $dstpos,
+        mixed $src,
+        mixed $dst,
+        string $wherefrom,
+        string $whereto,
         float $timeout,
         ?array $options = null
     ): Relay|array|null|false {}
@@ -2399,7 +2462,7 @@ class Relay
      * @return mixed
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function lpop(mixed $key, int $count = 1): mixed {}
+    public function lpop(mixed $key, int $count = 0): mixed {}
 
     /**
      * The command returns the index of matching elements inside a Redis list.
@@ -2420,7 +2483,7 @@ class Relay
      * @return mixed
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function rpop(mixed $key, int $count = 1): mixed {}
+    public function rpop(mixed $key, int $count = 0): mixed {}
 
     /**
      * Atomically returns and removes the last element (tail) of the list stored at source,
@@ -2471,6 +2534,21 @@ class Relay
     public function blmpop(float $timeout, array $keys, string $from, int $count = 1): Relay|array|null|false {}
 
     /**
+     * Blocking variant of zmove. Timeout is in seconds; zero waits indefinitely.
+     *
+     * Options: ['MIN'] (default) or ['MAX'], plus ['COUNT' => n].
+     * Returns [member => score], or null on timeout (false in compatibility mode).
+     *
+     * @param  mixed  $source
+     * @param  mixed  $destination
+     * @param  mixed  $timeout
+     * @param  array|null  $options
+     * @return Relay|array|null|false
+     */
+    #[Attributes\RedisCommand]
+    public function bzmove(mixed $source, mixed $destination, mixed $timeout, ?array $options = null): Relay|array|null|false {}
+
+    /**
      * Remove and return members with scores in a sorted set or block until one is available.
      *
      * @param  float  $timeout
@@ -2492,6 +2570,36 @@ class Relay
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
     public function lmpop(array $keys, string $from, int $count = 1): Relay|array|null|false {}
+
+    /**
+     * Move sorted-set members, preserving their scores. Defaults to one MIN member.
+     *
+     * Options: ['MIN'] or ['MAX'], or ['BYSCORE' => [min, max]], plus ['COUNT' => n].
+     * BYSCORE moves the whole matching range unless COUNT is supplied.
+     * Returns [member => score], or null when nothing moves (false in compatibility mode).
+     *
+     * @param  mixed  $source
+     * @param  mixed  $destination
+     * @param  array|null  $options
+     * @return Relay|array|null|false
+     */
+    #[Attributes\RedisCommand]
+    public function zmove(mixed $source, mixed $destination, ?array $options = null): Relay|array|null|false {}
+
+    /**
+     * Move specified sorted-set members, preserving scores and input order.
+     *
+     * Options: ['NX'] or ['XX'], referring to membership in the destination.
+     * Returns [member => score], or null when nothing moves (false in compatibility mode).
+     *
+     * @param  mixed  $source
+     * @param  mixed  $destination
+     * @param  array  $members
+     * @param  array|null  $options
+     * @return Relay|array|null|false
+     */
+    #[Attributes\RedisCommand]
+    public function zmovemember(mixed $source, mixed $destination, array $members, ?array $options = null): Relay|array|null|false {}
 
     /**
      * Pops one or more elements, that are member-score pairs, from the
@@ -2607,12 +2715,12 @@ class Relay
     /**
      * Returns the value associated with field in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  mixed  $member
      * @return mixed
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hget(mixed $hash, mixed $member): mixed {}
+    public function hget(mixed $key, mixed $member): mixed {}
 
     /**
      * Manages session-local HIMPORT fieldsets and imports hash values.
@@ -2655,49 +2763,49 @@ class Relay
     /**
      * Returns the string length of the value associated with field in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  mixed  $member
      * @return Relay|int|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hstrlen(mixed $hash, mixed $member): Relay|int|false {}
+    public function hstrlen(mixed $key, mixed $member): Relay|int|false {}
 
     /**
      * Returns all fields and values of the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hgetall(mixed $hash): Relay|array|false {}
+    public function hgetall(mixed $key): Relay|array|false {}
 
     /**
      * Returns all field names in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hkeys(mixed $hash): Relay|array|false {}
+    public function hkeys(mixed $key): Relay|array|false {}
 
     /**
      * Returns all values in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hvals(mixed $hash): Relay|array|false {}
+    public function hvals(mixed $key): Relay|array|false {}
 
     /**
      * Returns the values associated with the specified fields in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  array  $members
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hmget(mixed $hash, array $members): Relay|array|false {}
+    public function hmget(mixed $key, array $members): Relay|array|false {}
 
     /**
      * Gets and deletes one or more hash fields.
@@ -2712,32 +2820,32 @@ class Relay
     /**
      * When called with just the key argument, return a random field from the hash value stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  array  $options
      * @return Relay|array|string|null|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hrandfield(mixed $hash, ?array $options = null): Relay|array|string|null|false {}
+    public function hrandfield(mixed $key, ?array $options = null): Relay|array|string|null|false {}
 
     /**
      * Sets the specified fields to their respective values in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  array  $members
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Deprecated]
-    public function hmset(mixed $hash, array $members): Relay|bool {}
+    public function hmset(mixed $key, array $members): Relay|bool {}
 
     /**
      * Returns if field is an existing field in the hash stored at key.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  mixed  $member
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function hexists(mixed $hash, mixed $member): Relay|bool {}
+    public function hexists(mixed $key, mixed $member): Relay|bool {}
 
     /**
      * Set an expiration for one or more hash fields.
@@ -2840,13 +2948,13 @@ class Relay
     /**
      * Sets field in the hash stored at key to value, only if field does not yet exist.
      *
-     * @param  mixed  $hash
+     * @param  mixed  $key
      * @param  mixed  $member
      * @param  mixed  $value
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function hsetnx(mixed $hash, mixed $member, mixed $value): Relay|bool {}
+    public function hsetnx(mixed $key, mixed $member, mixed $value): Relay|bool {}
 
     /**
      * Sets field in the hash stored at key to value.
@@ -2954,7 +3062,13 @@ class Relay
     public function incrbyfloat(mixed $key, float $value): Relay|float|false {}
 
     /**
-     * Increment a key by an int or float with a whole host of options
+     * Increment a key by an int or float with optional bounds, saturation, and expiry.
+     *
+     * An int `$value` sends BYINT, a float sends BYFLOAT, and null lets the server
+     * use its default increment of 1. Supported options:
+     *   'EX'|'PX'|'EXAT'|'PXAT' => int,
+     *   'PERSIST', 'SATURATE', 'ENX' (or as keys => bool),
+     *   'LBOUND'|'UBOUND' => int (or int|float when `$value` is a float).
      *
      * @param  mixed  $key
      * @param  null|int|float  $value
@@ -3399,7 +3513,7 @@ class Relay
      * @return Relay|bool
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function multi(int $mode = 0): Relay|bool {}
+    public function multi(int $mode = Relay::MULTI): Relay|bool {}
 
     /**
      * Executes all previously queued commands in a transaction and restores the connection state to normal.
@@ -3610,6 +3724,104 @@ class Relay
     public function srem(mixed $set, mixed $member, mixed ...$members): Relay|int|false {}
 
     /**
+     * Set an expiration in seconds for one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  int  $expiry
+     * @param  array  $members
+     * @param  string|array|null  $exptype  NX, XX, GT, or LT; a token list; or null for no condition.
+     * @return Relay|array|false Per-member results: -2 missing, 0 condition unmet, 1 updated, 2 deleted.
+     */
+    #[Attributes\RedisCommand]
+    public function sexpire(mixed $key, int $expiry, array $members, string|array|null $exptype = null): Relay|array|false {}
+
+    /**
+     * Set an expiration in milliseconds for one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  int  $expiry
+     * @param  array  $members
+     * @param  string|array|null  $exptype  NX, XX, GT, or LT; a token list; or null for no condition.
+     * @return Relay|array|false Per-member results: -2 missing, 0 condition unmet, 1 updated, 2 deleted.
+     */
+    #[Attributes\RedisCommand]
+    public function spexpire(mixed $key, int $expiry, array $members, string|array|null $exptype = null): Relay|array|false {}
+
+    /**
+     * Set a Unix timestamp expiration in seconds for one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  int  $expiry
+     * @param  array  $members
+     * @param  string|array|null  $exptype  NX, XX, GT, or LT; a token list; or null for no condition.
+     * @return Relay|array|false Per-member results: -2 missing, 0 condition unmet, 1 updated, 2 deleted.
+     */
+    #[Attributes\RedisCommand]
+    public function sexpireat(mixed $key, int $expiry, array $members, string|array|null $exptype = null): Relay|array|false {}
+
+    /**
+     * Set a Unix timestamp expiration in milliseconds for one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  int  $expiry
+     * @param  array  $members
+     * @param  string|array|null  $exptype  NX, XX, GT, or LT; a token list; or null for no condition.
+     * @return Relay|array|false Per-member results: -2 missing, 0 condition unmet, 1 updated, 2 deleted.
+     */
+    #[Attributes\RedisCommand]
+    public function spexpireat(mixed $key, int $expiry, array $members, string|array|null $exptype = null): Relay|array|false {}
+
+    /**
+     * Remove expiration from one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @return Relay|array|false Per-member results: -2 missing, -1 no expiry, 1 expiry removed.
+     */
+    #[Attributes\RedisCommand]
+    public function spersist(mixed $key, array $members): Relay|array|false {}
+
+    /**
+     * Get the remaining lifetime in seconds of one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @return Relay|array|false Per-member values, -1 for no expiry, or -2 for a missing member.
+     */
+    #[Attributes\RedisCommand]
+    public function sttl(mixed $key, array $members): Relay|array|false {}
+
+    /**
+     * Get the remaining lifetime in milliseconds of one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @return Relay|array|false Per-member values, -1 for no expiry, or -2 for a missing member.
+     */
+    #[Attributes\RedisCommand]
+    public function spttl(mixed $key, array $members): Relay|array|false {}
+
+    /**
+     * Get the Unix expiration timestamps in seconds of one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @return Relay|array|false Per-member values, -1 for no expiry, or -2 for a missing member.
+     */
+    #[Attributes\RedisCommand]
+    public function sexpiretime(mixed $key, array $members): Relay|array|false {}
+
+    /**
+     * Get the Unix expiration timestamps in milliseconds of one or more set members.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @return Relay|array|false Per-member values, -1 for no expiry, or -2 for a missing member.
+     */
+    #[Attributes\RedisCommand]
+    public function spexpiretime(mixed $key, array $members): Relay|array|false {}
+
+    /**
      * Add the specified members to the set stored at `$key`.
      *
      * @param  mixed  $set
@@ -3621,24 +3833,37 @@ class Relay
     public function sadd(mixed $set, mixed $member, mixed ...$members): Relay|int|false {}
 
     /**
+     * Add set members and optionally set their expiration.
+     * Existing member expirations are removed unless KEEPTTL is specified.
+     *
+     * @param  mixed  $key
+     * @param  array  $members
+     * @param  array|null  $options  MNX/MXX require all members to be absent/present.
+     *                             Use ['MNX', 'EX' => 60], or ['KEEPTTL']; expiry keys also accept PX, EXAT, PXAT.
+     * @return Relay|int|false 1 if anything changed, otherwise 0.
+     */
+    #[Attributes\RedisCommand]
+    public function saddex(mixed $key, array $members, ?array $options = null): Relay|int|false {}
+
+    /**
      * Sort the elements in a list, set or sorted set.
      *
      * @param  mixed  $key
-     * @param  array  $options
+     * @param  array|null  $options
      * @return Relay|array|int|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function sort(mixed $key, array $options = []): Relay|array|int|false {}
+    public function sort(mixed $key, ?array $options = null): Relay|array|int|false {}
 
     /**
      * Sort the elements in a list, set or sorted set. Read-only variant of SORT.
      *
      * @param  mixed  $key
-     * @param  array  $options
+     * @param  array|null  $options
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function sort_ro(mixed $key, array $options = []): Relay|array|false {}
+    public function sort_ro(mixed $key, ?array $options = null): Relay|array|false {}
 
     /**
      * Move member from the set at source to the set at destination.
@@ -3659,7 +3884,7 @@ class Relay
      * @return mixed
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function spop(mixed $set, int $count = 1): mixed {}
+    public function spop(mixed $set, int $count = 0): mixed {}
 
     /**
      * Returns one or multiple random members from a set.
@@ -3669,7 +3894,7 @@ class Relay
      * @return mixed
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function srandmember(mixed $set, int $count = 1): mixed {}
+    public function srandmember(mixed $set, int $count = 0): mixed {}
 
     /**
      * Returns the set cardinality (number of elements) of the set stored at `$key`.
@@ -3809,7 +4034,7 @@ class Relay
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand]
-    public function vlinks(mixed $key, mixed $element, bool $withscores): Relay|array|false {}
+    public function vlinks(mixed $key, mixed $element, bool $withscores = false): Relay|array|false {}
 
     /**
      * Get one or more random members from a vector set.
@@ -3848,11 +4073,11 @@ class Relay
      *
      * @param  mixed  $key
      * @param  mixed  $element
-     * @param  array|string  $attributes
+     * @param  mixed  $attributes
      * @return Relay|int|false
      */
     #[Attributes\RedisCommand]
-    public function vsetattr(mixed $key, mixed $element, array|string $attributes): Relay|int|false {}
+    public function vsetattr(mixed $key, mixed $element, mixed $attributes): Relay|int|false {}
 
     /**
      * Do a similarity search on encodings or an element of a vector set.
@@ -4148,13 +4373,13 @@ class Relay
      * Returns the specified range of elements in the sorted set stored at key.
      *
      * @param  mixed  $key
-     * @param  string|int  $start
-     * @param  string|int  $end
+     * @param  mixed  $start
+     * @param  mixed  $end
      * @param  mixed  $options
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand, Attributes\Cached]
-    public function zrange(mixed $key, string|int $start, string|int $end, mixed $options = null): Relay|array|false {}
+    public function zrange(mixed $key, mixed $start, mixed $end, mixed $options = null): Relay|array|false {}
 
     /**
      * Returns the specified range of elements in the sorted set stored at key.
@@ -4465,22 +4690,22 @@ class Relay
      * scores in the sorted set stored at key.
      *
      * @param  mixed  $key
-     * @param  int  $count
+     * @param  int|null  $count
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function zpopmin(mixed $key, int $count = 1): Relay|array|false {}
+    public function zpopmin(mixed $key, ?int $count = null): Relay|array|false {}
 
     /**
      * Removes and returns up to count members with the highest
      * scores in the sorted set stored at key.
      *
      * @param  mixed  $key
-     * @param  int  $count
+     * @param  int|null  $count
      * @return Relay|array|false
      */
     #[Attributes\RedisCommand, Attributes\ValkeyCommand]
-    public function zpopmax(mixed $key, int $count = 1): Relay|array|false {}
+    public function zpopmax(mixed $key, ?int $count = null): Relay|array|false {}
 
     /**
      * Initialize a Redis CMS (Count-Min Sketch) by dimensions.
@@ -4545,7 +4770,7 @@ class Relay
     public function cmsQuery(mixed $key, ...$fields): Relay|array|false {}
 
     /**
-     * Returns keys cached in runtime memory.
+     * Returns physical cached keys indexed by key, with one metadata record per key.
      *
      * @internal Temporary debug helper. Do not use.
      * @return mixed

@@ -14,9 +14,13 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper;
 
+use Humbug\PhpScoper\Bridge\Bridge;
+use Humbug\PhpScoper\Bridge\BridgeChain;
 use Humbug\PhpScoper\Configuration\ConfigurationFactory;
 use Humbug\PhpScoper\Configuration\RegexChecker;
 use Humbug\PhpScoper\Configuration\SymbolsConfigurationFactory;
+use Humbug\PhpScoper\Logger\SwitchableLogger;
+use Humbug\PhpScoper\Patcher\StandardPatcherFactory;
 use Humbug\PhpScoper\PhpParser\Parser\ParserFactory;
 use Humbug\PhpScoper\PhpParser\Parser\StandardParserFactory;
 use Humbug\PhpScoper\PhpParser\Printer\Printer;
@@ -25,14 +29,18 @@ use Humbug\PhpScoper\PhpParser\Printer\StandardPrinter;
 use Humbug\PhpScoper\PhpParser\Printer\StandardPrinterFactory;
 use Humbug\PhpScoper\Scoper\Factory\ScoperFactory;
 use Humbug\PhpScoper\Scoper\Factory\StandardScoperFactory;
-use Humbug\PhpScoper\Symbol\EnrichedReflectorFactory;
-use Humbug\PhpScoper\Symbol\Reflector;
+use Humbug\PhpScoper\Symbol\Reflector\ConfigurationSymbolReflectorFactory;
+use Humbug\PhpScoper\Symbol\Reflector\InternalSymbolReflector;
 use PhpParser\Parser;
 use PhpParser\PhpVersion;
 use PhpParser\PrettyPrinter\Standard;
 use Symfony\Component\Filesystem\Filesystem;
 use Webmozart\Assert\Assert;
 
+/**
+ * Creates the services of the application on first use. They are wired by hand,
+ * there is no dependency injection framework.
+ */
 final class Container
 {
     private Filesystem $filesystem;
@@ -41,12 +49,18 @@ final class Container
     private Parser $parser;
     private ?PhpVersion $parserPhpVersion = null;
     private ?PhpVersion $printerPhpVersion = null;
-    private Reflector $reflector;
+    private InternalSymbolReflector $reflector;
+    private Bridge $bridge;
     private ScoperFactory $scoperFactory;
-    private EnrichedReflectorFactory $enrichedReflectorFactory;
+    private ConfigurationSymbolReflectorFactory $symbolReflectorFactory;
     private PrinterFactory $printerFactory;
     private Printer $printer;
+    private SwitchableLogger $logger;
+    private SwitchableLogger $patcherLogger;
 
+    /**
+     * @internal
+     */
     public function getFileSystem(): Filesystem
     {
         if (!isset($this->filesystem)) {
@@ -64,19 +78,35 @@ final class Container
                 new SymbolsConfigurationFactory(
                     new RegexChecker(),
                 ),
+                new StandardPatcherFactory($this->getBridge()),
             );
         }
 
         return $this->configFactory;
     }
 
+    /**
+     * @internal
+     */
+    public function getBridge(): Bridge
+    {
+        if (!isset($this->bridge)) {
+            $this->bridge = BridgeChain::createWithBuiltInBridges();
+        }
+
+        return $this->bridge;
+    }
+
     public function getScoperFactory(): ScoperFactory
     {
         if (!isset($this->scoperFactory)) {
             $this->scoperFactory = new StandardScoperFactory(
-                $this->getEnrichedReflectorFactory(),
+                $this->getConfigurationSymbolReflectorFactory(),
                 $this->getParserFactory(),
                 $this->getPrinterFactory(),
+                $this->getBridge(),
+                $this->getLogger(),
+                $this->getPatcherLogger(),
             );
         }
 
@@ -84,7 +114,33 @@ final class Container
     }
 
     /**
+     * @internal
+     */
+    public function getLogger(): SwitchableLogger
+    {
+        if (!isset($this->logger)) {
+            $this->logger = new SwitchableLogger();
+        }
+
+        return $this->logger;
+    }
+
+    /**
+     * @internal
+     */
+    public function getPatcherLogger(): SwitchableLogger
+    {
+        if (!isset($this->patcherLogger)) {
+            $this->patcherLogger = new SwitchableLogger();
+        }
+
+        return $this->patcherLogger;
+    }
+
+    /**
      * @deprecated Use ::getParserFactory() instead.
+     *
+     * @internal
      */
     public function getParser(?PhpVersion $phpVersion = null): Parser
     {
@@ -98,6 +154,9 @@ final class Container
         return $this->parser;
     }
 
+    /**
+     * @internal
+     */
     public function getParserFactory(): ParserFactory
     {
         if (!isset($this->parserFactory)) {
@@ -107,28 +166,36 @@ final class Container
         return $this->parserFactory;
     }
 
-    public function getReflector(): Reflector
+    /**
+     * @internal
+     */
+    public function getReflector(): InternalSymbolReflector
     {
         if (!isset($this->reflector)) {
-            $this->reflector = Reflector::createWithPhpStormStubs();
+            $this->reflector = InternalSymbolReflector::createWithPhpStormStubs();
         }
 
         return $this->reflector;
     }
 
-    public function getEnrichedReflectorFactory(): EnrichedReflectorFactory
+    /**
+     * @internal
+     */
+    public function getConfigurationSymbolReflectorFactory(): ConfigurationSymbolReflectorFactory
     {
-        if (!isset($this->enrichedReflectorFactory)) {
-            $this->enrichedReflectorFactory = new EnrichedReflectorFactory(
+        if (!isset($this->symbolReflectorFactory)) {
+            $this->symbolReflectorFactory = new ConfigurationSymbolReflectorFactory(
                 $this->getReflector(),
             );
         }
 
-        return $this->enrichedReflectorFactory;
+        return $this->symbolReflectorFactory;
     }
 
     /**
      * @deprecated use ::getPrinterFactory() instead.
+     *
+     * @internal
      */
     public function getPrinter(?PhpVersion $phpVersion = null): Printer
     {
@@ -146,6 +213,9 @@ final class Container
         return $this->printer;
     }
 
+    /**
+     * @internal
+     */
     public function getPrinterFactory(): PrinterFactory
     {
         if (!isset($this->printerFactory)) {

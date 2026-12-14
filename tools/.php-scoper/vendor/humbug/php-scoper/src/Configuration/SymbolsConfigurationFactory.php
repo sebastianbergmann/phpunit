@@ -24,11 +24,15 @@ use function gettype;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function rtrim;
 use function sprintf;
 use function str_contains;
-use function strrpos;
+use function strlen;
 use function substr;
 
+/**
+ * @internal
+ */
 final readonly class SymbolsConfigurationFactory
 {
     public function __construct(private RegexChecker $regexChecker)
@@ -199,20 +203,6 @@ final readonly class SymbolsConfigurationFactory
     {
         $this->assertValidRegex($regex, $key, (string) $index);
 
-        $errorMessage = $this->regexChecker->validateRegex($regex);
-
-        if (null !== $errorMessage) {
-            throw new InvalidArgumentException(
-                sprintf(
-                    'Expected "%s" to be an array of valid regexes. The element "%s" with the index "%s" is not: %s.',
-                    $key,
-                    $regex,
-                    $index,
-                    $errorMessage,
-                ),
-            );
-        }
-
         $flags = self::getRegexFlags($regex);
 
         if (!str_contains($flags, 'i')) {
@@ -223,19 +213,9 @@ final readonly class SymbolsConfigurationFactory
         return $regex;
     }
 
-    /**
-     * @param non-empty-string $regex
-     */
     private static function getRegexFlags(string $regex): string
     {
-        $separator = $regex[0];
-        $lastSeparatorPosition = strrpos($regex, $separator);
-
-        if (false === $lastSeparatorPosition) {
-            return '';
-        }
-
-        return substr($regex, $lastSeparatorPosition);
+        return substr($regex, strlen(rtrim($regex, 'a..zA..Z')));
     }
 
     /**

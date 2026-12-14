@@ -25,11 +25,17 @@ use function sprintf;
 use const JSON_PRETTY_PRINT;
 use const JSON_THROW_ON_ERROR;
 
+/**
+ * @internal
+ */
 final readonly class JsonFileScoper implements Scoper
 {
+    /**
+     * @param list<ComposerFileScoper> $composerFileScopers
+     */
     public function __construct(
         private Scoper $decoratedScoper,
-        private AutoloadPrefixer $autoloadPrefixer,
+        private array $composerFileScopers,
     ) {
     }
 
@@ -44,7 +50,11 @@ final readonly class JsonFileScoper implements Scoper
 
         $decodedJson = self::decodeContents($contents);
 
-        $decodedJson = $this->autoloadPrefixer->prefixPackageAutoloadStatements($decodedJson);
+        $file = new ComposerFile(ComposerFileType::ComposerJson, $filePath, $decodedJson);
+
+        foreach ($this->composerFileScopers as $composerFileScoper) {
+            $composerFileScoper->scopeComposerFile($file);
+        }
 
         return json_encode(
             $decodedJson,
@@ -54,7 +64,7 @@ final readonly class JsonFileScoper implements Scoper
 
     private static function decodeContents(string $contents): stdClass
     {
-        $decodedJson = json_decode($contents, false, 512, JSON_THROW_ON_ERROR);
+        $decodedJson = json_decode($contents, flags: JSON_THROW_ON_ERROR);
 
         if ($decodedJson instanceof stdClass) {
             return $decodedJson;
