@@ -72,6 +72,14 @@
             "matchManagers": ["composer"],
             "matchFileNames": ["tools/**", "build/scripts/phar-set-timestamps/**"],
             "minimumReleaseAge": null
+        },
+        {
+            "description": "Renovate cannot install the PHP version it derives from config.platform.php in composer.json for these branches (Composer resolves for config.platform.php no matter which PHP version it is run with)",
+            "matchBaseBranches": ["8.5", "9.6"],
+            "matchManagers": ["composer"],
+            "constraints": {
+                "php": ">=7.4"
+            }
         }
     ]
 }
