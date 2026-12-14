@@ -16,6 +16,9 @@ namespace Humbug\PhpScoper\PhpParser\Printer;
 
 use PhpParser\PrettyPrinter;
 
+/**
+ * @internal
+ */
 final readonly class StandardPrinter implements Printer
 {
     public function __construct(private PrettyPrinter $decoratedPrinter)

@@ -27,6 +27,7 @@ use PhpParser\NodeVisitorAbstract;
  * if (!function_exists('str_split')) {
  *     // ...
  * }
+ * ```
  *
  * @internal
  */
@@ -36,10 +37,6 @@ final class ExcludedFunctionExistsStringNodeStack extends NodeVisitorAbstract
      * @var String_[]
      */
     private array $stack = [];
-
-    // TODO: cases to handle
-    // - what if is a variable instead?
-    // - multiple function_exists already
 
     public function push(String_ $string): void
     {

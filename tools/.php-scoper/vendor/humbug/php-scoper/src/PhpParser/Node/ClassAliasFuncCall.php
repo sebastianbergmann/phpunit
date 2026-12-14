@@ -20,6 +20,12 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 
+/**
+ * A `class_alias('Humbug\Foo', 'Foo', false)` call, which makes the original
+ * class name an alias of the prefixed class.
+ *
+ * @internal
+ */
 final class ClassAliasFuncCall extends FuncCall
 {
     public function __construct(FullyQualified $prefixedName, FullyQualified $originalName, array $attributes = [])

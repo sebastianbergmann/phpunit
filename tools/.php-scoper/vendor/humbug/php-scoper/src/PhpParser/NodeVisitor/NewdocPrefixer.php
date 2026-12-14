@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\PhpParser\NodeVisitor;
 
+use Humbug\PhpScoper\PhpParser\Framework\EnterNodeVisitor;
 use Humbug\PhpScoper\PhpParser\StringNodePrefixer;
 use PhpParser\Node;
 use PhpParser\Node\Scalar\String_;
@@ -22,19 +23,27 @@ use function ltrim;
 use function str_starts_with;
 use function substr;
 
-final class NewdocPrefixer extends NodeVisitorAbstract
+/**
+ * @internal
+ */
+final class NewdocPrefixer extends NodeVisitorAbstract implements EnterNodeVisitor
 {
     public function __construct(private readonly StringNodePrefixer $stringPrefixer)
     {
     }
 
-    public function enterNode(Node $node): Node
+    public static function getEnterNodeTypes(): array
+    {
+        return [String_::class];
+    }
+
+    public function enterNode(Node $node): null
     {
         if ($node instanceof String_ && $this->isPhpNowdoc($node)) {
-            $this->stringPrefixer->prefixStringValue($node);
+            $this->stringPrefixer->prefixNowdoc($node);
         }
 
-        return $node;
+        return null;
     }
 
     private function isPhpNowdoc(String_ $node): bool
