@@ -1,0 +1,19 @@
+{
+    $schema: 'vendor-bin/infection/vendor/infection/infection/resources/schema.json',
+
+    timeout: 30,
+    testFrameworkOptions: '--exclude-group=integration',
+    source: {
+        directories: [
+            'src',
+        ],
+    },
+    logs: {
+        text: 'build/infection/infection.log',
+        html: 'build/infection/infection.html',
+    },
+    mutators: {
+        '@default': true,
+        PublicVisibility: false,
+    },
+}

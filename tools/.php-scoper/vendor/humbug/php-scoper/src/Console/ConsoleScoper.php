@@ -19,18 +19,18 @@ use Fidry\Console\IO;
 use Humbug\PhpScoper\Autoload\ComposerFileHasher;
 use Humbug\PhpScoper\Autoload\ScoperAutoloadGenerator;
 use Humbug\PhpScoper\Configuration\Configuration;
+use Humbug\PhpScoper\Logger\SwitchableLogger;
 use Humbug\PhpScoper\Scoper\Factory\ScoperFactory;
 use Humbug\PhpScoper\Scoper\Scoper;
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
-use Humbug\PhpScoper\Throwable\Exception\ParsingException;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
+use Humbug\PhpScoper\Throwable\ParsingException;
 use PhpParser\PhpVersion;
+use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 use Throwable;
-use Webmozart\Assert\Assert;
 use function array_keys;
 use function array_map;
-use function array_unique;
 use function array_values;
 use function count;
 use function dirname;
@@ -42,6 +42,9 @@ use function usort;
 use const DIRECTORY_SEPARATOR;
 
 /**
+ * Scopes the files of a configuration into the output directory and writes the
+ * scoper autoload. The output directory is removed if the scoping fails.
+ *
  * @private
  */
 final readonly class ConsoleScoper
@@ -52,11 +55,14 @@ final readonly class ConsoleScoper
         private Filesystem $fileSystem,
         private Application $application,
         private ScoperFactory $scoperFactory,
+        private SwitchableLogger $switchableLogger,
+        private SwitchableLogger $switchablePatcherLogger,
     ) {
     }
 
     /**
      * @param list<non-empty-string> $paths
+     * @param non-empty-string       $workingDirectory
      * @param non-empty-string       $outputDir
      */
     public function scope(
@@ -64,6 +70,7 @@ final readonly class ConsoleScoper
         Configuration $config,
         ?PhpVersion $phpVersion,
         array $paths,
+        string $workingDirectory,
         string $outputDir,
         bool $stopOnFailure,
     ): void {
@@ -77,10 +84,18 @@ final readonly class ConsoleScoper
             $paths,
         );
 
+        $this->switchableLogger->setLogger($logger);
+        $this->switchablePatcherLogger->setLogger($logger->getPatcherLogger());
+
+        // False positive: resetting the loggers after the run changes nothing
+        // visible. The loggers of a finished run never print again, and the
+        // next run sets new ones before scoping.
+        // @infection-ignore UnwrapFinally,Finally_
         try {
             $this->doScope(
                 $config,
                 $phpVersion,
+                $workingDirectory,
                 $outputDir,
                 $stopOnFailure,
                 $logger,
@@ -91,14 +106,25 @@ final readonly class ConsoleScoper
             $logger->outputScopingEndWithFailure();
 
             throw $throwable;
+        } finally {
+            // False positive, see the try statement above.
+            // @infection-ignore MethodCallRemoval
+            $this->switchableLogger->setLogger(new NullLogger());
+            // False positive, see the try statement above.
+            // @infection-ignore MethodCallRemoval
+            $this->switchablePatcherLogger->setLogger(new NullLogger());
         }
 
         $logger->outputScopingEnd();
     }
 
+    /**
+     * @param non-empty-string $workingDirectory
+     */
     private function doScope(
         Configuration $config,
         ?PhpVersion $phpVersion,
+        string $workingDirectory,
         string $outputDir,
         bool $stopOnFailure,
         ScoperLogger $logger,
@@ -106,9 +132,9 @@ final readonly class ConsoleScoper
         // Creates output directory if does not already exist
         $this->fileSystem->mkdir($outputDir);
 
-        [$files, $excludedFilesWithContents] = self::getFiles($config, $outputDir);
+        [$files, $excludedFilesWithContents] = self::getFiles($config, $workingDirectory, $outputDir);
 
-        $symbolsRegistry = new SymbolsRegistry();
+        $symbolRecorder = new SymbolRecorder();
 
         $this->scopeFiles(
             $config,
@@ -116,7 +142,7 @@ final readonly class ConsoleScoper
             $files,
             $stopOnFailure,
             $logger,
-            $symbolsRegistry,
+            $symbolRecorder,
         );
 
         foreach ($excludedFilesWithContents as $excludedFileWithContent) {
@@ -126,7 +152,7 @@ final readonly class ConsoleScoper
         $this->dumpScoperAutoloader(
             $files,
             $excludedFilesWithContents,
-            $symbolsRegistry,
+            $symbolRecorder,
         );
     }
 
@@ -137,7 +163,7 @@ final readonly class ConsoleScoper
     private function dumpScoperAutoloader(
         array $files,
         array $excludedFilesWithContents,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
     ): void {
         $excludeFileInputPaths = self::mapFilesToInputPath($excludedFilesWithContents);
 
@@ -167,7 +193,7 @@ final readonly class ConsoleScoper
         );
         $fileHashes = $fileHashGenerator->generateHashes();
 
-        $autoload = (new ScoperAutoloadGenerator($symbolsRegistry, $fileHashes))->dump();
+        $autoload = (new ScoperAutoloadGenerator($symbolRecorder, $fileHashes))->dump();
 
         $this->fileSystem->dumpFile(
             $scopedFilesVendorDir.DIRECTORY_SEPARATOR.'scoper-autoload.php',
@@ -184,7 +210,7 @@ final readonly class ConsoleScoper
         array $files,
         bool $stopOnFailure,
         ScoperLogger $logger,
-        SymbolsRegistry $symbolsRegistry,
+        SymbolRecorder $symbolRecorder,
     ): void {
         $logger->outputFileCount(count($files));
 
@@ -193,7 +219,7 @@ final readonly class ConsoleScoper
         $scoper = $this->scoperFactory
             ->createScoper(
                 $config,
-                $symbolsRegistry,
+                $symbolRecorder,
                 $resolvedPhpVersion,
             );
 
@@ -246,19 +272,31 @@ final readonly class ConsoleScoper
     }
 
     /**
+     * @param non-empty-string $workingDirectory
+     *
      * @return array{list<File>, list<File>}
      */
-    private static function getFiles(Configuration $config, string $outputDir): array
-    {
+    private static function getFiles(
+        Configuration $config,
+        string $workingDirectory,
+        string $outputDir,
+    ): array {
         $filesWithContent = $config->getFilesWithContents();
         $excludedFilesWithContents = $config->getExcludedFilesWithContents();
 
-        $commonDirectoryPath = self::getCommonDirectoryPath($config);
+        $baseDirectory = InputBaseDirectory::find(
+            $config->getPath(),
+            $workingDirectory,
+            [
+                ...array_keys($filesWithContent),
+                ...array_keys($excludedFilesWithContents),
+            ],
+        );
 
         $mapFiles = static fn (array $inputFileTuple) => new File(
             Path::normalize($inputFileTuple[0]),
             $inputFileTuple[1],
-            $outputDir.str_replace($commonDirectoryPath, '', Path::normalize($inputFileTuple[0])),
+            $outputDir.str_replace($baseDirectory, '', Path::normalize($inputFileTuple[0])),
         );
 
         return [
@@ -275,28 +313,6 @@ final readonly class ConsoleScoper
                 ),
             ),
         ];
-    }
-
-    private static function getCommonDirectoryPath(Configuration $config): string
-    {
-        $filesWithContent = $config->getFilesWithContents();
-        $excludedFilesWithContents = $config->getExcludedFilesWithContents();
-
-        $directoryPaths = [
-            ...array_map(
-                Path::getDirectory(...),
-                array_keys($filesWithContent),
-            ),
-            ...array_map(
-                Path::getDirectory(...),
-                array_keys($excludedFilesWithContents),
-            ),
-        ];
-
-        $commonPath = Path::getLongestCommonBasePath(...array_unique($directoryPaths));
-        Assert::notNull($commonPath, 'Expected to find a common path.');
-
-        return $commonPath;
     }
 
     /**

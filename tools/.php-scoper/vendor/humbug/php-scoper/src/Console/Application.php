@@ -19,9 +19,9 @@ use Humbug\PhpScoper\Console\Command\AddPrefixCommand;
 use Humbug\PhpScoper\Console\Command\InitCommand;
 use Humbug\PhpScoper\Console\Command\InspectCommand;
 use Humbug\PhpScoper\Console\Command\InspectSymbolCommand;
+use Humbug\PhpScoper\Console\Command\ScopeCommand;
 use Humbug\PhpScoper\Container;
 use Symfony\Component\Console\Helper\FormatterHelper;
-use function Humbug\PhpScoper\get_php_scoper_version;
 use function sprintf;
 use function str_contains;
 use function trim;
@@ -50,12 +50,12 @@ final readonly class Application implements FidryApplication
     {
         return new self(
             new Container(),
-            get_php_scoper_version(),
+            Version::get(),
             !str_contains(self::RELEASE_DATE_PLACEHOLDER, '@')
               ? self::RELEASE_DATE_PLACEHOLDER
               : '',
-            true,
-            true,
+            isAutoExitEnabled: true,
+            areExceptionsCaught: true,
         );
     }
 
@@ -98,12 +98,8 @@ final readonly class Application implements FidryApplication
     public function getCommands(): array
     {
         return [
-            new AddPrefixCommand(
-                $this->container->getFileSystem(),
-                $this->container->getScoperFactory(),
-                $this,
-                $this->container->getConfigurationFactory(),
-            ),
+            $this->createScopeCommand(),
+            new AddPrefixCommand($this->createScopeCommand()),
             new InspectCommand(
                 $this->container->getFileSystem(),
                 $this->container->getScoperFactory(),
@@ -112,7 +108,7 @@ final readonly class Application implements FidryApplication
             new InspectSymbolCommand(
                 $this->container->getFileSystem(),
                 $this->container->getConfigurationFactory(),
-                $this->container->getEnrichedReflectorFactory(),
+                $this->container->getConfigurationSymbolReflectorFactory(),
             ),
             new InitCommand(
                 $this->container->getFileSystem(),
@@ -134,5 +130,17 @@ final readonly class Application implements FidryApplication
     public function areExceptionsCaught(): bool
     {
         return $this->areExceptionsCaught;
+    }
+
+    private function createScopeCommand(): ScopeCommand
+    {
+        return new ScopeCommand(
+            $this->container->getFileSystem(),
+            $this->container->getScoperFactory(),
+            $this,
+            $this->container->getConfigurationFactory(),
+            $this->container->getLogger(),
+            $this->container->getPatcherLogger(),
+        );
     }
 }

@@ -20,6 +20,8 @@ use PhpParser\Node\Name;
 
 /**
  * @phpstan-type Attributes array<string, mixed>
+ *
+ * @internal
  */
 final class NameFactory
 {
