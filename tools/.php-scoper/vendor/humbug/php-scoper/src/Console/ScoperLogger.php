@@ -16,11 +16,21 @@ namespace Humbug\PhpScoper\Console;
 
 use Fidry\Console\Application\Application as FidryApplication;
 use Fidry\Console\IO;
-use Humbug\PhpScoper\Throwable\Exception\ParsingException;
+use Humbug\PhpScoper\Logger\MessageCollector;
+use Humbug\PhpScoper\Throwable\ParsingException;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
+use Stringable;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
+use Webmozart\Assert\Assert;
+use function array_column;
+use function array_intersect;
+use function array_map;
 use function count;
+use function in_array;
 use function memory_get_peak_usage;
 use function memory_get_usage;
 use function microtime;
@@ -32,10 +42,26 @@ use function sprintf;
  * @final
  * @codeCoverageIgnore
  */
-class ScoperLogger
+class ScoperLogger extends AbstractLogger
 {
+    private const ERROR_LEVELS = [
+        LogLevel::EMERGENCY,
+        LogLevel::ALERT,
+        LogLevel::CRITICAL,
+        LogLevel::ERROR,
+    ];
+
     private readonly float $startTime;
     private ProgressBar $progressBar;
+
+    /**
+     * @var list<string>
+     */
+    private array $messages = [];
+
+    private int $failureCount = 0;
+
+    private readonly MessageCollector $patcherMessages;
 
     public function __construct(
         private readonly FidryApplication $application,
@@ -43,6 +69,12 @@ class ScoperLogger
     ) {
         $this->startTime = microtime(true);
         $this->progressBar = new ProgressBar(new NullOutput());
+        $this->patcherMessages = new MessageCollector($io->getVerbosity());
+    }
+
+    public function getPatcherLogger(): LoggerInterface
+    {
+        return $this->patcherMessages;
     }
 
     /**
@@ -110,6 +142,16 @@ class ScoperLogger
         $this->progressBar->advance();
     }
 
+    public function log($level, string|Stringable $message, array $context = []): void
+    {
+        Assert::string($level);
+
+        // Printed once the progress bar is complete, so it cannot overwrite them.
+        $this->messages[] = LogLevel::WARNING === $level
+            ? (string) $message
+            : sprintf('[%s] %s', $level, $message);
+    }
+
     public function outputWarnOfFailure(string $path, ParsingException $exception): void
     {
         if ($this->io->getVerbosity() >= OutputInterface::VERBOSITY_VERBOSE) {
@@ -131,17 +173,27 @@ class ScoperLogger
             );
         }
 
+        ++$this->failureCount;
+
+        $this->warning(
+            sprintf(
+                'Could not scope the file "%s", it was copied unchanged: %s',
+                $path,
+                ($exception->getPrevious() ?? $exception)->getMessage(),
+            ),
+        );
+
         $this->progressBar->advance();
     }
 
     public function outputScopingEnd(): void
     {
-        $this->finish(false);
+        $this->finish(failed: false);
     }
 
     public function outputScopingEndWithFailure(): void
     {
-        $this->finish(true);
+        $this->finish(failed: true);
     }
 
     private function finish(bool $failed): void
@@ -149,24 +201,99 @@ class ScoperLogger
         $this->progressBar->finish();
         $this->io->newLine(2);
 
-        if (!$failed) {
-            $this->io->success(
-                sprintf(
-                    'Successfully prefixed %d files.',
-                    $this->progressBar->getMaxSteps(),
-                ),
+        if ([] !== $this->messages) {
+            $this->io->warning(
+                1 === count($this->messages)
+                    ? 'Scoping produced 1 warning:'
+                    : sprintf(
+                        'Scoping produced %d warnings:',
+                        count($this->messages),
+                    ),
             );
+            $this->io->listing($this->messages);
+        }
+
+        $this->outputPatcherMessages();
+
+        if (!$failed) {
+            $this->outputSummary($this->progressBar->getMaxSteps());
+        }
+
+        if (
+            $this->failureCount > 0
+            && $this->io->getVerbosity() < OutputInterface::VERBOSITY_VERY_VERBOSE
+        ) {
+            $this->io->comment('Increase the verbosity with -vv to see more details about the files that could not be scoped.');
         }
 
         if ($this->io->getVerbosity() >= OutputInterface::VERBOSITY_NORMAL) {
             $this->io->comment(
                 sprintf(
-                    '<info>Memory usage: %.2fMB (peak: %.2fMB), time: %.2fs<info>',
+                    '<info>Memory usage: %.2fMB (peak: %.2fMB), time: %.2fs</info>',
                     round(memory_get_usage() / 1024 / 1024, 2),
                     round(memory_get_peak_usage() / 1024 / 1024, 2),
                     round(microtime(true) - $this->startTime, 2),
                 ),
             );
         }
+    }
+
+    private function outputPatcherMessages(): void
+    {
+        $messages = $this->patcherMessages->getMessages();
+
+        if ([] === $messages) {
+            return;
+        }
+
+        $levels = array_column($messages, 0);
+        $heading = sprintf(
+            'Patchers produced %d %s:',
+            count($messages),
+            1 === count($messages) ? 'message' : 'messages',
+        );
+
+        if ([] !== array_intersect($levels, self::ERROR_LEVELS)) {
+            $this->io->error($heading);
+        } elseif (in_array(LogLevel::WARNING, $levels, true)) {
+            $this->io->warning($heading);
+        } else {
+            $this->io->note($heading);
+        }
+
+        $this->io->listing(
+            array_map(
+                static fn (array $levelAndMessage) => sprintf('[%s] %s', ...$levelAndMessage),
+                $messages,
+            ),
+        );
+    }
+
+    private function outputSummary(int $fileCount): void
+    {
+        if (0 === $this->failureCount) {
+            $this->io->success(
+                sprintf(
+                    'Successfully prefixed %d files.',
+                    $fileCount,
+                ),
+            );
+
+            return;
+        }
+
+        $this->io->warning(
+            sprintf(
+                'Prefixed %d of %d files. %s',
+                $fileCount - $this->failureCount,
+                $fileCount,
+                1 === $this->failureCount
+                    ? '1 file could not be scoped and was copied unchanged.'
+                    : sprintf(
+                        '%d files could not be scoped and were copied unchanged.',
+                        $this->failureCount,
+                    ),
+            ),
+        );
     }
 }

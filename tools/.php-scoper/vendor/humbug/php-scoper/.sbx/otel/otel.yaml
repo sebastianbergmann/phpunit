@@ -1,0 +1,45 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: PHP-Scoper OpenTelemetry
+description: Exports the Claude Code telemetry of the `humbug/php-scoper` sandbox to an OpenTelemetry collector on the host.
+
+# v3 has no free-form environment block: a value reaches the sandbox
+# environment through an arg exported with `env:`. Each one can be overridden
+# at creation with `--kit-arg otel.<name>=<value>`.
+args:
+    resourceAttributes:
+        default: "project=php-scoper,deployment.environment.name=sandbox"
+        env: OTEL_RESOURCE_ATTRIBUTES
+    enableTelemetry:
+        default: "1"
+        env: CLAUDE_CODE_ENABLE_TELEMETRY
+    enableEnhancedTelemetry:
+        default: "1"
+        env: CLAUDE_CODE_ENHANCED_TELEMETRY_BETA
+    exporterProtocol:
+        default: "http/protobuf"
+        env: OTEL_EXPORTER_OTLP_PROTOCOL
+    exporterEndpoint:
+        default: "http://host.docker.internal:4318"
+        env: OTEL_EXPORTER_OTLP_ENDPOINT
+    tracesExporter:
+        default: "otlp"
+        env: OTEL_TRACES_EXPORTER
+    metricsExporter:
+        default: "otlp"
+        env: OTEL_METRICS_EXPORTER
+    logsExporter:
+        default: "otlp"
+        env: OTEL_LOGS_EXPORTER
+    serviceName:
+        default: "claude-code"
+        env: OTEL_SERVICE_NAME
+
+capabilities:
+    -   type: com.docker.sandbox/network-policy@1
+        config:
+            runtime:
+                allow:
+                    # The OpenTelemetry collector on the host.
+                    - "host.docker.internal:4318"

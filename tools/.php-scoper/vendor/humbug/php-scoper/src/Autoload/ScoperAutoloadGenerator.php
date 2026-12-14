@@ -14,7 +14,8 @@ declare(strict_types=1);
 
 namespace Humbug\PhpScoper\Autoload;
 
-use Humbug\PhpScoper\Symbol\SymbolsRegistry;
+use Humbug\PhpScoper\Symbol\FunctionAliasSignature;
+use Humbug\PhpScoper\Symbol\SymbolRecorder;
 use PhpParser\Node\Name\FullyQualified;
 use function array_keys;
 use function array_map;
@@ -23,22 +24,29 @@ use function chr;
 use function count;
 use function explode;
 use function implode;
+use function in_array;
 use function is_string;
 use function sprintf;
 use function str_repeat;
 use function str_replace;
 use function usort;
 
+/**
+ * Generates `scoper-autoload.php`, the file to load instead of Composer's
+ * `autoload.php`. On top of the Composer autoload, it declares the aliases of
+ * the exposed classes and functions, and ensures the scoped Composer files are
+ * loaded even if their non-scoped counterpart already was.
+ */
 final class ScoperAutoloadGenerator
 {
     private const FUNCTION_ALIASES_DOC = <<<'EOF'
         // Function aliases. For more information see:
-        // https://github.com/humbug/php-scoper/blob/master/docs/further-reading.md#function-aliases
+        // https://github.com/humbug/php-scoper/blob/main/docs/further-reading.md#function-aliases
         EOF;
 
     private const CLASS_ALIASES_DOC = <<<'EOF'
         // Class aliases. For more information see:
-        // https://github.com/humbug/php-scoper/blob/master/docs/further-reading.md#class-aliases
+        // https://github.com/humbug/php-scoper/blob/main/docs/further-reading.md#class-aliases
         EOF;
 
     private const EXPOSE_CLASS_DECLARATION = <<<'PHP'
@@ -51,6 +59,36 @@ final class ScoperAutoloadGenerator
         }
         PHP;
 
+    // While the classes are exposed, an autoloader serves the exposed classes
+    // as an exposed class may be needed before it is exposed, e.g. when it is
+    // the parent or an interface of an exposed class exposed before it.
+    // Loading the prefixed class is enough, as its declaration is followed by
+    // its class alias. Once all the classes are exposed, it is no longer
+    // needed and is unregistered to not interfere with other autoloaders.
+    private const EXPOSE_CLASSES_STATEMENT = <<<'PHP'
+        (static function () {
+            $exposedClasses = [
+        %s
+            ];
+
+            $autoload = static function ($class) use ($exposedClasses) {
+                if (isset($exposedClasses[$class])) {
+                    spl_autoload_call($exposedClasses[$class]);
+                }
+            };
+
+            spl_autoload_register($autoload);
+
+            try {
+                foreach ($exposedClasses as $exposed => $prefixed) {
+                    humbug_phpscoper_expose_class($exposed, $prefixed);
+                }
+            } finally {
+                spl_autoload_unregister($autoload);
+            }
+        })();
+        PHP;
+
     /** @var non-empty-string */
     private static string $eol;
 
@@ -58,7 +96,7 @@ final class ScoperAutoloadGenerator
      * @param string[] $excludedComposerAutoloadFileHashes
      */
     public function __construct(
-        private readonly SymbolsRegistry $registry,
+        private readonly SymbolRecorder $symbolRecorder,
         private readonly array $excludedComposerAutoloadFileHashes,
     ) {
         self::$eol = chr(10);
@@ -67,20 +105,21 @@ final class ScoperAutoloadGenerator
     public function dump(): string
     {
         $exposedFunctions = self::sortExposedFunctions(
-            $this->registry->getRecordedFunctions(),
+            $this->symbolRecorder->getRecordedFunctions(),
         );
 
         $wrapInNamespace = self::hasNamespacedFunctions($exposedFunctions);
 
         $statements = [
             ...self::createClassAliasStatementsSection(
-                $this->registry->getRecordedClasses(),
+                $this->symbolRecorder->getRecordedClasses(),
                 $wrapInNamespace,
             ),
             self::$eol,
             self::$eol,
             ...self::createFunctionAliasStatements(
                 $exposedFunctions,
+                $this->symbolRecorder->getRecordedFunctionSignatures(),
                 $wrapInNamespace,
             ),
         ];
@@ -107,6 +146,14 @@ final class ScoperAutoloadGenerator
                     \$loader = (static function () {
                         // Backup the autoloaded Composer files
                         \$existingComposerAutoloadFiles = isset(\$GLOBALS['__composer_autoload_files']) ? \$GLOBALS['__composer_autoload_files'] : [];
+
+                        // Composer identifies an autoloaded file by its package name and path, so a scoped file
+                        // has the same identifier as the original file. Keep only the excluded files, which are
+                        // not scoped, so that the scoped files are loaded even if the original files were loaded.
+                        \$GLOBALS['__composer_autoload_files'] = \\array_intersect_key(
+                            \$existingComposerAutoloadFiles,
+                            \\array_fill_keys({$excludedComposerAutoloadFiles}, true)
+                        );
 
                         \$loader = require_once __DIR__.'/autoload.php';
                         // Ensure InstalledVersions is available
@@ -139,6 +186,14 @@ final class ScoperAutoloadGenerator
                 \$loader = (static function () {
                     // Backup the autoloaded Composer files
                     \$existingComposerAutoloadFiles = isset(\$GLOBALS['__composer_autoload_files']) ? \$GLOBALS['__composer_autoload_files'] : [];
+
+                    // Composer identifies an autoloaded file by its package name and path, so a scoped file
+                    // has the same identifier as the original file. Keep only the excluded files, which are
+                    // not scoped, so that the scoped files are loaded even if the original files were loaded.
+                    \$GLOBALS['__composer_autoload_files'] = \\array_intersect_key(
+                        \$existingComposerAutoloadFiles,
+                        \\array_fill_keys({$excludedComposerAutoloadFiles}, true)
+                    );
 
                     \$loader = require_once __DIR__.'/autoload.php';
                     // Ensure InstalledVersions is available
@@ -188,16 +243,20 @@ final class ScoperAutoloadGenerator
         array $exposedClasses,
         bool $wrapInNamespace,
     ): array {
-        $statements = self::createClassAliasStatements($exposedClasses);
-
-        if (count($statements) === 0) {
+        if (count($exposedClasses) === 0) {
             return [];
         }
 
-        array_unshift($statements, self::EXPOSE_CLASS_DECLARATION);
+        $statements = [
+            self::EXPOSE_CLASS_DECLARATION,
+            self::createClassAliasStatements($exposedClasses),
+        ];
 
         if ($wrapInNamespace) {
-            $statements = self::wrapStatementsInNamespaceBlock('', $statements);
+            $statements = self::wrapStatementsInNamespaceBlock(
+                namespace: '',
+                statements: $statements,
+            );
         }
 
         array_unshift($statements, self::CLASS_ALIASES_DOC);
@@ -206,26 +265,24 @@ final class ScoperAutoloadGenerator
     }
 
     /**
-     * @param list<array{string, string}> $exposedClasses
-     *
-     * @return list<string>
+     * @param non-empty-list<array{string, string}> $exposedClasses
      */
-    private static function createClassAliasStatements(array $exposedClasses): array
+    private static function createClassAliasStatements(array $exposedClasses): string
     {
-        return array_map(
-            static fn (array $class) => self::createClassAliasStatement(...$class),
-            $exposedClasses,
+        $exposedClassesMap = implode(
+            self::$eol,
+            array_map(
+                static fn (array $class) => sprintf(
+                    '        \'%s\' => \'%s\',',
+                    ...$class,
+                ),
+                $exposedClasses,
+            ),
         );
-    }
 
-    private static function createClassAliasStatement(
-        string $exposed,
-        string $prefixed,
-    ): string {
         return sprintf(
-            'humbug_phpscoper_expose_class(\'%s\', \'%s\');',
-            $exposed,
-            $prefixed,
+            self::EXPOSE_CLASSES_STATEMENT,
+            $exposedClassesMap,
         );
     }
 
@@ -241,7 +298,9 @@ final class ScoperAutoloadGenerator
         }
 
         $indent = str_repeat(' ', 4);
-        $indentLine = static fn (string $line) => $indent.$line;
+        $indentLine = static fn (string $line) => '' === $line
+            ? $line
+            : $indent.$line;
 
         $statements = array_map(
             static function (string $statement) use ($indentLine): string {
@@ -268,15 +327,17 @@ final class ScoperAutoloadGenerator
     }
 
     /**
-     * @param list<array{string, string}> $exposedFunctions
+     * @param list<array{string, string}>           $exposedFunctions
+     * @param array<string, FunctionAliasSignature> $signatures
      *
      * @return list<string>
      */
     private static function createFunctionAliasStatements(
         array $exposedFunctions,
+        array $signatures,
         bool $wrapInNamespace,
     ): array {
-        $functionsGroupedByNamespace = self::groupFunctionsByNamespace($exposedFunctions);
+        $functionsGroupedByNamespace = self::groupFunctionsByNamespace($exposedFunctions, $signatures);
 
         $statements = array_map(
             static fn (string $namespace) => self::createNamespacedFunctionAliasStatement(
@@ -297,11 +358,12 @@ final class ScoperAutoloadGenerator
     }
 
     /**
-     * @param list<array{string, string}> $exposedFunctions
+     * @param list<array{string, string}>           $exposedFunctions
+     * @param array<string, FunctionAliasSignature> $signatures
      *
-     * @return array<string, list<array{string, string, string}>>
+     * @return array<string, list<array{string, string, string, FunctionAliasSignature|null}>>
      */
-    private static function groupFunctionsByNamespace(array $exposedFunctions): array
+    private static function groupFunctionsByNamespace(array $exposedFunctions, array $signatures): array
     {
         $groupedFunctions = [];
 
@@ -311,14 +373,14 @@ final class ScoperAutoloadGenerator
             $namespace = $originalFQ->slice(0, -1);
             $functionName = null === $namespace ? $exposed : (string) $originalFQ->slice(-1, 1);
 
-            $groupedFunctions[(string) $namespace][] = [$exposed, $functionName, $prefix];
+            $groupedFunctions[(string) $namespace][] = [$exposed, $functionName, $prefix, $signatures[$exposed] ?? null];
         }
 
         return $groupedFunctions;
     }
 
     /**
-     * @param list<array{string, string, string}> $functions
+     * @param list<array{string, string, string, FunctionAliasSignature|null}> $functions
      */
     private static function createNamespacedFunctionAliasStatement(
         bool $wrapInNamespace,
@@ -344,16 +406,68 @@ final class ScoperAutoloadGenerator
         string $exposed,
         string $functionName,
         string $prefixed,
+        ?FunctionAliasSignature $signature,
     ): string {
+        $signature ??= new FunctionAliasSignature();
+
+        // TODO: remove __autoload once we remove support for PHP7.
+        [$parameters, $arguments] = '__autoload' === $functionName
+            ? ['$className', '$className']
+            : self::createFunctionAliasParametersAndArguments($signature);
+
         return sprintf(
             <<<'PHP'
-                if (!function_exists('%s')) { function %s(%s) { return \%s(...func_get_args()); } }
+                if (!function_exists('%s')) { function %s%s(%s) { return \%s(%s); } }
                 PHP,
             $exposed,
+            $signature->returnsByReference ? '&' : '',
             $functionName,
-            '__autoload' === $functionName ? '$className' : '',
+            $parameters,
             $prefixed,
+            $arguments,
         );
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    private static function createFunctionAliasParametersAndArguments(FunctionAliasSignature $signature): array
+    {
+        $parameters = [];
+        $arguments = [];
+        $names = [];
+
+        foreach ($signature->parameters as $parameter) {
+            $parameters[] = sprintf(
+                '%s%s$%s%s',
+                $parameter->byReference ? '&' : '',
+                $parameter->variadic ? '...' : '',
+                $parameter->name,
+                null === $parameter->defaultValue ? '' : ' = '.$parameter->defaultValue,
+            );
+            $arguments[] = ($parameter->variadic ? '...$' : '$').$parameter->name;
+            $names[] = $parameter->name;
+        }
+
+        $parameterCount = count($signature->parameters);
+        $endsWithVariadicParameter = $parameterCount > 0
+            && $signature->parameters[$parameterCount - 1]->variadic;
+
+        if (!$endsWithVariadicParameter) {
+            $variadicName = 'args';
+
+            while (in_array($variadicName, $names, true)) {
+                $variadicName .= '_';
+            }
+
+            $parameters[] = '...$'.$variadicName;
+            $arguments[] = '...$'.$variadicName;
+        }
+
+        return [
+            implode(', ', $parameters),
+            implode(', ', $arguments),
+        ];
     }
 
     /**

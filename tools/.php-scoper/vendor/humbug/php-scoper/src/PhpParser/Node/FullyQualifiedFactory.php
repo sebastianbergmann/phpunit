@@ -21,6 +21,8 @@ use PhpParser\Node\Name\FullyQualified;
 
 /**
  * @phpstan-import-type Attributes from NameFactory
+ *
+ * @internal
  */
 final class FullyQualifiedFactory
 {

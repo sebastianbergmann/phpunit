@@ -18,26 +18,24 @@ use Exception;
 use Humbug\PhpScoper\Configuration\Throwable\InvalidConfiguration;
 use Humbug\PhpScoper\Configuration\Throwable\InvalidConfigurationFile;
 use Humbug\PhpScoper\Configuration\Throwable\InvalidConfigurationValue;
-use Humbug\PhpScoper\Patcher\ComposerPatcher;
 use Humbug\PhpScoper\Patcher\Patcher;
-use Humbug\PhpScoper\Patcher\PatcherChain;
-use Humbug\PhpScoper\Patcher\SymfonyParentTraitPatcher;
-use Humbug\PhpScoper\Patcher\SymfonyPatcher;
+use Humbug\PhpScoper\Patcher\PatcherFactory;
+use InvalidArgumentException;
 use PhpParser\PhpVersion;
 use SplFileInfo;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Finder\Finder;
 use function array_filter;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_unique;
-use function array_unshift;
 use function bin2hex;
 use function dirname;
 use function file_exists;
-use function Humbug\PhpScoper\chain;
 use function is_array;
+use function is_bool;
 use function is_callable;
 use function is_dir;
 use function is_file;
@@ -52,6 +50,9 @@ use function trim;
 use const DIRECTORY_SEPARATOR;
 
 /**
+ * Creates the configuration from a configuration file or from the defaults
+ * when there is none.
+ *
  * @phpstan-import-type PatcherCallable from Patcher
  */
 final readonly class ConfigurationFactory
@@ -61,6 +62,7 @@ final readonly class ConfigurationFactory
     public function __construct(
         private Filesystem $fileSystem,
         private SymbolsConfigurationFactory $symbolsConfigurationFactory,
+        private PatcherFactory $patcherFactory,
     ) {
     }
 
@@ -77,7 +79,9 @@ final readonly class ConfigurationFactory
         self::validateConfigKeys($config);
 
         $prefix = self::retrievePrefix($config);
-        $outputDir = self::retrieveOutputDir($config);
+        $outputDir = null === $path
+            ? null
+            : self::retrieveOutputDir(dirname($path), $config);
 
         $excludedFiles = null === $path
             ? []
@@ -86,17 +90,15 @@ final readonly class ConfigurationFactory
                 $config,
             );
 
-        $patchers = self::retrievePatchers($config);
-
-        array_unshift($patchers, new SymfonyPatcher());
-        array_unshift($patchers, new SymfonyParentTraitPatcher());
-        array_unshift($patchers, new ComposerPatcher());
+        $patcher = $this->patcherFactory->createPatcher(
+            self::retrievePatchers($config),
+        );
 
         $symbolsConfiguration = $this->symbolsConfigurationFactory->createSymbolsConfiguration($config);
 
         $finders = self::retrieveFinders($config);
         $filesFromPaths = self::retrieveFilesFromPaths($paths);
-        $filesWithContents = self::retrieveFilesWithContents(chain($filesFromPaths, ...$finders));
+        $filesWithContents = self::retrieveFilesWithContents($filesFromPaths, ...$finders);
 
         return new Configuration(
             $path,
@@ -105,8 +107,9 @@ final readonly class ConfigurationFactory
             self::retrievePhpVersion($config),
             $filesWithContents,
             self::retrieveFilesWithContents($excludedFiles),
-            new PatcherChain($patchers),
+            $patcher,
             $symbolsConfiguration,
+            self::retrievePreserveFormatting($config),
         );
     }
 
@@ -116,10 +119,8 @@ final readonly class ConfigurationFactory
     public function createWithPaths(Configuration $config, array $paths): Configuration
     {
         $filesWithContents = self::retrieveFilesWithContents(
-            chain(
-                self::retrieveFilesFromPaths(
-                    array_unique($paths),
-                ),
+            self::retrieveFilesFromPaths(
+                array_unique($paths),
             ),
         );
 
@@ -209,13 +210,39 @@ final readonly class ConfigurationFactory
     }
 
     /**
-     * @return non-empty-string|null
+     * @throws InvalidConfigurationValue
      */
-    private static function retrieveOutputDir(array $config): ?string
+    private static function retrievePreserveFormatting(array $config): bool
+    {
+        $preserveFormatting = $config[ConfigurationKeys::PRESERVE_FORMATTING_KEYWORD] ?? true;
+
+        if (!is_bool($preserveFormatting)) {
+            throw InvalidConfigurationValue::forInvalidPreserveFormattingType($preserveFormatting);
+        }
+
+        return $preserveFormatting;
+    }
+
+    /**
+     * @param non-empty-string $dirPath Absolute path of the directory containing the configuration file.
+     *
+     * @return non-empty-string|null Absolute canonical path, a relative path being relative to the configuration file directory.
+     */
+    private static function retrieveOutputDir(string $dirPath, array $config): ?string
     {
         $outputDir = trim((string) ($config[ConfigurationKeys::OUTPUT_DIR_KEYWORD] ?? ''));
 
-        return '' === $outputDir ? null : $outputDir;
+        if ('' === $outputDir) {
+            return null;
+        }
+
+        $absoluteOutputDir = Path::makeAbsolute($outputDir, $dirPath);
+
+        if ('' === $absoluteOutputDir) {
+            throw new InvalidArgumentException('Cannot make the output directory absolute with an empty base path.');
+        }
+
+        return $absoluteOutputDir;
     }
 
     /**
@@ -360,30 +387,32 @@ final readonly class ConfigurationFactory
     }
 
     /**
-     * @param iterable<SplFileInfo|string> $files
+     * @param iterable<SplFileInfo|string> ...$fileIterables
      *
      * @throws InvalidConfigurationValue
      *
      * @return array<string, array{string, string}> Array of tuple with the first argument being the file path and the second its contents
      */
-    private static function retrieveFilesWithContents(iterable $files): array
+    private static function retrieveFilesWithContents(iterable ...$fileIterables): array
     {
         $filesWithContents = [];
 
-        foreach ($files as $filePathOrFileInfo) {
-            $filePath = $filePathOrFileInfo instanceof SplFileInfo
-                ? $filePathOrFileInfo->getRealPath()
-                : realpath($filePathOrFileInfo);
+        foreach ($fileIterables as $files) {
+            foreach ($files as $filePathOrFileInfo) {
+                $filePath = $filePathOrFileInfo instanceof SplFileInfo
+                    ? $filePathOrFileInfo->getRealPath()
+                    : realpath($filePathOrFileInfo);
 
-            if (!$filePath) {
-                throw InvalidConfigurationValue::forFileNotFound((string) $filePathOrFileInfo);
+                if (!$filePath) {
+                    throw InvalidConfigurationValue::forFileNotFound((string) $filePathOrFileInfo);
+                }
+
+                if (!is_readable($filePath)) {
+                    throw InvalidConfigurationValue::forUnreadableFile($filePath);
+                }
+
+                $filesWithContents[$filePath] = [$filePath, file_get_contents($filePath)];
             }
-
-            if (!is_readable($filePath)) {
-                throw InvalidConfigurationValue::forUnreadableFile($filePath);
-            }
-
-            $filesWithContents[$filePath] = [$filePath, file_get_contents($filePath)];
         }
 
         return $filesWithContents;

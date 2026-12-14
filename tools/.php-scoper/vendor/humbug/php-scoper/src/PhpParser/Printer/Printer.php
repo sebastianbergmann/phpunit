@@ -17,6 +17,9 @@ namespace Humbug\PhpScoper\PhpParser\Printer;
 use PhpParser\Node;
 use PhpParser\Token;
 
+/**
+ * @internal
+ */
 interface Printer
 {
     /**

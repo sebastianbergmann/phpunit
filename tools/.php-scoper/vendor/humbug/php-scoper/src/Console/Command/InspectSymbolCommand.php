@@ -21,9 +21,9 @@ use Fidry\Console\ExitCode;
 use Fidry\Console\IO;
 use Humbug\PhpScoper\Configuration\Configuration;
 use Humbug\PhpScoper\Configuration\ConfigurationFactory;
-use Humbug\PhpScoper\Console\ConfigLoader;
-use Humbug\PhpScoper\Symbol\EnrichedReflector;
-use Humbug\PhpScoper\Symbol\EnrichedReflectorFactory;
+use Humbug\PhpScoper\Console\ConfigurationLoader;
+use Humbug\PhpScoper\Symbol\Reflector\ConfigurationSymbolReflectorFactory;
+use Humbug\PhpScoper\Symbol\Reflector\SymbolReflector;
 use InvalidArgumentException;
 use Symfony\Component\Console\Application as DummyApplication;
 use Symfony\Component\Console\Input\InputArgument;
@@ -51,7 +51,7 @@ final readonly class InspectSymbolCommand implements Command
     public function __construct(
         private Filesystem $fileSystem,
         private ConfigurationFactory $configFactory,
-        private EnrichedReflectorFactory $enrichedReflectorFactory,
+        private ConfigurationSymbolReflectorFactory $symbolReflectorFactory,
     ) {
     }
 
@@ -60,8 +60,8 @@ final readonly class InspectSymbolCommand implements Command
         return new CommandConfiguration(
             'inspect-symbol',
             'Checks the given symbol for a given configuration. Helpful to have an insight on how PHP-Scoper will interpret this symbol',
-            '',
-            [
+            help: '',
+            arguments: [
                 new InputArgument(
                     self::SYMBOL_ARG,
                     InputArgument::REQUIRED,
@@ -77,7 +77,7 @@ final readonly class InspectSymbolCommand implements Command
                     SymbolType::ANY_TYPE->value,
                 ),
             ],
-            [
+            options: [
                 ChangeableDirectory::createOption(),
                 new InputOption(
                     self::CONFIG_FILE_OPT,
@@ -90,9 +90,8 @@ final readonly class InspectSymbolCommand implements Command
                 ),
                 new InputOption(
                     self::NO_CONFIG_OPT,
-                    null,
-                    InputOption::VALUE_NONE,
-                    'Do not look for a configuration file.',
+                    mode: InputOption::VALUE_NONE,
+                    description: 'Do not look for a configuration file.',
                 ),
             ],
         );
@@ -112,7 +111,7 @@ final readonly class InspectSymbolCommand implements Command
         $symbolType = self::getSymbolType($io);
         $config = $this->retrieveConfig($io, $cwd);
 
-        $enrichedReflector = $this->enrichedReflectorFactory->create(
+        $symbolReflector = $this->symbolReflectorFactory->create(
             $config->getSymbolsConfiguration(),
         );
 
@@ -121,7 +120,7 @@ final readonly class InspectSymbolCommand implements Command
             $symbol,
             $symbolType,
             $config->getPath(),
-            $enrichedReflector,
+            $symbolReflector,
         );
 
         return ExitCode::SUCCESS;
@@ -137,7 +136,7 @@ final readonly class InspectSymbolCommand implements Command
 
     private function retrieveConfig(IO $io, string $cwd): Configuration
     {
-        $configLoader = new ConfigLoader(
+        $configLoader = new ConfigurationLoader(
             new CommandRegistry(new DummyApplication()),
             $this->fileSystem,
             $this->configFactory,
@@ -158,15 +157,15 @@ final readonly class InspectSymbolCommand implements Command
                 $io->getInput(),
                 new NullOutput(),
             ),
-            '',
-            $noConfig,
-            $configFilePath,
-            ConfigurationFactory::DEFAULT_FILE_NAME,
+            prefix: '',
+            noConfig: $noConfig,
+            configFilePath: $configFilePath,
+            defaultConfigFilePath: ConfigurationFactory::DEFAULT_FILE_NAME,
             // We do not want the init command to be triggered if there is no
             // config file.
-            true,
-            [__FILE__],
-            getcwd(),
+            isInitCommandExecuted: true,
+            paths: [__FILE__],
+            cwd: getcwd(),
         );
     }
 
@@ -191,7 +190,7 @@ final readonly class InspectSymbolCommand implements Command
         string $symbol,
         SymbolType $type,
         ?string $configPath,
-        EnrichedReflector $reflector,
+        SymbolReflector $reflector,
     ): void {
         self::printDocBlock($io);
         self::printConfigLoaded($io, $configPath);
@@ -209,15 +208,18 @@ final readonly class InspectSymbolCommand implements Command
     private static function printDocBlock(IO $io): void
     {
         $io->writeln([
-            'Internal (configured via the `excluded-*` settings) are treated as PHP native symbols, i.e. will remain untouched.',
-            'Exposed symbols (configured via the `expose-*` settings) will be prefixed but aliased to its original symbol.',
-            'If a symbol is neither internal or exposed, it will be prefixed and not aliased',
+            'The usages of internal symbols (PHP native symbols or symbols configured via the `exclude-classes`, `exclude-functions` and `exclude-constants` settings) are left untouched.',
+            'Exposed symbols (configured via the `expose-*` settings) are prefixed but aliased to their original symbol.',
+            'Symbols that are neither internal nor exposed are prefixed and not aliased.',
+            'The internal status does not take excluded namespaces (configured via the `exclude-namespaces` setting) into account; a symbol in an excluded namespace is reported as not exposed.',
             '',
             'For more information, see:',
         ]);
         $io->listing([
-            '<href=https://github.com/humbug/php-scoper/blob/master/docs/configuration.md#excluded-symbols>Doc link for excluded symbols</>',
-            '<href=https://github.com/humbug/php-scoper/blob/master/docs/configuration.md#exposed-symbols>Doc link for exposed symbols</>',
+            '<href=https://github.com/humbug/php-scoper/blob/main/docs/configuration.md#symbols>Symbols</>',
+            '<href=https://github.com/humbug/php-scoper/blob/main/docs/configuration.md#internal-symbols>Internal symbols</>',
+            '<href=https://github.com/humbug/php-scoper/blob/main/docs/configuration.md#excluded-symbols>Excluded symbols</>',
+            '<href=https://github.com/humbug/php-scoper/blob/main/docs/configuration.md#exposed-symbols>Exposed symbols</>',
         ]);
     }
 
@@ -253,7 +255,7 @@ final readonly class InspectSymbolCommand implements Command
     private static function printAnyTypeSymbol(
         IO $io,
         string $symbol,
-        EnrichedReflector $reflector,
+        SymbolReflector $reflector,
     ): void {
         foreach (SymbolType::getAllSpecificTypes() as $specificType) {
             $io->writeln(
@@ -271,7 +273,7 @@ final readonly class InspectSymbolCommand implements Command
         IO $io,
         string $symbol,
         SymbolType $type,
-        EnrichedReflector $reflector,
+        SymbolReflector $reflector,
     ): void {
         [$internal, $exposed] = self::determineSymbolStatus(
             $symbol,
@@ -297,7 +299,7 @@ final readonly class InspectSymbolCommand implements Command
     private static function determineSymbolStatus(
         string $symbol,
         SymbolType $type,
-        EnrichedReflector $reflector,
+        SymbolReflector $reflector,
     ): array {
         return match ($type) {
             SymbolType::CLASS_TYPE => [

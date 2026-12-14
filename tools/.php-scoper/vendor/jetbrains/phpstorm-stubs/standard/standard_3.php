@@ -1009,6 +1009,7 @@ function get_magic_quotes_gpc(): int {}
  * Gets the current active configuration setting of magic_quotes_runtime
  * @link https://php.net/manual/en/function.get-magic-quotes-runtime.php
  * @return int 0 if magic quotes runtime is off, 1 otherwise.
+ * @removed 8.0
  */
 #[Deprecated(since: '7.4')]
 function get_magic_quotes_runtime(): int {}
@@ -1125,4 +1126,5 @@ function error_log(string $message, int $message_type = 0, ?string $destination 
  * @return mixed
  * @since 8.6
  */
+#[Pure]
 function clamp(mixed $value, mixed $min, mixed $max): mixed {}
