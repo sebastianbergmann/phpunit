@@ -2,6 +2,7 @@
 
 namespace PHPStan\Type\PHPUnit\Assert;
 
+use ArrayAccess;
 use Closure;
 use Countable;
 use EmptyIterator;
@@ -21,7 +22,12 @@ use PHPStan\Analyser\SpecifiedTypes;
 use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\Type\FloatType;
+use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\StringType;
+use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 use PHPStan\Type\UnionType;
 use ReflectionObject;
 use function array_key_exists;
@@ -101,14 +107,64 @@ class AssertTypeSpecifyingExtensionHelper
 			return new SpecifiedTypes([], []);
 		}
 
-		[$trimmedName] = self::trimName($name);
+		[$trimmedName, $isNegated] = self::trimName($name);
 		$bypassAlwaysTrueIssue = in_array($trimmedName, self::$resolversCausingAlwaysTrue, true);
 
-		return $typeSpecifier->specifyTypesInCondition(
+		$specifiedTypes = $typeSpecifier->specifyTypesInCondition(
 			$scope,
 			$expression,
 			TypeSpecifierContext::createTruthy(),
-		)->setRootExpr($bypassAlwaysTrueIssue ? new Expr\BinaryOp\BooleanAnd($expression, new Expr\Variable('nonsense')) : $expression);
+		);
+		if ($trimmedName === 'ArrayHasKey' && !$isNegated) {
+			$specifiedTypes = self::narrowToAssertedArrayAccess($typeSpecifier, $scope, $specifiedTypes, $args[1]->value);
+		}
+
+		return $specifiedTypes->setRootExpr($bypassAlwaysTrueIssue ? new Expr\BinaryOp\BooleanAnd($expression, new Expr\Variable('nonsense')) : $expression);
+	}
+
+	/**
+	 * `instanceof ArrayAccess` narrows a value of an unknown type to ArrayAccess<*, *>,
+	 * which the next assertion would not accept. An ArrayAccess the assertion passed
+	 * but would not accept is narrowed to the ArrayAccess<array-key, mixed> it takes.
+	 */
+	private static function narrowToAssertedArrayAccess(
+		TypeSpecifier $typeSpecifier,
+		Scope $scope,
+		SpecifiedTypes $specifiedTypes,
+		Expr $array
+	): SpecifiedTypes
+	{
+		$assertedArrayAccess = new GenericObjectType(ArrayAccess::class, [
+			new UnionType([new IntegerType(), new StringType()]),
+			new MixedType(),
+		]);
+
+		foreach ($specifiedTypes->getSureTypes() as [$expr, $type]) {
+			if ($expr !== $array) {
+				continue;
+			}
+
+			$narrowedTypes = [];
+			foreach (TypeUtils::flattenTypes($type) as $innerType) {
+				if (
+					$innerType->getObjectClassNames() === [ArrayAccess::class]
+					&& $innerType->isSuperTypeOf($assertedArrayAccess)->yes()
+					&& !$assertedArrayAccess->accepts($innerType, true)->yes()
+				) {
+					$innerType = $assertedArrayAccess;
+				}
+				$narrowedTypes[] = $innerType;
+			}
+
+			return $specifiedTypes->unionWith($typeSpecifier->create(
+				$array,
+				TypeCombinator::union(...$narrowedTypes),
+				TypeSpecifierContext::createTruthy(),
+				$scope,
+			));
+		}
+
+		return $specifiedTypes;
 	}
 
 	/**

@@ -105,7 +105,7 @@ class ShouldCallParentMethodsRule implements Rule
 	private function hasParentClassCall(array $stmts, string $methodName): bool
 	{
 		return $this->findInMethodScope($stmts, static fn (Node $node): bool => $node instanceof Node\Expr\StaticCall
-				&& !$node->isFirstClassCallable()
+				&& !$node->isPartialFunctionApplication()
 				&& $node->class instanceof Node\Name
 				&& $node->class->toLowerString() === 'parent'
 				&& $node->name instanceof Node\Identifier
