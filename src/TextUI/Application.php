@@ -78,6 +78,7 @@ use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Extension\ExtensionFacade;
 use PHPUnit\Runner\Filter\Factory;
 use PHPUnit\Runner\GarbageCollection\GarbageCollectionHandler;
+use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\PhpConfiguration\PhpConfigurationChecker;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 use PHPUnit\Runner\Preloader;
@@ -1163,6 +1164,7 @@ final readonly class Application
             $testRunHistory,
             new TestSuiteFilterProcessor($this->emitter)->filter($configuration, $selectedTests),
             new ProcessIsolation($this->emitter),
+            new Exclusivity,
             $configuration->numberOfParallelWorkers(),
         )->estimate($testSuite);
 

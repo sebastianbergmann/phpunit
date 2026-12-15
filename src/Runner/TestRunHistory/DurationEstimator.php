@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestRunner\ProcessIsolation;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Framework\TestSuiteIterator;
 use PHPUnit\Runner\Filter\Factory;
+use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\Parallel\WorkUnit;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 
@@ -40,6 +41,7 @@ final class DurationEstimator
      */
     private readonly ?Factory $filter;
     private readonly ProcessIsolation $processIsolation;
+    private readonly Exclusivity $exclusivity;
 
     /**
      * @var positive-int
@@ -77,13 +79,27 @@ final class DurationEstimator
     private float $durationInMainProcess = 0.0;
 
     /**
+     * No other test is run while the tests of a test class are run that has a
+     * test that must not be run in parallel.
+     *
+     * @var non-negative-int
+     */
+    private int $numberOfExclusiveTests = 0;
+
+    /**
+     * The duration of the test classes that are run alone.
+     */
+    private float $durationOfExclusiveTestClasses = 0.0;
+
+    /**
      * @param positive-int $numberOfWorkers
      */
-    public function __construct(TestRunHistory $testRunHistory, ?Factory $filter, ProcessIsolation $processIsolation, int $numberOfWorkers)
+    public function __construct(TestRunHistory $testRunHistory, ?Factory $filter, ProcessIsolation $processIsolation, Exclusivity $exclusivity, int $numberOfWorkers)
     {
         $this->testRunHistory   = $testRunHistory;
         $this->filter           = $filter;
         $this->processIsolation = $processIsolation;
+        $this->exclusivity      = $exclusivity;
         $this->numberOfWorkers  = $numberOfWorkers;
     }
 
@@ -98,6 +114,8 @@ final class DurationEstimator
         $this->durationOfLongestUnit            = 0.0;
         $this->numberOfTestsInSeparateProcesses = 0;
         $this->durationInMainProcess            = 0.0;
+        $this->numberOfExclusiveTests           = 0;
+        $this->durationOfExclusiveTestClasses   = 0.0;
 
         $duration = $this->durationOfTestSuite($testSuite);
 
@@ -109,9 +127,12 @@ final class DurationEstimator
         // started before it can run tests: this is how long running the tests
         // in parallel takes at least. The test classes that are run in the
         // main process are run one after another, alongside the workers.
+        // Nothing is run alongside the test classes that are run alone.
         if ($this->numberOfWorkers > 1) {
-            $duration = max(
-                ($duration - $this->durationInMainProcess) / $this->numberOfWorkers,
+            $durationOfWorkers = $duration - $this->durationInMainProcess - $this->durationOfExclusiveTestClasses;
+
+            $duration = $this->durationOfExclusiveTestClasses + max(
+                $durationOfWorkers / $this->numberOfWorkers,
                 $this->durationOfLongestUnit,
                 $this->durationInMainProcess,
             );
@@ -131,6 +152,8 @@ final class DurationEstimator
         $duration                               = 0.0;
         $numberOfKnownTestsBefore               = $this->numberOfKnownTests;
         $numberOfTestsInSeparateProcessesBefore = $this->numberOfTestsInSeparateProcesses;
+        $numberOfExclusiveTestsBefore           = $this->numberOfExclusiveTests;
+        $durationOfLongestUnitBefore            = $this->durationOfLongestUnit;
 
         foreach ($iterator as $test) {
             if ($test instanceof TestSuite) {
@@ -146,6 +169,16 @@ final class DurationEstimator
         // of its tests is run
         if ($testSuite->isForTestClass() && $this->numberOfKnownTests > $numberOfKnownTestsBefore) {
             $duration += $this->testRunHistory->time(TestRunHistoryId::fromTestClass($testSuite->name()));
+        }
+
+        // a test class that is run alone is not one of the units that the
+        // workers run at the same time, and neither are the repetitions and
+        // the attempts of its tests
+        if ($testSuite->isForTestClass() && $this->numberOfExclusiveTests > $numberOfExclusiveTestsBefore) {
+            $this->durationOfExclusiveTestClasses += $duration;
+            $this->durationOfLongestUnit = $durationOfLongestUnitBefore;
+
+            return $duration;
         }
 
         if ($testSuite->isForTestClass() && $this->numberOfTestsInSeparateProcesses > $numberOfTestsInSeparateProcessesBefore) {
@@ -167,8 +200,14 @@ final class DurationEstimator
 
         $duration = $this->recordedDuration(TestRunHistoryId::fromReorderable($test));
 
-        if ($test instanceof TestCase && $this->processIsolation->isRequestedFor($test)) {
-            $this->numberOfTestsInSeparateProcesses++;
+        if ($this->numberOfWorkers > 1 && $test instanceof TestCase) {
+            if ($this->processIsolation->isRequestedFor($test)) {
+                $this->numberOfTestsInSeparateProcesses++;
+            }
+
+            if ($this->exclusivity->isRequestedFor($test)) {
+                $this->numberOfExclusiveTests++;
+            }
         }
 
         if ($test instanceof PhptTestCase) {

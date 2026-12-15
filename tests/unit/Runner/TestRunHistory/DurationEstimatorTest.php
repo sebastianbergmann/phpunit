@@ -19,7 +19,10 @@ use PHPUnit\Framework\TestRunner\ProcessIsolation;
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Runner\Filter\Factory;
+use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
+use PHPUnit\TestFixture\ParallelExclusivity\Attribute\ExclusiveClassTest;
+use PHPUnit\TestFixture\ParallelExclusivity\Attribute\MethodTest;
 use PHPUnit\TestFixture\ParallelWorker\WorkerFirstTest;
 use PHPUnit\TestFixture\ParallelWorker\WorkerSecondTest;
 
@@ -31,14 +34,14 @@ final class DurationEstimatorTest extends TestCase
 {
     public function testDoesNotEstimateWhenNothingIsKnownAboutTheTests(): void
     {
-        $this->assertNull(new DurationEstimator($this->testRunHistory(), null, $this->processIsolation(), 1)->estimate($this->testSuite()));
+        $this->assertNull(new DurationEstimator($this->testRunHistory(), null, $this->processIsolation(), new Exclusivity, 1)->estimate($this->testSuite()));
     }
 
     public function testDoesNotEstimateWhenThereAreNoTests(): void
     {
         $testSuite = TestSuite::empty('empty', $this->createStub(Emitter::class));
 
-        $this->assertNull(new DurationEstimator($this->testRunHistory(), null, $this->processIsolation(), 1)->estimate($testSuite));
+        $this->assertNull(new DurationEstimator($this->testRunHistory(), null, $this->processIsolation(), new Exclusivity, 1)->estimate($testSuite));
     }
 
     public function testAddsUpRecordedDurations(): void
@@ -125,7 +128,7 @@ final class DurationEstimatorTest extends TestCase
 
         $filter->addIncludeNameFilter('testThatFails');
 
-        $estimate = new DurationEstimator($testRunHistory, $filter, $this->processIsolation(), 1)->estimate($this->testSuite());
+        $estimate = new DurationEstimator($testRunHistory, $filter, $this->processIsolation(), new Exclusivity, 1)->estimate($this->testSuite());
 
         $this->assertNotNull($estimate);
         $this->assertSame(2.0, $estimate->seconds());
@@ -169,7 +172,7 @@ final class DurationEstimatorTest extends TestCase
         $testRunHistory->setTime($this->third(), 1.0);
         $testRunHistory->setTime(TestRunHistoryId::fromReorderable($phpt), 10.0);
 
-        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), 4)->estimate($testSuite);
+        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), new Exclusivity, 4)->estimate($testSuite);
 
         $this->assertNotNull($estimate);
         $this->assertSame(10.0, $estimate->seconds());
@@ -216,6 +219,61 @@ final class DurationEstimatorTest extends TestCase
         $this->assertEstimateWithTestInSeparateProcess(7.0, $testRunHistory, 1);
     }
 
+    public function testNothingIsRunAlongsideTestClassThatMustNotBeRunInParallel(): void
+    {
+        $testRunHistory = $this->testRunHistory();
+
+        $testRunHistory->setTime(TestRunHistoryId::fromTestClassAndMethodName(ExclusiveClassTest::class, 'testOne'), 16.0);
+        $testRunHistory->setTime($this->first(), 4.0);
+        $testRunHistory->setTime($this->second(), 2.0);
+        $testRunHistory->setTime($this->third(), 2.0);
+
+        $this->assertEstimateWithTestThatMustNotBeRunInParallel(20.0, $testRunHistory, new ExclusiveClassTest('testOne'));
+    }
+
+    public function testNothingIsRunAlongsideTestClassWithTestMethodThatMustNotBeRunInParallel(): void
+    {
+        $testRunHistory = $this->testRunHistory();
+
+        $testRunHistory->setTime(TestRunHistoryId::fromTestClassAndMethodName(MethodTest::class, 'testTwo'), 16.0);
+        $testRunHistory->setTime($this->first(), 4.0);
+        $testRunHistory->setTime($this->second(), 2.0);
+        $testRunHistory->setTime($this->third(), 2.0);
+
+        $this->assertEstimateWithTestThatMustNotBeRunInParallel(20.0, $testRunHistory, new MethodTest('testTwo'));
+    }
+
+    public function testNothingIsRunAlongsideTestInSeparateProcessThatMustNotBeRunInParallel(): void
+    {
+        $testRunHistory = $this->testRunHistory();
+
+        $testRunHistory->setTime(TestRunHistoryId::fromTestClassAndMethodName(ExclusiveClassTest::class, 'testOne'), 16.0);
+        $testRunHistory->setTime($this->first(), 4.0);
+        $testRunHistory->setTime($this->second(), 2.0);
+        $testRunHistory->setTime($this->third(), 2.0);
+
+        $test = new ExclusiveClassTest('testOne');
+        $test->setRunTestInSeparateProcess(true);
+
+        $this->assertEstimateWithTestThatMustNotBeRunInParallel(20.0, $testRunHistory, $test);
+    }
+
+    private function assertEstimateWithTestThatMustNotBeRunInParallel(float $seconds, TestRunHistory $testRunHistory, TestCase $test): void
+    {
+        $exclusive = TestSuite::forTestClass($test::class, $this->createStub(Emitter::class));
+
+        $exclusive->addTest($test);
+
+        $testSuite = $this->testSuite();
+
+        $testSuite->addTest($exclusive);
+
+        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), new Exclusivity, 2)->estimate($testSuite);
+
+        $this->assertNotNull($estimate);
+        $this->assertSame($seconds, $estimate->seconds());
+    }
+
     /**
      * @param positive-int $numberOfWorkers
      */
@@ -243,7 +301,7 @@ final class DurationEstimatorTest extends TestCase
         $testSuite->addTest($first);
         $testSuite->addTest($second);
 
-        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), $numberOfWorkers)->estimate($testSuite);
+        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), new Exclusivity, $numberOfWorkers)->estimate($testSuite);
 
         $this->assertNotNull($estimate);
         $this->assertSame($seconds, $estimate->seconds());
@@ -255,7 +313,7 @@ final class DurationEstimatorTest extends TestCase
      */
     private function assertEstimate(float $seconds, int $numberOfTestsNotRunBefore, TestRunHistory $testRunHistory, int $numberOfWorkers = 1): void
     {
-        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), $numberOfWorkers)->estimate($this->testSuite());
+        $estimate = new DurationEstimator($testRunHistory, null, $this->processIsolation(), new Exclusivity, $numberOfWorkers)->estimate($this->testSuite());
 
         $this->assertNotNull($estimate);
         $this->assertSame($seconds, $estimate->seconds());

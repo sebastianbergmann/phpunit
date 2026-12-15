@@ -13,7 +13,6 @@ use function assert;
 use function class_exists;
 use function count;
 use function explode;
-use function get_parent_class;
 use function in_array;
 use function is_subclass_of;
 use function spl_object_id;
@@ -32,10 +31,10 @@ use PHPUnit\Framework\TestRunner\ProcessIsolation;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Metadata\Api\Dependencies;
 use PHPUnit\Metadata\Api\Requirements;
-use PHPUnit\Metadata\Parser\Registry as MetadataRegistry;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception as PhptException;
 use PHPUnit\Runner\Parallel\CompletedWorkUnit;
+use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\Parallel\PersistentWorker;
 use PHPUnit\Runner\Parallel\PhptRunner;
 use PHPUnit\Runner\Parallel\PhptWorkUnit;
@@ -228,6 +227,7 @@ final class ParallelTestRunner
         );
 
         $processIsolation = new ProcessIsolation(Event\Facade::emitter());
+        $exclusivity      = new Exclusivity;
 
         $runs           = [];
         $poolIsNeeded   = false;
@@ -248,7 +248,7 @@ final class ParallelTestRunner
                     $testCases = $this->testCasesOf($unit);
                 }
 
-                $mustNotRunInParallel     = $unit instanceof TestClassWorkUnit && $this->mustNotRunInParallel($unit, $testCases);
+                $mustNotRunInParallel     = $unit instanceof TestClassWorkUnit && $this->mustNotRunInParallel($testCases, $exclusivity);
                 $requiresProcessIsolation = $unit instanceof TestClassWorkUnit && $this->requiresProcessIsolation($testCases, $processIsolation);
 
                 // A unit that runs in the main process for a reason its
@@ -883,20 +883,10 @@ final class ParallelTestRunner
      *
      * @param list<TestCase> $testCases
      */
-    private function mustNotRunInParallel(TestClassWorkUnit $unit, array $testCases): bool
+    private function mustNotRunInParallel(array $testCases, Exclusivity $exclusivity): bool
     {
-        $className = $unit->className();
-
-        $class = $className;
-
-        do {
-            if (MetadataRegistry::parser()->forClass($class)->isDoNotRunInParallel()->isNotEmpty()) {
-                return true;
-            }
-        } while (($class = get_parent_class($class)) !== false);
-
         foreach ($testCases as $test) {
-            if (MetadataRegistry::parser()->forMethod($className, $test->name())->isDoNotRunInParallel()->isNotEmpty()) {
+            if ($exclusivity->isRequestedFor($test)) {
                 return true;
             }
         }
