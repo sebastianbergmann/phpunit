@@ -80,6 +80,7 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 Runtime:       %s
 Configuration: %s
 Impact:        every test is run: a bootstrap script changed since the test impact data was recorded
+Estimate:      less than a second
 
 Time: %s, Memory: %s
 

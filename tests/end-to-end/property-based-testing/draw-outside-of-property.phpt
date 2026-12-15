@@ -2,6 +2,7 @@
 draw() can only be used in a property
 --FILE--
 <?php declare(strict_types=1);
+$_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = __DIR__ . '/_files/DrawOutsideOfPropertyTest.php';
 

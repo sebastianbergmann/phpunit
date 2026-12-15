@@ -9,6 +9,7 @@ All notable changes of the PHPUnit 14.0 release series are documented in this fi
 * [#6784](https://github.com/sebastianbergmann/phpunit/pull/6784): [Parallel test execution](https://docs.phpunit.de/en/14.0/parallel-test-execution.html)
 * [#6919](https://github.com/sebastianbergmann/phpunit/pull/6919): [Test Impact Analysis](https://docs.phpunit.de/en/14.0/test-impact-analysis.html)
 * [#7052](https://github.com/sebastianbergmann/phpunit/pull/7052): [Property-Based Testing](https://docs.phpunit.de/en/14.0/property-based-testing.html)
+* An [estimate of how long running the tests will take](https://docs.phpunit.de/en/14.0/textui.html#textui-output-runtime-estimate) is printed before the first test is run
 
 ### Changed
 

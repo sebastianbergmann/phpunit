@@ -7,7 +7,7 @@ pcov.directory=tests/end-to-end/regression/5351/src/
 require __DIR__ . '/../../_files/skip-if-requires-code-coverage-driver.php';
 --FILE--
 <?php declare(strict_types=1);
-$cacheDirectory = sys_get_temp_dir() . '/phpunit-regression-5351';
+$cacheDirectory = sys_get_temp_dir() . '/phpunit-regression-5351-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
@@ -19,8 +19,11 @@ $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/5351/phpunit.xml';
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../../_files/delete_directory.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
+
+delete_directory($cacheDirectory);
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 

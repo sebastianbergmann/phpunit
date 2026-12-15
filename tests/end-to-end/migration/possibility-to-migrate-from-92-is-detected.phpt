@@ -4,7 +4,7 @@ Possibility to migrate XML configuration file from PHPUnit 9.2 format is detecte
 all
 --FILE--
 <?php declare(strict_types=1);
-$cacheDirectory = sys_get_temp_dir() . '/phpunit-migration-from-92-detected';
+$cacheDirectory = sys_get_temp_dir() . '/phpunit-migration-from-92-detected-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
@@ -15,8 +15,11 @@ $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/_files/possibility-to-migrate-from-92-is-detected/phpunit.xml';
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../../_files/delete_directory.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
+
+delete_directory($cacheDirectory);
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 

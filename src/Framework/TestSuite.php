@@ -655,6 +655,7 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
 
     /**
      * @phpstan-assert-if-true class-string<TestCase> $this->name
+     * @phpstan-assert-if-true =class-string<TestCase> $this->name()
      */
     public function isForTestClass(): bool
     {

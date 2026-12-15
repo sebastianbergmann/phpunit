@@ -50,6 +50,7 @@ use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Event\UnknownSubscriberTypeException;
 use PHPUnit\Framework\PropertyTestSuite;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\TestRunner\ProcessIsolation;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Framework\TestSuiteIterator;
 use PHPUnit\Logging\EventLogger;
@@ -106,6 +107,7 @@ use PHPUnit\Runner\TestIndex\NullTestFileSkipper;
 use PHPUnit\Runner\TestIndex\TestFileSkipper;
 use PHPUnit\Runner\TestIndex\TestIndex;
 use PHPUnit\Runner\TestRunHistory\DefaultTestRunHistory;
+use PHPUnit\Runner\TestRunHistory\DurationEstimator;
 use PHPUnit\Runner\TestRunHistory\NullTestRunHistory;
 use PHPUnit\Runner\TestRunHistory\TestRunHistory;
 use PHPUnit\Runner\TestRunHistory\TestRunHistoryHandler;
@@ -496,6 +498,10 @@ final readonly class Application
                 $this->writeRuntimeInformation($printer, $configuration);
                 $this->writeRandomSeedInformation($printer, $configuration, $testSuite, $selectedTests);
                 $this->writeTestSelectionInformation($printer, $configuration, $selection);
+
+                if ($started) {
+                    $this->writeDurationEstimate($printer, $configuration, $testSuite, $testRunHistory, $selectedTests);
+                }
 
                 $printer->print(PHP_EOL);
             }
@@ -1140,6 +1146,31 @@ final readonly class Application
         }
 
         return false;
+    }
+
+    /**
+     * @param ?list<non-empty-string> $selectedTests the tests that test impact analysis selected, when it selected any
+     */
+    private function writeDurationEstimate(Printer $printer, Configuration $configuration, TestSuite $testSuite, TestRunHistory $testRunHistory, ?array $selectedTests): void
+    {
+        if (!$configuration->recordTestRunHistory()) {
+            return;
+        }
+
+        $testRunHistory->load();
+
+        $estimate = new DurationEstimator(
+            $testRunHistory,
+            new TestSuiteFilterProcessor($this->emitter)->filter($configuration, $selectedTests),
+            new ProcessIsolation($this->emitter),
+            $configuration->numberOfParallelWorkers(),
+        )->estimate($testSuite);
+
+        if ($estimate === null) {
+            return;
+        }
+
+        $this->writeMessage($printer, 'Estimate', $estimate->asString());
     }
 
     private function registerLogfileWriters(Configuration $configuration): void

@@ -55,6 +55,7 @@ Runtime:       %s
 Configuration: %s
 Impact:        every test is run: %edeleted.php is not among the files that were recorded
 Recorded:      %s
+Estimate:      less than a second
 
 Time: %s, Memory: %s
 
