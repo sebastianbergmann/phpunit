@@ -522,4 +522,20 @@ final class IssueTriggerTest extends TestCase
         $this->assertSame('PHP runtime', $issueTrigger->calleeAsString());
         $this->assertSame('issue triggered by PHP runtime calling into PHP runtime', $issueTrigger->asString());
     }
+
+    public function testDoesNotHaveLocationOfCallerByDefault(): void
+    {
+        $issueTrigger = IssueTrigger::from(Code::ThirdParty, Code::FirstParty);
+
+        $this->assertNull($issueTrigger->callerFile());
+        $this->assertNull($issueTrigger->callerLine());
+    }
+
+    public function testMayHaveLocationOfCaller(): void
+    {
+        $issueTrigger = IssueTrigger::from(Code::ThirdParty, Code::FirstParty, 'caller.php', 2);
+
+        $this->assertSame('caller.php', $issueTrigger->callerFile());
+        $this->assertSame(2, $issueTrigger->callerLine());
+    }
 }

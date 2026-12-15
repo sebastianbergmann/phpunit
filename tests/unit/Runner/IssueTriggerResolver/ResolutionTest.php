@@ -84,4 +84,20 @@ final class ResolutionTest extends TestCase
         $this->assertSame('/path/to/callee.php', $resolution->callee());
         $this->assertSame('/path/to/caller.php', $resolution->caller());
     }
+
+    public function testDoesNotHaveCallerLineByDefault(): void
+    {
+        $resolution = new Resolution(null, '/path/to/caller.php');
+
+        $this->assertFalse($resolution->hasCallerLine());
+        $this->assertNull($resolution->callerLine());
+    }
+
+    public function testMayHaveCallerLine(): void
+    {
+        $resolution = new Resolution(null, '/path/to/caller.php', 2);
+
+        $this->assertTrue($resolution->hasCallerLine());
+        $this->assertSame(2, $resolution->callerLine());
+    }
 }

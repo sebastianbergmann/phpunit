@@ -56,7 +56,14 @@ unlink($logfile);
             ],
             "message": "message",
             "file": "%shelper.php",
-            "line": 12
+            "line": 12,
+            "callers": [
+                {
+                    "file": "%shelper.php",
+                    "line": 17,
+                    "count": 1
+                }
+            ]
         }
     ]
 }
