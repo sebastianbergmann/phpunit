@@ -21,9 +21,9 @@ Runtime:       PHP %s
 Random Seed:   1234
 
 setUpBeforeClass(): 453129364
+testTwo(): 1511467534
 provider(): 1852620888
 testThree(): 1193316594
-testTwo(): 1511467534
 testOne(): 1872927752
 Time: %s, Memory: %s
 

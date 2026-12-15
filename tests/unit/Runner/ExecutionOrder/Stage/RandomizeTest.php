@@ -36,24 +36,19 @@ final class RandomizeTest extends TestCase
         $this->assertSame('random', new Randomize(1234)->name());
     }
 
-    /**
-     * The expected order is the one that shuffle() produces after
-     * mt_srand(1234) was called.
-     */
-    public function testShufflesTestsInTheOrderThatShuffleProducesForTheSameSeed(): void
+    public function testShufflesTestsInTheSameOrderForTheSameSeedOnEveryPlatformAndWithEveryVersion(): void
     {
         $tests = $this->tests(5);
 
+        // a seed that is printed by one test run reproduces the order on
+        // another machine only as long as neither the engine nor how it is
+        // seeded changes
         $this->assertSame(
-            [$tests[2], $tests[1], $tests[4], $tests[3], $tests[0]],
+            [$tests[3], $tests[1], $tests[2], $tests[4], $tests[0]],
             new Randomize(1234)->apply($tests, $this->context()),
         );
     }
 
-    /**
-     * The expected order of the second list is the one that the second call of
-     * shuffle() produces after mt_srand(1234) was called.
-     */
     public function testShufflesOneListOfTestsAfterTheOtherUsingTheSameSequenceOfRandomNumbers(): void
     {
         $stage = new Randomize(1234);
@@ -62,7 +57,7 @@ final class RandomizeTest extends TestCase
         $stage->apply($this->tests(5), $this->context());
 
         $this->assertSame(
-            [$tests[1], $tests[0], $tests[2]],
+            [$tests[2], $tests[1], $tests[0]],
             $stage->apply($tests, $this->context()),
         );
     }

@@ -9,10 +9,11 @@
  */
 namespace PHPUnit\Runner\ExecutionOrder\Stage;
 
+use function hash;
 use PHPUnit\Framework\Test;
 use PHPUnit\Runner\ExecutionOrder\Context;
 use PHPUnit\Runner\ExecutionOrder\ReorderStage;
-use Random\Engine\Mt19937;
+use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
 
 /**
@@ -21,9 +22,9 @@ use Random\Randomizer;
  * random number generator that is global to the PHP process, which is seeded
  * for, and used by, the code under test.
  *
- * The Mt19937 engine is used because it shuffles exactly like shuffle() does
- * after mt_srand() was called with the same seed, which is how tests were
- * shuffled before: a seed results in the same order as it did then.
+ * A seed that is printed by one test run reproduces the order of the tests on
+ * another machine only as long as neither the engine nor how it is seeded
+ * changes.
  *
  * All test suites of a test run are shuffled by the same object, one after
  * the other, so the order of the tests of a test suite depends on the test
@@ -39,7 +40,7 @@ final readonly class Randomize implements ReorderStage
 
     public function __construct(int $seed)
     {
-        $this->randomizer = new Randomizer(new Mt19937($seed));
+        $this->randomizer = new Randomizer(new Xoshiro256StarStar(hash('sha256', (string) $seed, true)));
     }
 
     /**

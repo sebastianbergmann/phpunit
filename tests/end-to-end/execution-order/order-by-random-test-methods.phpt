@@ -7,7 +7,7 @@ $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--order-by';
 $_SERVER['argv'][] = 'random';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1758723977';
+$_SERVER['argv'][] = '7';
 $_SERVER['argv'][] = '--debug';
 $_SERVER['argv'][] = __DIR__ . '/fixture/test-classes-with-duration/FooTest.php';
 
