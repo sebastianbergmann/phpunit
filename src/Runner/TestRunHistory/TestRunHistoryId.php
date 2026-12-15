@@ -33,6 +33,18 @@ final readonly class TestRunHistoryId
     }
 
     /**
+     * Identifies what is recorded for a test class itself and not for one of
+     * its tests: the time that was spent in its before-first-test methods and
+     * in its after-last-test methods.
+     *
+     * @param class-string<TestCase> $testClass
+     */
+    public static function fromTestClass(string $testClass): self
+    {
+        return new self($testClass);
+    }
+
+    /**
      * For use in PHPUnit tests only!
      *
      * @param class-string<TestCase> $class

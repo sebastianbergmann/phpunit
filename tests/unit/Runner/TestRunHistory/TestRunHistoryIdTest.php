@@ -51,6 +51,14 @@ final class TestRunHistoryIdTest extends TestCase
         $this->assertSame('PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::testReorderableTestRunHistoryId', TestRunHistoryId::fromReorderable($reorderable)->asString());
     }
 
+    public function testFromTestClass(): void
+    {
+        $this->assertSame(
+            'PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest',
+            TestRunHistoryId::fromTestClass(self::class)->asString(),
+        );
+    }
+
     public function testFromTestClassAndMethodName(): void
     {
         $this->assertSame(

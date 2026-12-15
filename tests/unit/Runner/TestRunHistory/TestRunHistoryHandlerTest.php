@@ -15,6 +15,7 @@ use function uniqid;
 use function unlink;
 use Exception;
 use PHPUnit\Event\AbstractEventTestCase;
+use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\Counterexample;
 use PHPUnit\Event\Code\OtherFalsification;
 use PHPUnit\Event\Code\ThrowableBuilder;
@@ -27,6 +28,10 @@ use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
 use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
+use PHPUnit\Event\Test\AfterLastTestMethodCalled;
+use PHPUnit\Event\Test\AfterLastTestMethodFinished;
+use PHPUnit\Event\Test\BeforeFirstTestMethodCalled;
+use PHPUnit\Event\Test\BeforeFirstTestMethodFinished;
 use PHPUnit\Event\Test\ConsideredRisky;
 use PHPUnit\Event\Test\Errored;
 use PHPUnit\Event\Test\Failed;
@@ -562,6 +567,58 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $handler->testFinished(new Finished($this->telemetryInfoAt(13), $test, 1));
 
         $this->assertSame(3.0, $cache->time(TestRunHistoryId::fromTest($test)));
+    }
+
+    public function testRecordsTimeSpentInMethodsBeforeFirstTestAndAfterLastTestForTestClass(): void
+    {
+        $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
+
+        $first  = new ClassMethod(self::class, 'first');
+        $second = new ClassMethod(self::class, 'second');
+
+        $handler->beforeFirstTestMethodCalled(new BeforeFirstTestMethodCalled($this->telemetryInfoAt(10), self::class, $first));
+        $handler->beforeFirstTestMethodCalled(new BeforeFirstTestMethodCalled($this->telemetryInfoAt(11), self::class, $second));
+        $handler->beforeFirstTestMethodFinished(new BeforeFirstTestMethodFinished($this->telemetryInfoAt(13), self::class, $first, $second));
+
+        $this->assertSame(3.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
+
+        $handler->afterLastTestMethodCalled(new AfterLastTestMethodCalled($this->telemetryInfoAt(20), self::class, $first));
+        $handler->afterLastTestMethodFinished(new AfterLastTestMethodFinished($this->telemetryInfoAt(22), self::class, $first));
+
+        $this->assertSame(5.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
+    }
+
+    public function testDoesNotAddUpTimeSpentInMethodsBeforeFirstTestAndAfterLastTestOfTestClassThatIsRunMoreThanOnce(): void
+    {
+        $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
+
+        $method = new ClassMethod(self::class, 'method');
+
+        $handler->afterLastTestMethodCalled(new AfterLastTestMethodCalled($this->telemetryInfoAt(10), self::class, $method));
+        $handler->afterLastTestMethodFinished(new AfterLastTestMethodFinished($this->telemetryInfoAt(13), self::class, $method));
+        $handler->afterLastTestMethodCalled(new AfterLastTestMethodCalled($this->telemetryInfoAt(20), self::class, $method));
+        $handler->afterLastTestMethodFinished(new AfterLastTestMethodFinished($this->telemetryInfoAt(22), self::class, $method));
+
+        $this->assertSame(2.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
+    }
+
+    public function testDoesNotAttributeTimeSpentInMethodsBeforeFirstTestToAnotherTestClass(): void
+    {
+        $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
+
+        $method        = new ClassMethod(self::class, 'method');
+        $anotherMethod = new ClassMethod(SubscriberTest::class, 'method');
+
+        $handler->beforeFirstTestMethodCalled(new BeforeFirstTestMethodCalled($this->telemetryInfoAt(10), self::class, $method));
+        $handler->beforeFirstTestMethodFinished(new BeforeFirstTestMethodFinished($this->telemetryInfoAt(13), self::class, $method));
+        $handler->afterLastTestMethodCalled(new AfterLastTestMethodCalled($this->telemetryInfoAt(20), SubscriberTest::class, $anotherMethod));
+        $handler->afterLastTestMethodFinished(new AfterLastTestMethodFinished($this->telemetryInfoAt(22), SubscriberTest::class, $anotherMethod));
+
+        $this->assertSame(3.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
+        $this->assertSame(2.0, $cache->time(TestRunHistoryId::fromTestClass(SubscriberTest::class)));
     }
 
     /**
