@@ -15,6 +15,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * The test runner crashes (`An error occurred inside PHPUnit.`) when a test uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` and the value returned by the test it depends on references an object that has a virtual property without a set hook
 * PHP deprecations (`Creation of dynamic property DateInterval::$days is deprecated`, for instance) are triggered when a test uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` and the value returned by the test it depends on references a `DateInterval` object
 * The value that is passed to a test that uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` is not cloned correctly: an object in a private property of a parent class is not cloned when a child class declares a property of the same name, an object in a property that is declared by a class that extends `DateTime` or `DateTimeImmutable` is not cloned, an object that is referenced more than once is cloned more than once when the value references an `ArrayObject`, and an array element that is a reference is replaced with its clone in the value returned by the depended-upon test
+* Code coverage is not collected correctly for PHPT tests when both PCOV and Xdebug are loaded and PCOV is disabled (`pcov.enabled=0`): PCOV was enabled in the child process and then used there instead of Xdebug
 
 ## [13.5.2] - 2026-12-08
 

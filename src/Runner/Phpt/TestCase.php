@@ -76,6 +76,7 @@ use SebastianBergmann\CodeCoverage\Test\TestSize;
 use SebastianBergmann\CodeCoverage\Test\TestStatus;
 use SebastianBergmann\CodeCoverage\TestIdMissingException;
 use SebastianBergmann\CodeCoverage\UnintentionallyCoveredCodeException;
+use SebastianBergmann\Environment\Runtime;
 use staabm\SideEffectsDetector\SideEffect;
 use staabm\SideEffectsDetector\SideEffectsDetector;
 
@@ -1111,7 +1112,10 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
         // @codeCoverageIgnoreStart
         if (extension_loaded('pcov')) {
-            if ($collectCoverage) {
+            // PCOV must only be enabled in the child process when it is the
+            // driver that is used in this process: it would otherwise be
+            // used there instead of Xdebug when it is loaded but disabled
+            if ($collectCoverage && (new Runtime)->hasPCOV()) {
                 $settings[] = 'pcov.enabled=1';
             } else {
                 $settings[] = 'pcov.enabled=0';
