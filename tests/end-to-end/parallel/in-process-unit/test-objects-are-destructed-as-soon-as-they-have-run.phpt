@@ -20,4 +20,5 @@ Parallel:      2 workers
 
 Time: %s, Memory: %s
 
-OK (6 tests, 6 assertions)
+OK, but there were issues!
+Tests: 6, Assertions: 6, PHPUnit Notices: 2.

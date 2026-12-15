@@ -8,7 +8,9 @@
 
     <testsuites>
         <testsuite name="default">
-            <directory>tests</directory>
+            <file>tests/WorkerOneTest.php</file>
+            <file>tests/WorkerTwoTest.php</file>
+            <file>tests/MainTest.php</file>
         </testsuite>
     </testsuites>
 </phpunit>

@@ -70,12 +70,11 @@ use stdClass;
  * unchanged.
  *
  * Some units do not run in a worker but in the main process (see
- * ParallelTestRunner): a unit attributed with #[DoNotRunInParallel], one that
- * needs process isolation, or one that depends on another class. Such a unit
- * is registered with its suite index, and the release sequence stops when the
- * unit's index comes up: hasPendingUnit() reports the stop, and the runner
- * runs the unit through runPendingUnit(). Running it there — between the
- * units that precede and follow it in suite order — lets its events reach the
+ * ParallelTestRunner): a unit that needs process isolation, or one that depends
+ * on another class. Such a unit is registered with its suite index, and the
+ * release sequence stops when the unit's index comes up: hasPendingUnit()
+ * reports the stop, and the runner runs the unit through runPendingUnit().
+ * Running it there — between the units that precede and follow it in suite order — lets its events reach the
  * dispatcher live and still in global suite order, so the ordering guarantee
  * holds for every output format, not just the ones that re-sort.
  *
@@ -119,8 +118,8 @@ final class ResultAggregator
 
     /**
      * The indexes of the registered in-process units that must run alone —
-     * their test class is attributed with #[DoNotRunInParallel]. The runner
-     * runs such a unit only once nothing else is executing.
+     * their test class is also attributed with #[DoNotRunInParallel]. The
+     * runner runs such a unit only once nothing else is executing.
      *
      * @var array<non-negative-int, true>
      */
@@ -199,7 +198,7 @@ final class ResultAggregator
      * suite index comes up in the release sequence: the release sequence stops
      * at its index, and the runner runs it through runPendingUnit().
      *
-     * An exclusive unit — one whose test class is attributed with
+     * An exclusive unit — one whose test class is also attributed with
      * #[DoNotRunInParallel] — additionally runs alone: the runner runs it only
      * once nothing else is executing.
      *

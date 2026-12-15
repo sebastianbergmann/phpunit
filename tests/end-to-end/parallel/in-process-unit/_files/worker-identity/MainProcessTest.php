@@ -10,12 +10,12 @@
 namespace PHPUnit\TestFixture\ParallelInProcessUnitWorkerIdentity;
 
 use function getenv;
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
+use PHPUnit\Framework\Attributes\DependsOnClass;
 use PHPUnit\Framework\TestCase;
 
-#[DoNotRunInParallel]
-final class ExclusiveTest extends TestCase
+final class MainProcessTest extends TestCase
 {
+    #[DependsOnClass(IsolatedTest::class)]
     public function testRunsInTheMainProcessWithoutAWorkerIdentity(): void
     {
         $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));

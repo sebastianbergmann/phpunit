@@ -841,6 +841,298 @@ final class WorkerPoolTest extends TestCase
         $this->assertFileDoesNotExist($resultFile . '.done');
     }
 
+    public function testRunsExclusiveUnitsOneAtATimeBeforeAllOtherUnits(): void
+    {
+        $budget = new ProcessBudget(2);
+
+        $pool = $this->pool(2, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $pool->begin(
+                [new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')])],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [
+                    new TestClassWorkUnit(1, WorkerSecondTest::class, [new WorkerSecondTest('testThatFails')]),
+                    new TestClassWorkUnit(2, WorkerSecondTest::class, [new WorkerSecondTest('testThatFails')]),
+                ],
+            );
+
+            // Two workers are idle, but as long as there are exclusive units,
+            // no more than one unit is executing.
+            while ($pool->hasUnfinishedExclusiveUnits()) {
+                $pool->tick();
+
+                $this->assertGreaterThanOrEqual(1, $budget->availableSlots());
+
+                usleep(1000);
+            }
+
+            $this->assertSame([1, 2], $this->indexesOf($completed));
+
+            $this->tickUntilFinished($pool);
+
+            $this->assertCount(3, $completed);
+            $this->assertSame(1, $completed[0]->unit()->index());
+            $this->assertSame(2, $completed[1]->unit()->index());
+            $this->assertSame(0, $completed[2]->unit()->index());
+            $this->assertSame(2, $budget->availableSlots());
+        } finally {
+            $pool->stop();
+        }
+    }
+
+    public function testRunsNothingAlongsideAnExclusiveUnitThatIsRetried(): void
+    {
+        $budget = new ProcessBudget(2);
+
+        $pool = $this->pool(2, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $pool->begin(
+                [new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')])],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [new TestClassWorkUnit(1, WorkerSecondTest::class, [new WorkerSecondTest('testThatKillsTheWorkerProcess')])],
+            );
+
+            // The worker dies in both attempts; the other unit waits until the
+            // exclusive unit has been reported as crashed.
+            while ($completed === []) {
+                $pool->tick();
+
+                $this->assertGreaterThanOrEqual(1, $budget->availableSlots());
+
+                usleep(1000);
+            }
+
+            $this->assertSame([1], $this->indexesOf($completed));
+            $this->assertTrue($completed[0]->crashed());
+            $this->assertFalse($pool->hasUnfinishedExclusiveUnits());
+
+            $this->tickUntilFinished($pool);
+
+            $this->assertCount(2, $completed);
+            $this->assertFalse($completed[1]->crashed());
+        } finally {
+            $pool->stop();
+        }
+    }
+
+    public function testReportsAnExclusiveUnitThatCannotBeDispatchedAsCrashedAndRunsTheRemainingOnes(): void
+    {
+        $budget = new ProcessBudget(1);
+
+        $pool = $this->pool(1, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $undescribable = new WorkerFirstTest('testStartsTheProcessLocalCounter');
+
+            // A test case whose dependency input cannot be serialized cannot
+            // be described for transport.
+            $undescribable->setDependencyInput(
+                [
+                    'WorkerFirstTest::testThatIsDependedUpon' => static function (): void
+                    {
+                    },
+                ],
+            );
+
+            $pool->begin(
+                [],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [
+                    new TestClassWorkUnit(0, WorkerFirstTest::class, [$undescribable]),
+                    new TestClassWorkUnit(1, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')]),
+                ],
+            );
+
+            $this->tickUntilFinished($pool);
+
+            $this->assertSame([0, 1], $this->indexesOf($completed));
+            $this->assertTrue($completed[0]->crashed());
+            $this->assertFalse($completed[1]->crashed());
+            $this->assertSame(1, $budget->availableSlots());
+        } finally {
+            $pool->stop();
+        }
+    }
+
+    public function testWaitsForASlotOfTheSharedProcessBudgetBeforeDispatchingAnExclusiveUnit(): void
+    {
+        $budget = new ProcessBudget(1);
+
+        $pool = $this->pool(1, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $pool->begin(
+                [],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')])],
+            );
+
+            $this->assertTrue($budget->acquire());
+
+            $this->assertFalse($pool->tick());
+            $this->assertFalse($pool->hasExecutingUnits());
+            $this->assertTrue($pool->hasUnfinishedExclusiveUnits());
+
+            $budget->release();
+
+            $this->tickUntilFinished($pool);
+
+            $this->assertCount(1, $completed);
+            $this->assertFalse($completed[0]->crashed());
+        } finally {
+            $pool->stop();
+        }
+    }
+
+    public function testKillDropsTheExclusiveUnitsThatWaitAndTerminatesTheOneThatIsExecuting(): void
+    {
+        $budget = new ProcessBudget(2);
+
+        $pool = $this->pool(2, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $pool->begin(
+                [new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')])],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [
+                    new TestClassWorkUnit(1, WorkerSleepingTest::class, [new WorkerSleepingTest('testThatSleeps')]),
+                    new TestClassWorkUnit(2, WorkerSecondTest::class, [new WorkerSecondTest('testThatFails')]),
+                ],
+            );
+
+            $pool->tick();
+
+            $this->assertTrue($pool->hasExecutingUnits());
+
+            $pool->kill();
+
+            $this->assertFalse($pool->hasUnfinishedExclusiveUnits());
+            $this->assertTrue($pool->isFinished());
+            $this->assertSame([], $completed);
+            $this->assertSame(2, $budget->availableSlots());
+        } finally {
+            $pool->stop();
+        }
+    }
+
+    public function testAbortDropsTheExclusiveUnitsThatWaitAndReportsTheOneThatIsExecutingAsAborted(): void
+    {
+        $budget = new ProcessBudget(2);
+
+        $pool = $this->pool(2, $budget);
+
+        $pool->start();
+
+        try {
+            $completed = [];
+
+            $pool->begin(
+                [new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')])],
+                static function (CompletedWorkUnit $unit) use (&$completed): void
+                {
+                    $completed[] = $unit;
+                },
+                static function (WorkUnit $unit, EventCollection $events): void
+                {
+                },
+                static function (WorkUnit $unit): bool
+                {
+                    return true;
+                },
+                [
+                    new TestClassWorkUnit(1, WorkerSleepingTest::class, [new WorkerSleepingTest('testThatSleeps')]),
+                    new TestClassWorkUnit(2, WorkerSecondTest::class, [new WorkerSecondTest('testThatFails')]),
+                ],
+            );
+
+            $pool->tick();
+
+            $this->assertTrue($pool->hasExecutingUnits());
+
+            $pool->abort('message');
+
+            $this->assertFalse($pool->hasUnfinishedExclusiveUnits());
+            $this->assertTrue($pool->isFinished());
+            $this->assertSame([1], $this->indexesOf($completed));
+            $this->assertTrue($completed[0]->abortedByTimeLimit());
+            $this->assertSame(2, $budget->availableSlots());
+        } finally {
+            $pool->stop();
+        }
+    }
+
     public function testATickOnAFinishedPoolReportsNoProgress(): void
     {
         $pool = $this->pool(1);
@@ -938,6 +1230,15 @@ final class WorkerPoolTest extends TestCase
         }
 
         return new WorkerPool($workers, $budget, $numberOfUnitsBeforeRecycling);
+    }
+
+    private function tickUntilFinished(WorkerPool $pool): void
+    {
+        while (!$pool->isFinished()) {
+            if (!$pool->tick()) {
+                usleep(1000);
+            }
+        }
     }
 
     private function passedTestsOf(CompletedWorkUnit $completed): PassedTests

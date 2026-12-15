@@ -33,7 +33,8 @@ Parallel:      2 workers
 
 Time: %s, Memory: %s
 
-OK (4 tests, 4 assertions)
+OK, but there were issues!
+Tests: 4, Assertions: 4, PHPUnit Notices: 1.
 PHPUnit\TestFixture\ParallelWorkerExtension\EventsOfThisProcess\IsolatedTest::testOne counted in separate process
 PHPUnit\TestFixture\ParallelWorkerExtension\EventsOfThisProcess\MainTest::testOne counted in main process
 PHPUnit\TestFixture\ParallelWorkerExtension\EventsOfThisProcess\WorkerOneTest::testOne counted in worker process

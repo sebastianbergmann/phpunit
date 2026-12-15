@@ -9,10 +9,12 @@
  */
 namespace PHPUnit\TestFixture\ParallelInProcessUnitRelease;
 
+use PHPUnit\Framework\Attributes\DependsExternal;
 use PHPUnit\Framework\TestCase;
 
-final class WorkerTest extends TestCase
+final class DestructedTestDependentTest extends TestCase
 {
+    #[DependsExternal(DestructedTest::class, 'testFirstTest')]
     public function testOne(): void
     {
         $this->assertTrue(true);

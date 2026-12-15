@@ -9,10 +9,10 @@
  */
 namespace PHPUnit\TestFixture\ParallelChunkBoundaries;
 
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-#[DoNotRunInParallel]
+#[RunTestsInSeparateProcesses]
 final class MainProcessTest extends TestCase
 {
     public function testThatPasses(): void

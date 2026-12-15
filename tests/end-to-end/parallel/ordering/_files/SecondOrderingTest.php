@@ -9,10 +9,10 @@
  */
 namespace PHPUnit\TestFixture\ParallelOrdering;
 
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-#[DoNotRunInParallel]
+#[RunTestsInSeparateProcesses]
 final class SecondOrderingTest extends TestCase
 {
     public function testSecond(): void

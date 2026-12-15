@@ -10,13 +10,18 @@
 namespace PHPUnit\TestFixture\ParallelProperty;
 
 use function getenv;
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
+use PHPUnit\Framework\Attributes\DependsOnClass;
 use PHPUnit\Framework\Attributes\Property;
 use PHPUnit\Framework\TestCase;
 
-#[DoNotRunInParallel]
-final class NotRunInParallelTest extends TestCase
+final class RunsInMainProcessTest extends TestCase
 {
+    #[DependsOnClass(RunInWorkerTest::class)]
+    public function testDependsOnAnotherTestClass(): void
+    {
+        $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));
+    }
+
     #[Property(10)]
     public function testExamplesAreRunInTheMainProcess(int $value): void
     {

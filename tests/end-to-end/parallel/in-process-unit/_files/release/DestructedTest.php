@@ -10,7 +10,6 @@
 namespace PHPUnit\TestFixture\ParallelInProcessUnitRelease;
 
 use PHPUnit\Framework\Attributes\Depends;
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -18,7 +17,6 @@ use PHPUnit\Framework\TestCase;
  * Runs in the main process. Each test asserts that the objects of the tests
  * that ran before it have been destructed.
  */
-#[DoNotRunInParallel]
 final class DestructedTest extends TestCase
 {
     private static int $destructsDone = 0;

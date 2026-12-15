@@ -10,6 +10,7 @@
 namespace PHPUnit\Runner\Parallel;
 
 use const PHP_EOL;
+use function array_shift;
 use function assert;
 use function spl_object_id;
 use function strpos;
@@ -30,6 +31,12 @@ use PHPUnit\Event\Facade as EventFacade;
  * dispatched: longest first, except on the slot that is reserved for the suite
  * order, which dispatches the unit the ordered output is waiting for, so that
  * the results keep flowing (see SUITE_ORDER_SLOTS and DispatchQueue).
+ *
+ * Units that must run alone — their test class is attributed with
+ * #[DoNotRunInParallel] — are not put into that queue. They run before all
+ * other units, one at a time, because no worker has to be waited for then: were
+ * such a unit to run later, every worker that becomes idle would have to stay
+ * idle until the longest of the units that are executing has finished.
  *
  * A single thread of control keeps all of the workers busy by polling them in
  * rounds: each round it drains the events that the busy workers have streamed
@@ -85,6 +92,21 @@ final class WorkerPool
      * order.
      */
     private DispatchQueue $queue;
+
+    /**
+     * The units that must run alone and have not been dispatched to a worker
+     * yet, in the order in which they are to be run.
+     *
+     * @var list<WorkUnit>
+     */
+    private array $exclusiveUnits = [];
+
+    /**
+     * Whether a unit that must run alone is executing. No other unit is
+     * dispatched until it has finished, which includes its retry when its
+     * worker died.
+     */
+    private bool $exclusiveUnitIsExecuting = false;
 
     /**
      * @var ?callable(CompletedWorkUnit):void
@@ -225,19 +247,27 @@ final class WorkerPool
      * is what lets the parallel test runner advance the worker pool and the
      * PHPT runner side by side in one polling loop.
      *
+     * The exclusive units are run before the other units, one at a time and in
+     * the given order. The pool does not run anything alongside them; that
+     * nothing is run alongside them elsewhere is the caller's responsibility
+     * (see hasUnfinishedExclusiveUnits()).
+     *
      * @param list<WorkUnit>                                           $units
      * @param callable(CompletedWorkUnit):void                         $onCompleted
      * @param callable(WorkUnit, EventCollection, string, string):void $onStreamedEvents
      * @param callable(WorkUnit): bool                                 $onCrashedUnitRetry
+     * @param list<WorkUnit>                                           $exclusiveUnits
      */
-    public function begin(array $units, callable $onCompleted, callable $onStreamedEvents, callable $onCrashedUnitRetry): void
+    public function begin(array $units, callable $onCompleted, callable $onStreamedEvents, callable $onCrashedUnitRetry, array $exclusiveUnits = []): void
     {
-        $this->queue              = new DispatchQueue($units, self::SUITE_ORDER_SLOTS);
-        $this->onCompleted        = $onCompleted;
-        $this->onStreamedEvents   = $onStreamedEvents;
-        $this->onCrashedUnitRetry = $onCrashedUnitRetry;
-        $this->retriedUnits       = [];
-        $this->halting            = false;
+        $this->queue                    = new DispatchQueue($units, self::SUITE_ORDER_SLOTS);
+        $this->exclusiveUnits           = $exclusiveUnits;
+        $this->exclusiveUnitIsExecuting = false;
+        $this->onCompleted              = $onCompleted;
+        $this->onStreamedEvents         = $onStreamedEvents;
+        $this->onCrashedUnitRetry       = $onCrashedUnitRetry;
+        $this->retriedUnits             = [];
+        $this->halting                  = false;
     }
 
     /**
@@ -297,6 +327,10 @@ final class WorkerPool
                 continue;
             }
 
+            // While a unit that must run alone is executing, it is the only
+            // one, so it is the one that has finished.
+            $this->exclusiveUnitIsExecuting = false;
+
             $onCompleted($completed);
 
             $this->countCompletedUnit($worker);
@@ -310,7 +344,17 @@ final class WorkerPool
      */
     public function isFinished(): bool
     {
-        return !$this->hasQueuedUnits() && $this->busyWorkers() === [];
+        return !$this->hasQueuedUnits() && $this->exclusiveUnits === [] && $this->busyWorkers() === [];
+    }
+
+    /**
+     * Whether a unit that must run alone is executing or waits to be
+     * dispatched. While this reports true, the caller must not start any other
+     * work, or the unit would not run alone.
+     */
+    public function hasUnfinishedExclusiveUnits(): bool
+    {
+        return $this->exclusiveUnitIsExecuting || $this->exclusiveUnits !== [];
     }
 
     /**
@@ -340,7 +384,9 @@ final class WorkerPool
         assert($onCompleted !== null);
         assert($onStreamedEvents !== null);
 
-        $this->queue->clear();
+        $this->dropQueuedUnits();
+
+        $this->exclusiveUnitIsExecuting = false;
 
         foreach ($this->workers as $worker) {
             if (!$worker->isAlive() || !$worker->isBusy()) {
@@ -375,7 +421,7 @@ final class WorkerPool
      */
     public function halt(): void
     {
-        $this->queue->clear();
+        $this->dropQueuedUnits();
 
         $this->halting = true;
 
@@ -395,7 +441,9 @@ final class WorkerPool
      */
     public function kill(): void
     {
-        $this->queue->clear();
+        $this->dropQueuedUnits();
+
+        $this->exclusiveUnitIsExecuting = false;
 
         foreach ($this->busyWorkers() as $worker) {
             $worker->kill();
@@ -470,6 +518,8 @@ final class WorkerPool
         } catch (WorkerException $e) {
             $this->budget->release();
 
+            $this->exclusiveUnitIsExecuting = false;
+
             $onCompleted(CompletedWorkUnit::fromCrash($unit, $e->getMessage()));
             // @codeCoverageIgnoreEnd
         }
@@ -514,21 +564,33 @@ final class WorkerPool
     }
 
     /**
-     * Hand the next queued units to the workers that are not busy, booting a
-     * fresh process for a worker whose process has died or that is due for
-     * recycling.
+     * Hand the next queued units to the workers that are not busy. The units
+     * that must run alone come first: one of them is handed to a worker at a
+     * time, and the other units have to wait until all of them have finished.
      *
-     * A unit that cannot be dispatched — its description cannot be built or
-     * transported, or no fresh worker process can be booted for it — is
-     * reported to the callback as a crashed unit and skipped, so that one
-     * undispatchable unit does not abort the entire run or starve an
+     * A unit that cannot be dispatched is skipped (see dispatchTo()), so that
+     * one undispatchable unit does not abort the entire run or starve an
      * otherwise idle worker.
      */
     private function dispatch(): void
     {
-        $onCompleted = $this->onCompleted;
+        if ($this->exclusiveUnitIsExecuting) {
+            return;
+        }
 
-        assert($onCompleted !== null);
+        while ($this->exclusiveUnits !== []) {
+            if (!$this->budget->acquire()) {
+                return;
+            }
+
+            $unit = array_shift($this->exclusiveUnits);
+
+            if ($this->dispatchTo($this->workers[0], $unit)) {
+                $this->exclusiveUnitIsExecuting = true;
+
+                return;
+            }
+        }
 
         foreach ($this->workers as $worker) {
             if ($worker->isBusy()) {
@@ -543,34 +605,64 @@ final class WorkerPool
                     return;
                 }
 
-                $unit = $this->nextQueuedUnit();
-
-                try {
-                    // A worker whose process died while it was running an
-                    // earlier unit, and that was not booted afresh to retry
-                    // that unit, is booted afresh for this one. So is a worker
-                    // that is due for recycling, once its process has been
-                    // shut down gracefully.
-                    if (!$worker->isAlive()) {
-                        $this->restart($worker);
-                    } elseif ($this->isDueForRecycling($worker)) {
-                        $this->reportExtensionWarnings($worker->stop());
-
-                        $this->restart($worker);
-                    }
-
-                    $worker->dispatch($unit);
-
+                if ($this->dispatchTo($worker, $this->nextQueuedUnit())) {
                     break;
-                } catch (WorkerException $e) {
-                    // The unit never started executing, so the slot taken for
-                    // it goes back to the budget right away.
-                    $this->budget->release();
-
-                    $onCompleted(CompletedWorkUnit::fromCrash($unit, $e->getMessage()));
                 }
             }
         }
+    }
+
+    /**
+     * Hand the unit, for which the caller has taken a slot of the shared
+     * process budget, to the given idle worker, booting a fresh process for a
+     * worker whose process has died or that is due for recycling.
+     *
+     * A unit that cannot be dispatched — its description cannot be built or
+     * transported, or no fresh worker process can be booted for it — is
+     * reported to the callback as a crashed unit, its slot is given back, and
+     * false is returned.
+     */
+    private function dispatchTo(PersistentWorker $worker, WorkUnit $unit): bool
+    {
+        $onCompleted = $this->onCompleted;
+
+        assert($onCompleted !== null);
+
+        try {
+            // A worker whose process died while it was running an earlier
+            // unit, and that was not booted afresh to retry that unit, is
+            // booted afresh for this one. So is a worker that is due for
+            // recycling, once its process has been shut down gracefully.
+            if (!$worker->isAlive()) {
+                $this->restart($worker);
+            } elseif ($this->isDueForRecycling($worker)) {
+                $this->reportExtensionWarnings($worker->stop());
+
+                $this->restart($worker);
+            }
+
+            $worker->dispatch($unit);
+        } catch (WorkerException $e) {
+            // The unit never started executing, so the slot taken for it goes
+            // back to the budget right away.
+            $this->budget->release();
+
+            $onCompleted(CompletedWorkUnit::fromCrash($unit, $e->getMessage()));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Drop the units that have not been dispatched to a worker yet.
+     */
+    private function dropQueuedUnits(): void
+    {
+        $this->queue->clear();
+
+        $this->exclusiveUnits = [];
     }
 
     /**

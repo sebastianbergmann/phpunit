@@ -1,5 +1,5 @@
 --TEST--
-phpunit --parallel=2 checks the properties of a class that is attributed with #[DoNotRunInParallel] in the main process
+phpunit --parallel=2 checks the properties of a class that is run in the main process because one of its tests depends on another class
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
@@ -19,21 +19,21 @@ Runtime:       %s
 Parallel:      2 workers
 Random Seed:   1234
 
-.F.                                                                 3 / 3 (100%)
+..F.                                                                4 / 4 (100%)
 
 Time: %s, Memory: %s
 
 There was 1 failure:
 
-1) PHPUnit\TestFixture\ParallelProperty\NotRunInParallelTest::testSumIsAtMostTen
+1) PHPUnit\TestFixture\ParallelProperty\RunsInMainProcessTest::testSumIsAtMostTen
 Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 2 examples, counterexample shrunk in 4 steps:
 
     $a = 0;
     $b = 11;
 
-%sNotRunInParallelTest.php:%d
+%sRunsInMainProcessTest.php:%d
 
 FAILURES!
-Tests: 3, Assertions: 22, Failures: 1.
+Tests: 4, Assertions: 25, Failures: 1, PHPUnit Notices: 1.

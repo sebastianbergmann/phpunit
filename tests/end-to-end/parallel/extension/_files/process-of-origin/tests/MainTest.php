@@ -9,12 +9,12 @@
  */
 namespace PHPUnit\TestFixture\ParallelWorkerExtension\ProcessOfOrigin;
 
-use PHPUnit\Framework\Attributes\DoNotRunInParallel;
+use PHPUnit\Framework\Attributes\DependsOnClass;
 use PHPUnit\Framework\TestCase;
 
-#[DoNotRunInParallel]
 final class MainTest extends TestCase
 {
+    #[DependsOnClass(WorkerTwoTest::class)]
     public function testOne(): void
     {
         $this->assertTrue(true);
