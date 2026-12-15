@@ -7,6 +7,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 ### Changed
 
 * [#7223](https://github.com/sebastianbergmann/phpunit/issues/7223): When an attribute is used on a method although it can only be used on a class, or on a class although it can only be used on a method, the message that reports this now says so, for instance `This attribute can only be used on a class, not on a method`, instead of passing on PHP's `Attribute "PHPUnit\Framework\Attributes\CoversFunction" cannot target method (allowed targets: class)`
+* The result of the test run in JSON format (`--json`, `--log-json`) now lists the locations from which the code that triggered an `E_USER_DEPRECATED` issue was called, and how often it was called from each of them, as `callers`: until now, only the location of the deprecated code was recorded, but not that of the code that uses it
 * PHPUnit no longer depends on `myclabs/deep-copy`: the value that is passed to a test that uses `#[DependsUsingDeepClone]` or `#[DependsExternalUsingDeepClone]` is now deep-cloned by PHPUnit itself
 
 ### Fixed

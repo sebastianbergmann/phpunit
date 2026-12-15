@@ -1597,6 +1597,44 @@ final class JsonLoggerTest extends AbstractEventTestCase
         );
     }
 
+    public function testRecordsLocationsFromWhichDeprecatedCodeWasCalled(): void
+    {
+        $test = $this->testValueObject();
+
+        $deprecation = Issue::from('/path/to/library.php', 1, 'triggered by test', $test, null, IssueTrigger::from(Code::ThirdParty, Code::FirstParty, '/path/to/project/src/Foo.php', 2));
+        $deprecation->triggeredBy($test, IssueTrigger::from(Code::ThirdParty, Code::FirstParty, '/path/to/project/src/Foo.php', 2));
+        $deprecation->triggeredBy($test, IssueTrigger::from(Code::ThirdParty, Code::ThirdParty, '/path/to/another-library.php'));
+
+        $this->logger([])->finish(
+            $this->invocationWithNothingOptional(),
+            $this->outcome(Status::Completed, 0),
+            $this->testResult(
+                testRunnerTriggeredIssueDeprecationEvents: [
+                    new TestRunnerIssueDeprecationTriggered($this->telemetryInfo(), 'triggered outside of test', '/path/to/library.php', 1, false, false, false, IssueTrigger::from(Code::ThirdParty, Code::FirstParty, '/path/to/project/bootstrap.php', 3), ''),
+                    new TestRunnerIssueDeprecationTriggered($this->telemetryInfo(), 'caller is not known', '/path/to/library.php', 1, false, false, false, IssueTrigger::from(Code::ThirdParty, null), ''),
+                ],
+                deprecations: [$deprecation],
+                numberOfTests: 1,
+            ),
+        );
+
+        $observations = $this->observations();
+
+        $this->assertCount(3, $observations);
+
+        $this->assertSame('/path/to/library.php', $observations[0]['file']);
+        $this->assertSame(
+            [
+                ['file' => 'src/Foo.php', 'line' => 2, 'count' => 2],
+                ['file' => '/path/to/another-library.php', 'count' => 1],
+            ],
+            $observations[0]['callers'],
+        );
+
+        $this->assertSame([['file' => 'bootstrap.php', 'line' => 3, 'count' => 1]], $observations[1]['callers']);
+        $this->assertArrayNotHasKey('callers', $observations[2]);
+    }
+
     public function testRecordsIdentifierOfTestThatIsPathAsItIs(): void
     {
         $output = $this->bufferingPrinter();

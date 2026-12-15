@@ -54,6 +54,11 @@ final class Issue
     private array $triggerTypes = ['self' => 0, 'direct' => 0, 'indirect' => 0];
 
     /**
+     * @var array<non-empty-string, array{file: non-empty-string, line: ?positive-int, count: positive-int}>
+     */
+    private array $callers = [];
+
+    /**
      * @param non-empty-string  $file
      * @param positive-int      $line
      * @param non-empty-string  $description
@@ -181,11 +186,26 @@ final class Issue
         return array_filter($this->triggerTypes, static fn (int $count): bool => $count > 0);
     }
 
+    /**
+     * The locations from which the code that triggered this issue was called.
+     *
+     * The sum of their counts is less than numberOfTimesTriggered() when the
+     * location of the caller was not known each time this issue was triggered.
+     *
+     * @return list<array{file: non-empty-string, line: ?positive-int, count: positive-int}>
+     */
+    public function callers(): array
+    {
+        return array_values($this->callers);
+    }
+
     private function registerTrigger(?IssueTrigger $trigger): void
     {
         if ($trigger === null) {
             return;
         }
+
+        $this->registerCaller($trigger);
 
         if ($trigger->isSelf()) {
             $this->triggerTypes['self']++;
@@ -194,5 +214,29 @@ final class Issue
         } elseif ($trigger->isIndirect()) {
             $this->triggerTypes['indirect']++;
         }
+    }
+
+    private function registerCaller(IssueTrigger $trigger): void
+    {
+        $file = $trigger->callerFile();
+
+        if ($file === null) {
+            return;
+        }
+
+        $line = $trigger->callerLine();
+        $key  = $file . ':' . ($line ?? '?');
+
+        if (isset($this->callers[$key])) {
+            $this->callers[$key]['count']++;
+
+            return;
+        }
+
+        $this->callers[$key] = [
+            'file'  => $file,
+            'line'  => $line,
+            'count' => 1,
+        ];
     }
 }

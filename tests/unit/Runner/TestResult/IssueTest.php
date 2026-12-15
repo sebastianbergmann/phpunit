@@ -88,4 +88,37 @@ final class IssueTest extends TestCase
         $this->assertTrue($issue->hasStackTrace());
         $this->assertSame('stack trace', $issue->stackTrace());
     }
+
+    public function testDoesNotHaveCallersByDefault(): void
+    {
+        $test  = new Phpt('test.phpt');
+        $issue = Issue::from('file.php', 1, 'description', $test, null, IssueTrigger::from(Code::FirstParty, Code::FirstParty));
+
+        $issue->triggeredBy($test);
+
+        $this->assertSame([], $issue->callers());
+    }
+
+    public function testCountsHowOftenItWasTriggeredByEachCaller(): void
+    {
+        $test  = new Phpt('test.phpt');
+        $issue = Issue::from('file.php', 1, 'description', $test, null, IssueTrigger::from(Code::FirstParty, Code::FirstParty, 'b.php', 2));
+
+        $issue->triggeredBy($test, IssueTrigger::from(Code::FirstParty, Code::FirstParty, 'a.php', 3));
+        $issue->triggeredBy($test, IssueTrigger::from(Code::FirstParty, Code::FirstParty, 'b.php', 4));
+        $issue->triggeredBy($test, IssueTrigger::from(Code::FirstParty, Code::FirstParty, 'b.php', 2));
+        $issue->triggeredBy($test, IssueTrigger::from(Code::FirstParty, Code::FirstParty, 'b.php'));
+        $issue->triggeredBy($test, IssueTrigger::from(Code::FirstParty, null));
+
+        $this->assertSame(
+            [
+                ['file' => 'b.php', 'line' => 2, 'count' => 2],
+                ['file' => 'a.php', 'line' => 3, 'count' => 1],
+                ['file' => 'b.php', 'line' => 4, 'count' => 1],
+                ['file' => 'b.php', 'line' => null, 'count' => 1],
+            ],
+            $issue->callers(),
+        );
+        $this->assertSame(6, $issue->numberOfTimesTriggered());
+    }
 }

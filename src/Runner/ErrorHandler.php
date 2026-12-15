@@ -50,6 +50,7 @@ use PHPUnit\Metadata\Parser\Registry as MetadataParserRegistry;
 use PHPUnit\Runner\Baseline\Baseline;
 use PHPUnit\Runner\Baseline\Issue;
 use PHPUnit\Runner\IssueTriggerResolver\DefaultResolver as DefaultIssueTriggerResolver;
+use PHPUnit\Runner\IssueTriggerResolver\Resolution;
 use PHPUnit\Runner\IssueTriggerResolver\Resolver as IssueTriggerResolver;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\TextUI\Configuration\SourceFilter;
@@ -712,12 +713,25 @@ final class ErrorHandler
                 $caller = $this->categorizeFile($callerFile, $test);
             }
 
-            return IssueTrigger::from($callee, $caller);
+            return $this->issueTrigger($callee, $caller, $result);
         }
 
         // @codeCoverageIgnoreStart
         return IssueTrigger::from(null, null);
         // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * PHPUnit calls the test method: the location of this call does not help
+     * with finding the code that has to be changed and is not recorded.
+     */
+    private function issueTrigger(?Code $callee, ?Code $caller, Resolution $resolution): IssueTrigger
+    {
+        if ($caller === Code::PHPUnit) {
+            return IssueTrigger::from($callee, $caller);
+        }
+
+        return IssueTrigger::from($callee, $caller, $resolution->caller(), $resolution->callerLine());
     }
 
     /**
@@ -788,7 +802,7 @@ final class ErrorHandler
                 $caller = $this->categorizeFileWithoutTest($callerFile);
             }
 
-            return IssueTrigger::from($callee, $caller);
+            return $this->issueTrigger($callee, $caller, $result);
         }
 
         // @codeCoverageIgnoreStart

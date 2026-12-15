@@ -759,6 +759,16 @@ final class JsonLogger
                 $observation['test']['file'] = Filesystem::pathRelativeToDirectory($observation['test']['file'], $workingDirectory);
             }
 
+            if (isset($observation['callers']) && is_array($observation['callers'])) {
+                foreach ($observation['callers'] as $callerIndex => $caller) {
+                    if (is_array($caller) && isset($caller['file']) && is_string($caller['file'])) {
+                        $caller['file'] = Filesystem::pathRelativeToDirectory($caller['file'], $workingDirectory);
+
+                        $observation['callers'][$callerIndex] = $caller;
+                    }
+                }
+            }
+
             if (isset($observation['trace']) && is_array($observation['trace'])) {
                 foreach ($observation['trace'] as $frameIndex => $frame) {
                     if (is_string($frame)) {
@@ -951,7 +961,7 @@ final class JsonLogger
         $observation['file']    = $issue->file();
         $observation['line']    = $issue->line();
 
-        return $observation;
+        return $this->withCallers($observation, $issue->callers());
     }
 
     /**
@@ -1010,6 +1020,48 @@ final class JsonLogger
         $observation['message'] = $event->message();
         $observation['file']    = $event->file();
         $observation['line']    = $event->line();
+
+        if ($event instanceof TestRunnerIssueDeprecationTriggered && $event->trigger()->callerFile() !== null) {
+            return $this->withCallers(
+                $observation,
+                [
+                    [
+                        'file'  => $event->trigger()->callerFile(),
+                        'line'  => $event->trigger()->callerLine(),
+                        'count' => 1,
+                    ],
+                ],
+            );
+        }
+
+        return $observation;
+    }
+
+    /**
+     * The file and the line of an observation for a deprecation are those of
+     * the code that is deprecated. The code that has to be changed is the code
+     * that uses it: this is where the deprecated code was called from.
+     *
+     * @param Observation                                                                   $observation
+     * @param list<array{file: non-empty-string, line: ?positive-int, count: positive-int}> $callers
+     *
+     * @return Observation
+     */
+    private function withCallers(array $observation, array $callers): array
+    {
+        if ($callers === []) {
+            return $observation;
+        }
+
+        $observation['callers'] = [];
+
+        foreach ($callers as $caller) {
+            if ($caller['line'] === null) {
+                unset($caller['line']);
+            }
+
+            $observation['callers'][] = $caller;
+        }
 
         return $observation;
     }

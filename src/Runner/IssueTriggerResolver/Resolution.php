@@ -25,13 +25,20 @@ final readonly class Resolution
     private ?string $caller;
 
     /**
+     * @var ?positive-int
+     */
+    private ?int $callerLine;
+
+    /**
      * @param ?non-empty-string $callee
      * @param ?non-empty-string $caller
+     * @param ?positive-int     $callerLine
      */
-    public function __construct(?string $callee, ?string $caller)
+    public function __construct(?string $callee, ?string $caller, ?int $callerLine = null)
     {
-        $this->callee = $callee;
-        $this->caller = $caller;
+        $this->callee     = $callee;
+        $this->caller     = $caller;
+        $this->callerLine = $callerLine;
     }
 
     /**
@@ -64,5 +71,21 @@ final readonly class Resolution
     public function caller(): ?string
     {
         return $this->caller;
+    }
+
+    /**
+     * @phpstan-assert-if-true !null $this->callerLine
+     */
+    public function hasCallerLine(): bool
+    {
+        return $this->callerLine !== null;
+    }
+
+    /**
+     * @return ?positive-int
+     */
+    public function callerLine(): ?int
+    {
+        return $this->callerLine;
     }
 }
