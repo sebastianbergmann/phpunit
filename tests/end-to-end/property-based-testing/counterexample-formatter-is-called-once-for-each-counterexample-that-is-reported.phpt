@@ -5,7 +5,7 @@ The counterexample formatter is called once for each counterexample that is repo
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '2';
 $_SERVER['argv'][] = '--display-warnings';
 $_SERVER['argv'][] = __DIR__ . '/_files/CounterexampleFormatterCallsTest.php';
 
@@ -16,7 +16,7 @@ require __DIR__ . '/../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
-Random Seed:   1234
+Random Seed:   2
 
 FEFFFFF.                                                            8 / 8 (100%)
 

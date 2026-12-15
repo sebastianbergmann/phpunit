@@ -5,7 +5,7 @@ phpunit --parallel=2 checks a property inside the worker that runs its class, wi
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '29';
 $_SERVER['argv'][] = '--parallel=2';
 $_SERVER['argv'][] = __DIR__ . '/_files/checked/';
 
@@ -17,7 +17,7 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime:       %s
 Parallel:      2 workers
-Random Seed:   1234
+Random Seed:   29
 
 ..F                                                                 3 / 3 (100%)
 

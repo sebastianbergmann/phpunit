@@ -24,17 +24,17 @@ Test Suite Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTe
 Test Suite for Property Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, 100 examples)
 Test Preparation Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
 Test Prepared (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
-Test Property Falsified (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 1, shrinking steps: %d, shrinking attempts: %d)
+Test Property Falsified (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 4, shrinking steps: %d, shrinking attempts: %d)
 $a = 0;
 $b = 11;
 Test Failed (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
 Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 4 examples, counterexample shrunk in 1 step:
 
     $a = 0;
     $b = 11;
-Test Property Checked (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 1, rejected: 0)
+Test Property Checked (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 4, rejected: 0)
 Test Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
 Test Suite for Property Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, 100 examples)
 Test Suite Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest, 1 test)

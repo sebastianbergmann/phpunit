@@ -26,17 +26,17 @@ Test Suite Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTe
 Test Suite for Property Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, 100 examples)
 Test Preparation Started (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
 Test Prepared (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
-Test Property Falsified (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 1, shrinking steps: 0, shrinking attempts: 0)
-$a = 13;
-$b = 0;
+Test Property Falsified (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 4, shrinking steps: 0, shrinking attempts: 0)
+$a = 0;
+$b = 20;
 Test Failed (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
-Failed asserting that 13 is equal to 10 or is less than 10.
+Failed asserting that 20 is equal to 10 or is less than 10.
 
-Property falsified after 1 example with this counterexample:
+Property falsified after 4 examples with this counterexample:
 
-    $a = 13;
-    $b = 0;
-Test Property Checked (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 1, rejected: 0)
+    $a = 0;
+    $b = 20;
+Test Property Checked (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, seed: %d, examples: 4, rejected: 0)
 Test Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen)
 Test Suite for Property Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen, 100 examples)
 Test Suite Finished (PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest, 1 test)

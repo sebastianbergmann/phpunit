@@ -9,15 +9,13 @@
  */
 namespace PHPUnit\Runner;
 
-use const PHP_INT_MAX;
-use function assert;
 use function extension_loaded;
 use function gmp_random_seed;
 use function hash;
-use function is_int;
 use function mt_srand;
-use function unpack;
 use PHPUnit\TextUI\Configuration\Configuration;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
 
 /**
  * Seeds the random number generators whose state is global to the PHP process:
@@ -40,15 +38,13 @@ final readonly class RandomNumberGeneratorSeeder
      */
     public static function derive(int $seedOfTestRun, string $id): int
     {
-        $hash = unpack('J', hash('xxh64', $seedOfTestRun . "\0" . $id, true));
+        $randomizer = new Randomizer(
+            new Xoshiro256StarStar(hash('sha256', $seedOfTestRun . "\0" . $id, true)),
+        );
 
-        assert($hash !== false && isset($hash[1]) && is_int($hash[1]));
-
-        $seed = $hash[1] & PHP_INT_MAX;
-
-        assert($seed >= 0);
-
-        return $seed;
+        // the upper bound is not PHP_INT_MAX, so that the same seed is derived
+        // regardless of the size of an integer on the platform
+        return $randomizer->getInt(0, 0x7FFFFFFF);
     }
 
     public function __construct(Configuration $configuration)

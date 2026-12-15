@@ -5,7 +5,7 @@ A property is considered risky when the state machine that it runs took no step 
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '15';
 $_SERVER['argv'][] = __DIR__ . '/_files/state-machine/StateMachineWithRarelyApplicableRulesTest.php';
 
 require __DIR__ . '/../../bootstrap.php';
@@ -15,7 +15,7 @@ require __DIR__ . '/../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
-Random Seed:   1234
+Random Seed:   15
 
 R                                                                   1 / 1 (100%)
 

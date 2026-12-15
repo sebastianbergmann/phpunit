@@ -26,7 +26,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen
 Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 4 examples, counterexample shrunk in 1 step:
 
     $a = 0;
     $b = 11;
@@ -34,4 +34,4 @@ Property falsified after 1 example, counterexample shrunk in 2 steps:
 %sFalsifiedPropertyTest.php:%d
 
 FAILURES!
-Tests: 1, Assertions: 2, Failures: 1.
+Tests: 1, Assertions: 8, Failures: 1.

@@ -26,7 +26,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyWithDuplicateCoverageTargetTest::testIsLessThanOneThousand
 Failed asserting that 1000 is less than 1000.
 
-Property falsified after 2 examples, counterexample shrunk in %d steps:
+Property falsified after 13 examples, counterexample shrunk in %d steps:
 
     $value = 1000;
 
@@ -42,4 +42,4 @@ Class PHPUnit\TestFixture\PropertyBasedTesting\Money is targeted multiple times 
 %sFalsifiedPropertyWithDuplicateCoverageTargetTest.php:%d
 
 FAILURES!
-Tests: 1, Assertions: 2, Failures: 1, PHPUnit Warnings: 1.
+Tests: 1, Assertions: 13, Failures: 1, PHPUnit Warnings: 1.

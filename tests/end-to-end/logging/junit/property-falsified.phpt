@@ -17,13 +17,13 @@ require __DIR__ . '/../../../bootstrap.php';
 --EXPECTF--
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites>
-  <testsuite name="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest" file="%sFalsifiedPropertyTest.php" tests="1" assertions="2" errors="0" failures="1" skipped="0" time="%f">
-    <testsuite name="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen" tests="1" assertions="2" errors="0" failures="1" skipped="0" time="%f">
-      <testcase name="testSumIsAtMostTen" file="%sFalsifiedPropertyTest.php" line="22" class="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest" classname="PHPUnit.TestFixture.PropertyBasedTesting.FalsifiedPropertyTest" assertions="2" time="%f">
+  <testsuite name="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest" file="%sFalsifiedPropertyTest.php" tests="1" assertions="8" errors="0" failures="1" skipped="0" time="%f">
+    <testsuite name="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen" tests="1" assertions="8" errors="0" failures="1" skipped="0" time="%f">
+      <testcase name="testSumIsAtMostTen" file="%sFalsifiedPropertyTest.php" line="22" class="PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest" classname="PHPUnit.TestFixture.PropertyBasedTesting.FalsifiedPropertyTest" assertions="8" time="%f">
         <failure type="PHPUnit\Framework\ExpectationFailedException">PHPUnit\TestFixture\PropertyBasedTesting\FalsifiedPropertyTest::testSumIsAtMostTen
 Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 4 examples, counterexample shrunk in 1 step:
 
     $a = 0;
     $b = 11;

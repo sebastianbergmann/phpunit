@@ -27,7 +27,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\PropertyBasedTesting\TargetedScoresTest::testFindsTheRareValuesThatFalsifyItByTargetingHowCloseValuesComeToThem
 Failed asserting that true is false.
 
-Property falsified after 128 examples, counterexample shrunk in 5 steps:
+Property falsified after 134 examples, counterexample shrunk in 3 steps:
 
     $value = 1000000;
 
@@ -38,9 +38,9 @@ Property falsified after 128 examples, counterexample shrunk in 5 steps:
 Statistics of 2 properties:
 
 1) PHPUnit\TestFixture\PropertyBasedTesting\TargetedScoresTest::testFindsTheRareValuesThatFalsifyItByTargetingHowCloseValuesComeToThem
-128 examples checked, 0 rejected
+134 examples checked, 0 rejected
 
-    closeness: highest targeted score -50
+    closeness: highest targeted score -36
 
 2) PHPUnit\TestFixture\PropertyBasedTesting\TargetedScoresTest::testDoesNotFindTheRareValuesThatFalsifyItWithoutTargetingThem
 200 examples checked, 0 rejected

@@ -28,7 +28,7 @@ PHPUnit\Framework\PropertyBased\FlakyPropertyException: The property is flaky: i
 
 Property falsified after 3 examples with this counterexample:
 
-    $value = -7;
+    $value = -174400398572599630;
 
 The example that falsified the property did not falsify it again in 4 replays.
 

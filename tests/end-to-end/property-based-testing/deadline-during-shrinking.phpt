@@ -33,7 +33,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\PropertyBasedTesting\SlowShrinkingTest::testTakesLongerToShrinkThanTheTimeLimitOfTheTestRun
 Failed asserting that %i is less than 1000.
 
-Property falsified after 5 examples%s
+Property falsified after 2 examples%s
 
     $value = %i;
 
@@ -42,4 +42,4 @@ Shrinking was stopped after %s because the test run was aborted, a simpler count
 %sSlowShrinkingTest.php:%d
 
 FAILURES!
-Tests: 1, Assertions: 5, Failures: 1.
+Tests: 1, Assertions: 2, Failures: 1.

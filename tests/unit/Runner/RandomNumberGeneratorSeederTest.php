@@ -87,7 +87,7 @@ final class RandomNumberGeneratorSeederTest extends TestCase
     {
         // a seed that is printed by one test run reproduces it on another
         // machine only as long as the derivation does not change
-        $this->assertSame(7643959643694676917, RandomNumberGeneratorSeeder::derive(1234, 'ExampleTest::testOne'));
+        $this->assertSame(535290371, RandomNumberGeneratorSeeder::derive(1234, 'ExampleTest::testOne'));
     }
 
     #[RequiresPhpExtension('gmp')]

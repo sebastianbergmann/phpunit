@@ -5,7 +5,7 @@ Another way in which a property was falsified while its counterexample was shrun
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '1';
 $_SERVER['argv'][] = __DIR__ . '/_files/OtherFalsificationThatIsNotReproducedTest.php';
 
 require __DIR__ . '/../../bootstrap.php';
@@ -15,7 +15,7 @@ require __DIR__ . '/../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
-Random Seed:   1234
+Random Seed:   1
 
 F                                                                   1 / 1 (100%)
 

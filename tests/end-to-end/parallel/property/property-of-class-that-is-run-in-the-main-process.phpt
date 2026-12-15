@@ -28,7 +28,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\ParallelProperty\RunsInMainProcessTest::testSumIsAtMostTen
 Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 2 examples, counterexample shrunk in 4 steps:
+Property falsified after 1 example, counterexample shrunk in 9 steps:
 
     $a = 0;
     $b = 11;
@@ -36,4 +36,4 @@ Property falsified after 2 examples, counterexample shrunk in 4 steps:
 %sRunsInMainProcessTest.php:%d
 
 FAILURES!
-Tests: 4, Assertions: 25, Failures: 1, PHPUnit Notices: 1.
+Tests: 4, Assertions: 23, Failures: 1, PHPUnit Notices: 1.

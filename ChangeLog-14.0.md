@@ -23,6 +23,7 @@ All notable changes of the PHPUnit 14.0 release series are documented in this fi
 * `default` in the value of the `--order-by` CLI option or the `executionOrder` XML configuration attribute no longer turns the resolution of dependencies between tests back on: `--ignore-dependencies` and `resolveDependencies="false"` now take effect regardless of `default`
 * The duration of a test that is recorded in the test run history, and that is used for ordering tests by duration, now includes the time that is spent in before-test methods, for instance `setUp()`
 * Random order now uses the Xoshiro256** random number generator instead of Mt19937: the same `--random-seed` results in a different order of tests than with PHPUnit 13.5
+* The seeds that PHPUnit derives from `--random-seed` for each test, and uses to seed `mt_rand()` and `shuffle()` for instance, are now derived differently: the same `--random-seed` results in different seeds, and therefore in different random numbers, than with PHPUnit 13.5
 
 ### Deprecated
 

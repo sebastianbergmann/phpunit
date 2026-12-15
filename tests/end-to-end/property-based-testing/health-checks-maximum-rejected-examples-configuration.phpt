@@ -26,9 +26,9 @@ Time: %s, Memory: %s
 There was 1 risky test:
 
 1) PHPUnit\TestFixture\PropertyBasedTesting\RejectedExamplesTest::testRejectsAlmostAllExamples
-This property was checked for only 0 of 10 examples because generating examples was stopped after 5 examples were rejected by assume() while fewer than 10 examples were checked; generate the values that the property needs instead of rejecting the others
+This property was checked for only 1 of 10 examples because generating examples was stopped after 5 examples were rejected by assume() while fewer than 10 examples were checked; generate the values that the property needs instead of rejecting the others
 
 %sRejectedExamplesTest.php:%d
 
 OK, but there were issues!
-Tests: 1, Assertions: 0, Risky: 1.
+Tests: 1, Assertions: 1, Risky: 1.

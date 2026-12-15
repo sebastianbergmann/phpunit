@@ -71,18 +71,18 @@ unlink($logfile);
  <e:finished id="3" time="%s">
   <attachments>
    <phpunit:resourceUsage time="%f" memoryUsage="%d" peakMemoryUsage="%d" userCpuTime="%f" systemCpuTime="%f" cpuTime="%f"/>
-   <phpunit:assertions count="2"/>
+   <phpunit:assertions count="8"/>
   </attachments>
   <result status="FAILED">
    <reason>Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 4 examples, counterexample shrunk in 1 step:
 
     $a = 0;
     $b = 11;</reason>
    <phpunit:throwable type="PHPUnit\Framework\ExpectationFailedException" assertionError="true"><![CDATA[Failed asserting that 11 is equal to 10 or is less than 10.
 
-Property falsified after 1 example, counterexample shrunk in 2 steps:
+Property falsified after 4 examples, counterexample shrunk in 1 step:
 
     $a = 0;
     $b = 11;
@@ -104,7 +104,7 @@ Property falsified after 1 example, counterexample shrunk in 2 steps:
  <e:finished id="0" time="%s">
   <attachments>
    <phpunit:outcome status="completed" shellExitCode="1" time="%s">
-    <phpunit:tests run="1" assertions="2" errored="0" failed="1" skipped="0" incomplete="0" risky="0"/>
+    <phpunit:tests run="1" assertions="8" errored="0" failed="1" skipped="0" incomplete="0" risky="0"/>
     <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
     <phpunit:issuesTriggeredByTestRunner errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
    </phpunit:outcome>

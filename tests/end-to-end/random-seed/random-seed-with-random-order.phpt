@@ -20,11 +20,11 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 Runtime:       PHP %s
 Random Seed:   1234
 
-setUpBeforeClass(): 453129364
-testTwo(): 1511467534
-provider(): 1852620888
-testThree(): 1193316594
-testOne(): 1872927752
+setUpBeforeClass(): 1533087481
+testTwo(): 1357705171
+provider(): 721635432
+testThree(): 297750517
+testOne(): 1950182409
 Time: %s, Memory: %s
 
 OK (3 tests, 3 assertions)

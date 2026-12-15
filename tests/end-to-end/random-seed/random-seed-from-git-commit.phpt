@@ -36,11 +36,11 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 Runtime:       PHP %s
 Random Seed:   1021567950564079878
 
-setUpBeforeClass(): 505639062
-testOne(): 192471227
-testTwo(): 119865565
-provider(): 1102033181
-testThree(): 1641711136
+setUpBeforeClass(): 934721991
+testOne(): 1581471647
+testTwo(): 506608226
+provider(): 1786211544
+testThree(): 504518720
 Time: %s, Memory: %s
 
 OK (3 tests, 3 assertions)

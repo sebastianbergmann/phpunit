@@ -20,8 +20,8 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 Runtime:       PHP %s
 Random Seed:   1234
 
-setUpBeforeClass(): 453129364
-testTwo(): 1511467534
+setUpBeforeClass(): 1533087481
+testTwo(): 1357705171
 Time: %s, Memory: %s
 
 OK (1 test, 1 assertion)

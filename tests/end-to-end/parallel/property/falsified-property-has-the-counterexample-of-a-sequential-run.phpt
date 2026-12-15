@@ -5,7 +5,7 @@ phpunit without --parallel falsifies the property that property-is-checked-in-wo
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '29';
 $_SERVER['argv'][] = __DIR__ . '/_files/checked/BFalsifiedTest.php';
 
 require_once __DIR__ . '/../../../bootstrap.php';
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime:       %s
-Random Seed:   1234
+Random Seed:   29
 
 F                                                                   1 / 1 (100%)
 

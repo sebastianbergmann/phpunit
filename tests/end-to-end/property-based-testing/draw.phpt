@@ -5,7 +5,7 @@ Values that the body of a property draws with draw() can depend on the arguments
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--random-seed';
-$_SERVER['argv'][] = '1234';
+$_SERVER['argv'][] = '1';
 $_SERVER['argv'][] = __DIR__ . '/_files/DrawTest.php';
 
 require __DIR__ . '/../../bootstrap.php';
@@ -15,7 +15,7 @@ require __DIR__ . '/../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
-Random Seed:   1234
+Random Seed:   1
 
 FF.                                                                 3 / 3 (100%)
 

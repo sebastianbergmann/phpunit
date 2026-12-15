@@ -26,7 +26,7 @@ There was 1 failure:
 1) PHPUnit\TestFixture\PropertyBasedTesting\ShrinkingAttemptThatEndsBeforeItIsPreparedTest::testIsFalsifiedByEveryExample
 Failed asserting that 0 is greater than 100.
 
-Property falsified after 1 example with this counterexample:
+Property falsified after 1 example, counterexample shrunk in 1 step:
 
     $value = 0;
 
