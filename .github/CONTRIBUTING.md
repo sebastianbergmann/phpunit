@@ -93,6 +93,10 @@ In your bug report, please provide the following:
 
 Please do not report a bug for a [version of PHPUnit that is no longer supported](https://phpunit.de/supported-versions.html). Please do not report a bug if you are using a [version of PHP that is not supported by the version of PHPUnit](https://phpunit.de/supported-versions.html) you are using.
 
+Please do not report an issue that only occurs with a 32-bit build of PHP. PHPUnit [requires a 64-bit build of PHP](https://phpunit.de/supported-versions.html#supported-platforms).
+
+Please do not report an issue if you are using a global installation of PHPUnit, for example one provided by your operating system's package manager. [Global installations are not supported](https://phpunit.de/supported-versions.html#supported-installation-methods). Please reproduce the issue with a project-local installation first.
+
 Please do not report an issue if you are not using PHPUnit directly, but rather a third-party wrapper around it.
 
 Please do not report an issue if you are using a third-party extension such as alternative output printers.
