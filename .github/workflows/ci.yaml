@@ -314,6 +314,7 @@ jobs:
 
     needs:
       - dependency-validation
+      - static-analysis
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
