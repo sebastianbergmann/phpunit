@@ -30,6 +30,21 @@ if (version_compare('8.5.12', PHP_VERSION, '>')) {
     die(1);
 }
 
+if (PHP_INT_SIZE < 8) {
+    fwrite(
+        STDERR,
+        sprintf(
+            'PHPUnit X.Y.Z by Sebastian Bergmann and contributors.' . PHP_EOL . PHP_EOL .
+            'This version of PHPUnit requires a 64-bit build of PHP.' . PHP_EOL .
+            'You are using a 32-bit build of PHP %s (%s).' . PHP_EOL,
+            PHP_VERSION,
+            PHP_BINARY
+        )
+    );
+
+    die(1);
+}
+
 $requiredExtensions = ['ctype', 'dom', 'filter', 'json', 'libxml', 'mbstring', 'tokenizer', 'xmlwriter'];
 
 $unavailableExtensions = array_filter(
