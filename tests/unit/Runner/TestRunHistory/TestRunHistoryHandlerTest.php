@@ -20,13 +20,20 @@ use PHPUnit\Event\Code\OtherFalsification;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
+use PHPUnit\Event\Telemetry\CpuTime;
+use PHPUnit\Event\Telemetry\Duration;
+use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
+use PHPUnit\Event\Telemetry\HRTime;
+use PHPUnit\Event\Telemetry\Info;
+use PHPUnit\Event\Telemetry\MemoryUsage;
+use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Event\Test\ConsideredRisky;
 use PHPUnit\Event\Test\Errored;
 use PHPUnit\Event\Test\Failed;
 use PHPUnit\Event\Test\Finished;
 use PHPUnit\Event\Test\MarkedIncomplete;
 use PHPUnit\Event\Test\Passed;
-use PHPUnit\Event\Test\Prepared;
+use PHPUnit\Event\Test\PreparationStarted;
 use PHPUnit\Event\Test\PropertyFalsified;
 use PHPUnit\Event\Test\Skipped;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -54,7 +61,8 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
             ThrowableBuilder::from(new Exception('not yet implemented')),
         );
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
         $handler->testMarkedIncomplete($event);
 
         $id = TestRunHistoryId::fromTest($test);
@@ -88,7 +96,8 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
 
         $test = $this->testValueObject();
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
 
         $event = new Skipped(
             $this->telemetryInfo(),
@@ -477,7 +486,8 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
 
         $cache->setTime($id, 5.0);
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
         $handler->testSkipped(new Skipped($this->telemetryInfo(), $test, 'not applicable'));
         $handler->testFinished(new Finished($this->telemetryInfo(), $test, 0));
 
@@ -494,7 +504,8 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
 
         $cache->setTime($id, 5.0);
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
         $handler->testFinished(new Finished($this->telemetryInfo(), $test, 1));
 
         $this->assertLessThan(5.0, $cache->time($id));
@@ -508,13 +519,15 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $test = $this->testValueObject();
         $id   = TestRunHistoryId::fromTest($test);
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
         $handler->testSkipped(new Skipped($this->telemetryInfo(), $test, 'not applicable'));
         $handler->testFinished(new Finished($this->telemetryInfo(), $test, 0));
 
         $cache->setTime($id, 5.0);
 
-        $handler->testPrepared(new Prepared($this->telemetryInfo(), $test));
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
+        $handler->testPrepared();
         $handler->testFinished(new Finished($this->telemetryInfo(), $test, 1));
 
         $this->assertLessThan(5.0, $cache->time($id));
@@ -530,9 +543,55 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
 
         $cache->setTime($id, 5.0);
 
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfo(), $test));
         $handler->testErrored(new Errored($this->telemetryInfo(), $test, ThrowableBuilder::from(new Exception('message'))));
         $handler->testFinished(new Finished($this->telemetryInfo(), $test, 1));
 
         $this->assertSame(5.0, $cache->time($id));
+    }
+
+    public function testTimeOfTestIncludesPreparationOfTest(): void
+    {
+        $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
+
+        $test = $this->testValueObject();
+
+        $handler->testPreparationStarted(new PreparationStarted($this->telemetryInfoAt(10), $test));
+        $handler->testPrepared();
+        $handler->testFinished(new Finished($this->telemetryInfoAt(13), $test, 1));
+
+        $this->assertSame(3.0, $cache->time(TestRunHistoryId::fromTest($test)));
+    }
+
+    /**
+     * @param non-negative-int $seconds
+     */
+    private function telemetryInfoAt(int $seconds): Info
+    {
+        $cpuTime = CpuTime::fromSecondsAndNanoseconds(0, 0);
+
+        return new Info(
+            new Snapshot(
+                HRTime::fromSecondsAndNanoseconds($seconds, 0),
+                MemoryUsage::fromBytes(1000),
+                MemoryUsage::fromBytes(2000),
+                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
+                $cpuTime,
+                $cpuTime,
+                $cpuTime,
+            ),
+            Duration::fromSecondsAndNanoseconds(0, 0),
+            MemoryUsage::fromBytes(0),
+            Duration::fromSecondsAndNanoseconds(0, 0),
+            MemoryUsage::fromBytes(0),
+            $cpuTime,
+            $cpuTime,
+            $cpuTime,
+            $cpuTime,
+            $cpuTime,
+            $cpuTime,
+            0,
+        );
     }
 }

@@ -21,6 +21,6 @@ final readonly class TestPreparedSubscriber extends Subscriber implements Prepar
 {
     public function notify(Prepared $event): void
     {
-        $this->handler()->testPrepared($event);
+        $this->handler()->testPrepared();
     }
 }

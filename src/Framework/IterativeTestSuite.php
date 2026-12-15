@@ -202,9 +202,9 @@ abstract class IterativeTestSuite extends TestSuite
      * events, namely from its PreparationStarted event to its Finished event,
      * so that the durations of retried attempts can be accounted for even
      * though the attempt's events themselves are not forwarded. This is how
-     * the JUnit XML logger and the TeamCity logger measure the time of a
-     * test. The Open Test Reporting logger and the test run history measure
-     * the time of a test from its Prepared event instead.
+     * the JUnit XML logger, the TeamCity logger, and the test run history
+     * measure the time of a test. The Open Test Reporting logger measures the
+     * time of a test from its Prepared event instead.
      */
     final protected function durationOf(EventCollection $events): Event\Telemetry\Duration
     {
