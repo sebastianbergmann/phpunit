@@ -58,21 +58,21 @@ unlink($logfile);
                 "PHPUnit\\TestFixture\\Logging\\Json\\CallersOfDeprecatedCode\\CallersOfDeprecatedCodeTest::testCallsDeprecatedCodeItself"
             ],
             "message": "deprecatedMethod() is deprecated",
-            "file": "vendor/Library.php",
+            "file": "vendor%sLibrary.php",
             "line": 11,
             "callers": [
                 {
-                    "file": "src/FirstCaller.php",
+                    "file": "src%sFirstCaller.php",
                     "line": 16,
                     "count": 2
                 },
                 {
-                    "file": "src/SecondCaller.php",
+                    "file": "src%sSecondCaller.php",
                     "line": 16,
                     "count": 1
                 },
                 {
-                    "file": "tests/CallersOfDeprecatedCodeTest.php",
+                    "file": "tests%sCallersOfDeprecatedCodeTest.php",
                     "line": 31,
                     "count": 1
                 }
@@ -90,7 +90,7 @@ unlink($logfile);
                 "PHPUnit\\TestFixture\\Logging\\Json\\CallersOfDeprecatedCode\\CallersOfDeprecatedCodeTest::testTriggersDeprecationItself"
             ],
             "message": "triggered in test method",
-            "file": "tests/CallersOfDeprecatedCodeTest.php",
+            "file": "tests%sCallersOfDeprecatedCodeTest.php",
             "line": 36
         }
     ]

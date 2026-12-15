@@ -53,7 +53,7 @@ unlink($logfile);
                 "indirect"
             ],
             "message": "deprecatedMethod() is deprecated",
-            "file": "vendor/Library.php",
+            "file": "vendor%sLibrary.php",
             "line": 11,
             "callers": [
                 {
