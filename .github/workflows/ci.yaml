@@ -514,9 +514,10 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ env.PHP_VERSION }}
-          coverage: xdebug
-          extensions: none, ctype, curl, dom, json, libxml, mbstring, pdo, phar, tokenizer, xmlwriter, pcntl
-          ini-values: zend.assertions=1, error_reporting=-1, log_errors_max_len=0, display_errors=On, display_startup_errors=On
+          # "coverage: xdebug" removes PCOV, but there are tests that require
+          # that Xdebug is used while PCOV is loaded but disabled
+          extensions: none, ctype, curl, dom, json, libxml, mbstring, pdo, phar, tokenizer, xmlwriter, pcntl, xdebug, pcov
+          ini-values: zend.assertions=1, error_reporting=-1, log_errors_max_len=0, display_errors=On, display_startup_errors=On, xdebug.mode=coverage, pcov.enabled=0
           tools: none
 
       - name: Get Composer cache directory
