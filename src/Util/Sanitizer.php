@@ -9,7 +9,10 @@
  */
 namespace PHPUnit\Util;
 
+use function assert;
+use function mb_check_encoding;
 use function mb_ord;
+use function ord;
 use function preg_replace_callback;
 use function sprintf;
 
@@ -50,5 +53,31 @@ final readonly class Sanitizer
         }
 
         return $sanitized;
+    }
+
+    /**
+     * Makes a string that is not valid UTF-8 representable in JSON by replacing each of its
+     * non-ASCII bytes with its \xNN escape sequence. A string that is valid UTF-8 is not changed.
+     *
+     * The bytes are escaped, and not replaced with a substitute character, so that strings that
+     * only differ in these bytes remain different.
+     *
+     * @return ($value is non-empty-string ? non-empty-string : string)
+     */
+    public static function escapeInvalidUtf8(string $value): string
+    {
+        if (mb_check_encoding($value, 'UTF-8')) {
+            return $value;
+        }
+
+        $escaped = preg_replace_callback(
+            '/[\x80-\xFF]/',
+            static fn (array $matches): string => sprintf('\x%02X', ord($matches[0])),
+            $value,
+        );
+
+        assert($escaped !== null && $escaped !== '');
+
+        return $escaped;
     }
 }

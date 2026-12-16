@@ -47,6 +47,7 @@ use PHPUnit\TextUI\Configuration\FilterDirectoryCollection;
 use PHPUnit\TextUI\Configuration\FilterFileCollection;
 use PHPUnit\TextUI\Configuration\Source;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use PHPUnit\Util\Sanitizer;
 use ReflectionClass;
 
 #[CoversClass(Selector::class)]
@@ -60,6 +61,7 @@ use ReflectionClass;
 #[UsesClass(PathHasher::class)]
 #[UsesClass(Recording::class)]
 #[UsesClass(Selection::class)]
+#[UsesClass(Sanitizer::class)]
 #[UsesClass(TestImpactDataFile::class)]
 #[Small]
 #[Group('test-runner')]

@@ -40,6 +40,7 @@ use PHPUnit\TextUI\Configuration\FilterDirectoryCollection;
 use PHPUnit\TextUI\Configuration\FilterFileCollection;
 use PHPUnit\TextUI\Configuration\Source;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use PHPUnit\Util\Sanitizer;
 
 #[CoversClass(TestImpactDataFile::class)]
 #[UsesClass(BaseDirectory::class)]
@@ -48,6 +49,7 @@ use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 #[UsesClass(RecordedTests::class)]
 #[UsesClass(Recording::class)]
 #[UsesClass(RecordingTime::class)]
+#[UsesClass(Sanitizer::class)]
 #[Small]
 #[Group('test-runner')]
 #[Group('test-runner/test-impact-analysis')]
@@ -757,6 +759,30 @@ final class TestImpactDataFileTest extends TestCase
 
         $this->assertSame(['BarTest::testOne'], $tests->thatDependOnTheFileAsItIsNow());
         $this->assertSame(['FooTest::testOne'], $tests->thatDependOnAnEarlierVersionOfTheFile());
+    }
+
+    public function testPersistsTestsWithDataSetNamesThatAreNotValidUtf8(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $foo       = $this->writeSourceFile($directory, 'Foo', 'first');
+
+        $data = new DefaultTestImpactData;
+        $data->record("FooTest::testOne#a \x80 b", [$foo]);
+        $data->record("FooTest::testOne#a \x81 b", [$foo]);
+        $data->record('FooTest::testTwo', [$foo]);
+
+        $file = new TestImpactDataFile($directory, BaseDirectory::from($directory), $this->assumptions());
+
+        $file->persist($data, Provenance::ObservedExecution, [], []);
+
+        $this->assertSame(
+            [
+                'FooTest::testOne#a \x80 b',
+                'FooTest::testOne#a \x81 b',
+                'FooTest::testTwo',
+            ],
+            $file->testsThatDependOn($foo)->thatDependOnTheFileAsItIsNow(),
+        );
     }
 
     public function testPersistsWhatWasExecutedOutsideOfTests(): void

@@ -68,10 +68,33 @@ final class SanitizerTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{0: string, 1: string}>
+     */
+    public static function invalidUtf8Provider(): array
+    {
+        return [
+            'empty string'                                       => ['', ''],
+            'plain ASCII'                                        => ['hello world', 'hello world'],
+            'valid UTF-8'                                        => ['café', 'café'],
+            'control character'                                  => ["a\x1Bb", "a\x1Bb"],
+            'byte that is not valid UTF-8'                       => ["a \x80 b", 'a \x80 b'],
+            'another byte that is not valid UTF-8'               => ["a \x81 b", 'a \x81 b'],
+            'valid UTF-8 next to a byte that is not valid UTF-8' => ["é\xFF", '\xC3\xA9\xFF'],
+            'only a byte that is not valid UTF-8'                => ["\xFF", '\xFF'],
+        ];
+    }
+
     #[DataProvider('controlCharacterProvider')]
     public function testSanitizesControlCharacters(string $input, string $expected): void
     {
         $this->assertSame($expected, Sanitizer::sanitizeControlCharacters($input));
+    }
+
+    #[DataProvider('invalidUtf8Provider')]
+    public function testEscapesBytesOfStringThatIsNotValidUtf8(string $input, string $expected): void
+    {
+        $this->assertSame($expected, Sanitizer::escapeInvalidUtf8($input));
     }
 
     /**

@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 use PHPUnit\Runner\TestRunHistory\TestRunHistory;
 use PHPUnit\Runner\TestRunHistory\TestRunHistoryId;
+use PHPUnit\Util\Sanitizer;
 
 /**
  * Which of the tests that would be run can be affected by what changed.
@@ -186,9 +187,10 @@ final class Selector
              * The repetitions of a repeated test, and the attempts of a
              * retried test, are recorded as the test they are repetitions and
              * attempts of: what such a test depends on does not depend on
-             * which repetition of it was run.
+             * which repetition of it was run. Bytes that are not valid UTF-8
+             * are escaped in what is recorded.
              */
-            $recordedId = $test->valueObjectForEvents()->idWithoutRepetitionAndAttempt();
+            $recordedId = Sanitizer::escapeInvalidUtf8($test->valueObjectForEvents()->idWithoutRepetitionAndAttempt());
 
             if (!$recording->knows($recordedId)) {
                 $selected[$id] = ExplainedTest::from($id, SelectionReason::NothingIsKnownAboutIt);

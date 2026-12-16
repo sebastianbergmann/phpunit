@@ -41,6 +41,7 @@ use PHPUnit\Runner\DirectoryDoesNotExistException;
 use PHPUnit\Runner\Exception;
 use PHPUnit\Runner\Version;
 use PHPUnit\Util\Filesystem;
+use PHPUnit\Util\Sanitizer;
 
 /**
  * The file the source files that were executed by each test are kept in.
@@ -328,6 +329,11 @@ final class TestImpactDataFile
         }
 
         foreach ($data->recorded() as $test => $recordedFiles) {
+            /*
+             * JSON cannot represent the name of a data set that is not valid
+             * UTF-8, and nothing at all would be recorded because of it.
+             */
+            $test           = Sanitizer::escapeInvalidUtf8($test);
             $versionsOfTest = [];
             $complete       = true;
 
@@ -576,11 +582,10 @@ final class TestImpactDataFile
         );
 
         /*
-         * The name of a source file or of a test that is not valid UTF-8
-         * cannot be written as JSON. The data that is already there is kept in
-         * that case: it is what an earlier test run recorded, and every source
-         * file it names is checked against the file that is there now before
-         * it is used.
+         * The name of a source file that is not valid UTF-8 cannot be written
+         * as JSON. The data that is already there is kept in that case: it is
+         * what an earlier test run recorded, and every source file it names is
+         * checked against the file that is there now before it is used.
          */
         if ($json === false) {
             return; // @codeCoverageIgnore
