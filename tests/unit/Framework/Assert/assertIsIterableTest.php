@@ -11,6 +11,7 @@ namespace PHPUnit\Framework;
 
 use function fclose;
 use function fopen;
+use function PHPStan\Testing\assertType;
 use ArrayIterator;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,6 +65,7 @@ final class assertIsIterableTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsIterable($actual);
+        assertType('iterable', $actual);
     }
 
     #[DataProvider('failureProvider')]
