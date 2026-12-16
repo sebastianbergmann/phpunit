@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<files version="1">
+ <file path="src/Source.php">
+  <line number="19" hash="56fe5b6b33c16ba9258359936147acd48f386c6d">
+   <issue><![CDATA[invalid ? byte]]></issue>
+  </line>
+  <line number="24" hash="b0703930e80a34e2e5661df2c9aa2f769764c645">
+   <issue><![CDATA[control  character]]></issue>
+  </line>
+  <line number="29" hash="95a3d100459b0eed7fe151a4574bc371068fd8e3">
+   <issue><![CDATA[first line
+second line]]></issue>
+  </line>
+ </file>
+</files>

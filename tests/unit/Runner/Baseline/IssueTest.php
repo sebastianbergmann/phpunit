@@ -54,6 +54,19 @@ final class IssueTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{0: non-empty-string, 1: non-empty-string}>
+     */
+    public static function providerDescriptionThatCannotBeRepresentedInXml(): array
+    {
+        return [
+            'byte that is not valid UTF-8' => ['a ? b', "a \x80 b"],
+            'control character'            => ['a [31mb', "a \x1b[31mb"],
+            'Windows line ending'          => ["a\nb", "a\r\nb"],
+            'carriage return'              => ["a\nb", "a\rb"],
+        ];
+    }
+
     public function testHasFile(): void
     {
         $this->assertSame(
@@ -83,6 +96,23 @@ final class IssueTest extends TestCase
      */
     #[DataProvider('providerDescriptionWithNameOfAnonymousClass')]
     public function testRemovesFileLineAndCounterFromNameOfAnonymousClassInDescription(string $expected, string $description): void
+    {
+        $issue = Issue::from(
+            realpath(__DIR__ . '/../../../_files/baseline/FileWithIssues.php'),
+            10,
+            null,
+            $description,
+        );
+
+        $this->assertSame($expected, $issue->description());
+    }
+
+    /**
+     * @param non-empty-string $expected
+     * @param non-empty-string $description
+     */
+    #[DataProvider('providerDescriptionThatCannotBeRepresentedInXml')]
+    public function testNormalizesDescriptionThatCannotBeRepresentedInXml(string $expected, string $description): void
     {
         $issue = Issue::from(
             realpath(__DIR__ . '/../../../_files/baseline/FileWithIssues.php'),

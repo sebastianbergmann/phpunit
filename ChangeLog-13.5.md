@@ -7,6 +7,13 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 ### Fixed
 
 * [#7252](https://github.com/sebastianbergmann/phpunit/issues/7252): JUnit logger writes invalid UTF-8 bytes from data-set names
+* The message and stack trace of an error or failure, as well as unexpected output, are missing from the JUnit XML logfile when they contain certain byte sequences that are not valid UTF-8, for instance `\xC0\x80`
+* The JUnit XML logfile is not well-formed when the name of a data set contains characters that are not allowed in XML, for instance the noncharacter `U+FFFE`
+* The XML document written by `--list-tests-xml` is not well-formed when the name of a data set or the name of a test group contains bytes that are not valid UTF-8 or characters that are not allowed in XML
+* A baseline cannot be read after it was generated when the message of an issue contains bytes that are not valid UTF-8 or characters that are not allowed in XML, and an issue is not ignored by the baseline when its message contains `\r\n` or `\r`
+* A baseline cannot be read after it was generated when the message of an issue contains `]]>`
+* The test run history is not updated, and the tests of the next test run can therefore not be ordered correctly by defects or duration, when the name of a data set contains bytes that are not valid UTF-8
+* The Open Test Reporting XML logfile is not well-formed when the name of the current Git branch contains bytes that are not valid UTF-8 and `--include-git-information` is used
 
 ## [13.5.3] - 2026-12-16
 
