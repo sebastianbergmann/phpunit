@@ -10,8 +10,10 @@
 namespace PHPUnit\Util;
 
 use const ENT_QUOTES;
+use function assert;
 use function htmlspecialchars;
 use function mb_convert_encoding;
+use function mb_scrub;
 use function ord;
 use function preg_replace;
 use function strlen;
@@ -41,6 +43,30 @@ final readonly class Xml
                 ENT_QUOTES,
             ),
         );
+    }
+
+    /**
+     * Replaces byte sequences that are not valid UTF-8 and removes characters
+     * that are not allowed in XML 1.0, for instance the ESC character of an
+     * ANSI escape sequence.
+     *
+     * The result is not escaped. Use this method for strings that are passed to
+     * an API that takes care of escaping, for instance XMLWriter::writeAttribute()
+     * or DOMElement::setAttribute().
+     *
+     * @see https://www.w3.org/TR/xml/#charsets
+     */
+    public static function sanitize(string $string): string
+    {
+        $string = preg_replace(
+            '/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u',
+            '',
+            mb_scrub($string, 'UTF-8'),
+        );
+
+        assert($string !== null);
+
+        return $string;
     }
 
     private static function convertToUtf8(string $string): string
