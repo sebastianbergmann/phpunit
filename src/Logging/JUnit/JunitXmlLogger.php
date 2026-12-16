@@ -11,6 +11,7 @@ namespace PHPUnit\Logging\JUnit;
 
 use function assert;
 use function basename;
+use function mb_scrub;
 use function sprintf;
 use function str_replace;
 use function trim;
@@ -434,7 +435,7 @@ final class JunitXmlLogger
 
         $test = $event->test();
 
-        $testCase->setAttribute('name', $this->name($test));
+        $testCase->setAttribute('name', mb_scrub($this->name($test), 'UTF-8'));
         $testCase->setAttribute('file', $test->file());
 
         if ($test->isTestMethod()) {
