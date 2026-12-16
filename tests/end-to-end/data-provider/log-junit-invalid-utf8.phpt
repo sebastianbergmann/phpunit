@@ -8,7 +8,7 @@ mb_substitute_character(0xFFFD);
 
 (new PHPUnit\TextUI\Application)->run([
     $_SERVER['argv'][0],
-    '--do-not-cache-result',
+    '--do-not-record-test-run-history',
     '--no-configuration',
     '--no-output',
     '--log-junit',
