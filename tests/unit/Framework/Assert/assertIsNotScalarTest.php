@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +27,7 @@ final class assertIsNotScalarTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsNotScalar($actual);
+        assertType('mixed~(bool|float|int|string)', $actual);
     }
 
     #[DataProviderExternal(assertIsScalarTest::class, 'successProvider')]

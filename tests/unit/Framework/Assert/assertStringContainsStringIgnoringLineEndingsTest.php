@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -49,6 +50,7 @@ final class assertStringContainsStringIgnoringLineEndingsTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(string $needle, string $haystack): void
     {
         $this->assertStringContainsStringIgnoringLineEndings($needle, $haystack);
+        assertType('string', $haystack);
     }
 
     #[DataProvider('failureProvider')]

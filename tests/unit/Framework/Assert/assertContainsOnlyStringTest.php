@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -46,6 +47,7 @@ final class assertContainsOnlyStringTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(iterable $haystack): void
     {
         $this->assertContainsOnlyString($haystack);
+        assertType('iterable<string>', $haystack);
     }
 
     #[DataProvider('failureProvider')]

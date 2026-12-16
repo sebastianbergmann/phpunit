@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -387,6 +388,7 @@ EOT,
     public function testSucceedsWhenConstraintEvaluatesToTrue(array $expected, array $actual): void
     {
         $this->assertArraysAreIdentical($expected, $actual);
+        assertType('array', $actual);
     }
 
     #[DataProvider('failureProvider')]

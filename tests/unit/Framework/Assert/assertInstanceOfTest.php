@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,6 +50,7 @@ final class assertInstanceOfTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(string $expected, mixed $actual): void
     {
         $this->assertInstanceOf($expected, $actual);
+        assertType('object', $actual);
     }
 
     #[DataProvider('failureProvider')]

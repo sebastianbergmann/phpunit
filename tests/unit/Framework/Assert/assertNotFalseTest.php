@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -40,6 +41,7 @@ final class assertNotFalseTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertNotFalse($actual);
+        assertType('mixed~false', $actual);
     }
 
     public function testFailsWhenConstraintEvaluatesToFalse(): void

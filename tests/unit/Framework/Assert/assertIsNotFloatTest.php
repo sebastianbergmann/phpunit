@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +27,7 @@ final class assertIsNotFloatTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsNotFloat($actual);
+        assertType('mixed~float', $actual);
     }
 
     public function testFailsWhenConstraintEvaluatesToFalse(): void

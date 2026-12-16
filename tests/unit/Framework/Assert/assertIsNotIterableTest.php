@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +27,7 @@ final class assertIsNotIterableTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsNotIterable($actual);
+        assertType('mixed~iterable', $actual);
     }
 
     #[DataProviderExternal(assertIsIterableTest::class, 'successProvider')]
