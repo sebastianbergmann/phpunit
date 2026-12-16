@@ -29,6 +29,12 @@ final class ResultCacheIdTest extends TestCase
         yield ['PHPUnit\Runner\ResultCache\ResultCacheIdTest::a method', ResultCacheId::fromTestClassAndMethodName(self::class, 'a method')];
 
         yield ['PHPUnit\Runner\ResultCache\ResultCacheIdTest::testMethod', ResultCacheId::fromTest(self::testMethod())];
+
+        yield 'valid UTF-8 is not changed' => ['PHPUnit\Runner\ResultCache\ResultCacheIdTest::café', ResultCacheId::fromTestClassAndMethodName(self::class, 'café')];
+
+        yield 'bytes that are not valid UTF-8 are escaped' => ['PHPUnit\Runner\ResultCache\ResultCacheIdTest::a \x80 b', ResultCacheId::fromTestClassAndMethodName(self::class, "a \x80 b")];
+
+        yield 'bytes that are not valid UTF-8 remain distinguishable' => ['PHPUnit\Runner\ResultCache\ResultCacheIdTest::a \x81 b', ResultCacheId::fromTestClassAndMethodName(self::class, "a \x81 b")];
     }
 
     #[DataProvider('provideResultCacheIds')]
