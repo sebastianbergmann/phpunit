@@ -63,14 +63,15 @@ $changeLogContents = preg_replace(
     $changeLogContents,
 );
 
-$diffPattern = '/^(\[' . preg_quote($newVersion, '/') . '\]: .*\.\.\.)' . preg_quote($versionSeries, '/') . '$/m';
+$diffPattern = '/^(\[' . preg_quote($newVersion, '/') . '\]: .*\.\.\.)(' . preg_quote($versionSeries, '/') . '|main)$/m';
 
-if (preg_match($diffPattern, $changeLogContents) !== 1) {
+if (preg_match($diffPattern, $changeLogContents, $matches) !== 1) {
     print 'Unable to find the comparison URL for version ' . $newVersion . ' in ' . $changeLogFile . PHP_EOL;
 
     exit(1);
 }
 
+$branch            = $matches[2];
 $changeLogContents = preg_replace(
     $diffPattern,
     '${1}' . $newVersion,
@@ -86,4 +87,4 @@ print 'Updated version number from ' . $oldVersion . ' to ' . $newVersion . ' in
 file_put_contents($changeLogFile, $changeLogContents);
 
 print 'Set release date of version ' . $newVersion . ' to ' . $today . ' in ' . $changeLogFile . PHP_EOL;
-print 'Updated comparison URL of version ' . $newVersion . ' from branch ' . $versionSeries . ' to ' . $newVersion . ' in ' . $changeLogFile . PHP_EOL;
+print 'Updated comparison URL of version ' . $newVersion . ' from branch ' . $branch . ' to ' . $newVersion . ' in ' . $changeLogFile . PHP_EOL;
