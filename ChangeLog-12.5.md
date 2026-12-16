@@ -8,6 +8,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 
 * [#7252](https://github.com/sebastianbergmann/phpunit/issues/7252): JUnit logger writes invalid UTF-8 bytes from data-set names
 * The message and stack trace of an error or failure, as well as unexpected output, are missing from the JUnit XML logfile when they contain certain byte sequences that are not valid UTF-8, for instance `\xC0\x80`
+* The JUnit XML logfile is not well-formed when the name of a data set contains characters that are not allowed in XML, for instance the `ESC` character
 
 ## [12.5.49] - 2026-12-16
 
