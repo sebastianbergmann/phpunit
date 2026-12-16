@@ -3,7 +3,7 @@
          xsi:noNamespaceSchemaLocation="../../../../../phpunit.xsd"
          bootstrap="bootstrap.php"
          requireCoverageMetadata="true"
-         cacheDirectory=".phpunit.cache">
+         cacheDirectory=".phpunit.cache.require-coverage-metadata">
     <testsuites>
         <testsuite name="default">
             <file>tests/PropertyWithoutCoverageMetadataTest.php</file>

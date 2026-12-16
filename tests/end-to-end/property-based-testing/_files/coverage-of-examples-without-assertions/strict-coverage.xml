@@ -3,7 +3,7 @@
          xsi:noNamespaceSchemaLocation="../../../../../phpunit.xsd"
          bootstrap="bootstrap.php"
          beStrictAboutCoverageMetadata="true"
-         cacheDirectory=".phpunit.cache">
+         cacheDirectory=".phpunit.cache.strict-coverage">
     <testsuites>
         <testsuite name="default">
             <file>tests/MediumPropertyTest.php</file>

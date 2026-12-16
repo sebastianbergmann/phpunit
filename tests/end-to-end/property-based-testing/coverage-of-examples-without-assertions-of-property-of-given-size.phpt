@@ -16,7 +16,7 @@ require __DIR__ . '/../../bootstrap.php';
 <?php declare(strict_types=1);
 require __DIR__ . '/../../_files/delete_directory.php';
 
-delete_directory(__DIR__ . '/_files/coverage-of-examples-without-assertions/.phpunit.cache');
+delete_directory(__DIR__ . '/_files/coverage-of-examples-without-assertions/.phpunit.cache.strict-coverage');
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
