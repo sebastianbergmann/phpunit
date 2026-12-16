@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9d2418bee83b4eb2dbab222b588adb2f",
+    "content-hash": "d4671fc86ab937f1358859d3ab6de800",
     "packages": [
         {
             "name": "nikic/php-parser",
@@ -186,16 +186,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.6.1",
+            "version": "14.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "7fe35bb8f2c9ed84bd16f19860116f3be99d2054"
+                "reference": "f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/7fe35bb8f2c9ed84bd16f19860116f3be99d2054",
-                "reference": "7fe35bb8f2c9ed84bd16f19860116f3be99d2054",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55",
+                "reference": "f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55",
                 "shasum": ""
             },
             "require": {
@@ -206,14 +206,14 @@
                 "nikic/php-parser": "^5.10.0",
                 "php": ">=8.4",
                 "phpunit/php-text-template": "^6.0.1",
-                "sebastian/complexity": "^6.0",
+                "sebastian/complexity": "^6.0.1",
                 "sebastian/environment": "^9.3.3",
                 "sebastian/git-state": "^1.1.0",
                 "sebastian/lines-of-code": "^5.0.2",
                 "sebastian/version": "^7.1.0"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5.1"
+                "phpunit/phpunit": "^13.5.2"
             },
             "suggest": {
                 "ext-pcov": "PHP extension that provides line coverage",
@@ -251,7 +251,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.1"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.2"
             },
             "funding": [
                 {
@@ -267,8 +267,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-08T13:03:24+00:00",
-            "published-time": "2026-12-08T13:04:37+00:00"
+            "time": "2026-12-16T05:17:18+00:00",
+            "published-time": "2026-12-16T05:20:30+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -728,24 +728,24 @@
         },
         {
             "name": "sebastian/complexity",
-            "version": "6.0.0",
+            "version": "6.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/complexity.git",
-                "reference": "c5651c795c98093480df79350cb050813fc7a2f3"
+                "reference": "d05bccb05f67b04812d6a3194f7c9c839075c931"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/complexity/zipball/c5651c795c98093480df79350cb050813fc7a2f3",
-                "reference": "c5651c795c98093480df79350cb050813fc7a2f3",
+                "url": "https://api.github.com/repos/sebastianbergmann/complexity/zipball/d05bccb05f67b04812d6a3194f7c9c839075c931",
+                "reference": "d05bccb05f67b04812d6a3194f7c9c839075c931",
                 "shasum": ""
             },
             "require": {
-                "nikic/php-parser": "^5.0",
+                "nikic/php-parser": "^5.10.0",
                 "php": ">=8.4"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.0"
+                "phpunit/phpunit": "^13.5.2"
             },
             "type": "library",
             "extra": {
@@ -774,7 +774,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/complexity/issues",
                 "security": "https://github.com/sebastianbergmann/complexity/security/policy",
-                "source": "https://github.com/sebastianbergmann/complexity/tree/6.0.0"
+                "source": "https://github.com/sebastianbergmann/complexity/tree/6.0.1"
             },
             "funding": [
                 {
@@ -788,14 +788,10 @@
                 {
                     "url": "https://thanks.dev/u/gh/sebastianbergmann",
                     "type": "thanks_dev"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/sebastian/complexity",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-02-06T04:41:32+00:00",
-            "published-time": "2026-02-06T04:41:49+00:00"
+            "time": "2026-12-15T13:30:35+00:00",
+            "published-time": "2026-12-15T13:31:08+00:00"
         },
         {
             "name": "sebastian/diff",
