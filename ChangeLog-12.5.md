@@ -11,6 +11,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * The JUnit XML logfile is not well-formed when the name of a data set contains characters that are not allowed in XML, for instance the `ESC` character
 * The XML document written by `--list-tests-xml` is not well-formed when the name of a data set or the name of a test group contains bytes that are not valid UTF-8 or characters that are not allowed in XML
 * A baseline cannot be read after it was generated when the message of an issue contains bytes that are not valid UTF-8 or characters that are not allowed in XML, and an issue is not ignored by the baseline when its message contains `\r\n` or `\r`
+* A baseline cannot be read after it was generated when the message of an issue contains `]]>`
 
 ## [12.5.49] - 2026-12-16
 

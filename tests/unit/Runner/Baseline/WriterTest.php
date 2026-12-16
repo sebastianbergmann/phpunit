@@ -53,6 +53,24 @@ final class WriterTest extends TestCase
         $this->assertXmlFileEqualsXmlFile($baselinePath, $this->target);
     }
 
+    public function testDescriptionThatContainsEndOfCdataSectionCanBeReadBack(): void
+    {
+        $issue = Issue::from(
+            realpath(__DIR__ . '/../../../_files/baseline/FileWithIssues.php'),
+            10,
+            null,
+            'before ]]> after',
+        );
+
+        $baseline = new Baseline;
+
+        $baseline->add($issue);
+
+        (new Writer)->write($this->target, $baseline);
+
+        $this->assertTrue((new Reader)->read($this->target)->has($issue));
+    }
+
     public function testItThrowsExceptionIfBaseLinePathDoesNotExists(): void
     {
         $this->expectException(CannotWriteBaselineException::class);
