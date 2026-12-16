@@ -50,6 +50,20 @@ final class XmlTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{0: string, 1: string}>
+     */
+    public static function prepareStringProvider(): array
+    {
+        return [
+            'special characters are escaped'          => ['&lt;a b=&quot;c&quot;&gt; &amp; &#039;d&#039;', '<a b="c"> & \'d\''],
+            'byte that is not valid UTF-8'            => ['a ? b', "a \x80 b"],
+            'overlong UTF-8 sequence'                 => ['a ?? b', "a \xC0\x80 b"],
+            'UTF-8 sequence for a code point too big' => ['a ???? b', "a \xF5\x80\x80\x80 b"],
+            'noncharacter U+FFFE'                     => ['ab', "a\u{FFFE}b"],
+        ];
+    }
+
     #[DataProvider('charProvider')]
     public function testPrepareString(string $char): void
     {
@@ -79,5 +93,11 @@ final class XmlTest extends TestCase
     public function testSanitizesString(string $expected, string $string): void
     {
         $this->assertSame($expected, Xml::sanitize($string));
+    }
+
+    #[DataProvider('prepareStringProvider')]
+    public function testPrepareStringKeepsTextAroundCharactersThatAreNotAllowed(string $expected, string $string): void
+    {
+        $this->assertSame($expected, Xml::prepareString($string));
     }
 }
