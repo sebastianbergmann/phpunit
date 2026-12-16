@@ -35,6 +35,12 @@ final class TestRunHistoryIdTest extends TestCase
         yield ['PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::a method', TestRunHistoryId::fromTestClassAndMethodName(self::class, 'a method')];
 
         yield ['PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::testMethod', TestRunHistoryId::fromTest(self::testMethod())];
+
+        yield 'valid UTF-8 is not changed' => ['PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::café', TestRunHistoryId::fromTestClassAndMethodName(self::class, 'café')];
+
+        yield 'bytes that are not valid UTF-8 are escaped' => ['PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::a \x80 b', TestRunHistoryId::fromTestClassAndMethodName(self::class, "a \x80 b")];
+
+        yield 'bytes that are not valid UTF-8 remain distinguishable' => ['PHPUnit\Runner\TestRunHistory\TestRunHistoryIdTest::a \x81 b', TestRunHistoryId::fromTestClassAndMethodName(self::class, "a \x81 b")];
     }
 
     #[DataProvider('provideTestRunHistoryIds')]
