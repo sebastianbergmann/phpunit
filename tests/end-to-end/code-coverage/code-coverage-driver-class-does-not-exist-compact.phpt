@@ -6,6 +6,8 @@ $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--compact';
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/_files/code-coverage-driver/phpunit-class-does-not-exist.xml';
+$_SERVER['argv'][] = '--cache-directory';
+$_SERVER['argv'][] = __DIR__ . '/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist.compact';
 
 require __DIR__ . '/../../bootstrap.php';
 
@@ -14,7 +16,7 @@ require __DIR__ . '/../../bootstrap.php';
 <?php declare(strict_types=1);
 require __DIR__ . '/../../_files/delete_directory.php';
 
-delete_directory(__DIR__ . '/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist');
+delete_directory(__DIR__ . '/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist.compact');
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 
@@ -29,7 +31,7 @@ Runtime: %s
   #%d %A
 
 --- RECEIPT
-Arguments: --do-not-record-test-run-history --compact --configuration %s
+Arguments: --do-not-record-test-run-history --compact --configuration %s --cache-directory %s
 Working directory: %s
 Configuration: %sphpunit-class-does-not-exist.xml (SHA-256: %s)
 Bootstrap: %sautoload.php

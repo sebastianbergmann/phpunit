@@ -9,6 +9,8 @@ $logfile = tempnam(sys_get_temp_dir(), __FILE__);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/../../code-coverage/_files/code-coverage-driver/phpunit-class-does-not-exist.xml';
+$_SERVER['argv'][] = '--cache-directory';
+$_SERVER['argv'][] = __DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist.otr';
 $_SERVER['argv'][] = '--log-otr';
 $_SERVER['argv'][] = $logfile;
 
@@ -39,7 +41,7 @@ $printer = new class($logfile)
 <?php declare(strict_types=1);
 require __DIR__ . '/../../../_files/delete_directory.php';
 
-delete_directory(__DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist');
+delete_directory(__DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.class-does-not-exist.otr');
 --EXPECTF--
 
 
@@ -61,6 +63,8 @@ Location: %s
   <phpunit:invocation version="%s" workingDirectory="%s" time="%s">
    <phpunit:argument>--do-not-record-test-run-history</phpunit:argument>
    <phpunit:argument>--configuration</phpunit:argument>
+   <phpunit:argument>%s</phpunit:argument>
+   <phpunit:argument>--cache-directory</phpunit:argument>
    <phpunit:argument>%s</phpunit:argument>
    <phpunit:argument>--log-otr</phpunit:argument>
    <phpunit:argument>%s</phpunit:argument>

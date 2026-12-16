@@ -8,6 +8,8 @@ $_SERVER['argv'][] = '--colors=never';
 $_SERVER['argv'][] = '--disable-coverage-targeting';
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/_files/test-runner/phpunit-strict-coverage.xml';
+$_SERVER['argv'][] = '--cache-directory';
+$_SERVER['argv'][] = __DIR__ . '/_files/test-runner/.phpunit.cache.strict-coverage.disable-coverage-targeting';
 
 require __DIR__ . '/../../bootstrap.php';
 
@@ -16,7 +18,7 @@ require __DIR__ . '/../../bootstrap.php';
 <?php declare(strict_types=1);
 require __DIR__ . '/../../_files/delete_directory.php';
 
-delete_directory(__DIR__ . '/_files/test-runner/.phpunit.cache.strict-coverage');
+delete_directory(__DIR__ . '/_files/test-runner/.phpunit.cache.strict-coverage.disable-coverage-targeting');
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 

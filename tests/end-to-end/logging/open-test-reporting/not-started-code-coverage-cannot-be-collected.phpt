@@ -10,6 +10,8 @@ $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-output';
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/../../code-coverage/_files/code-coverage-driver/phpunit-with-no-required-constructor-arguments.xml';
+$_SERVER['argv'][] = '--cache-directory';
+$_SERVER['argv'][] = __DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.with-no-required-constructor-arguments.otr';
 $_SERVER['argv'][] = '--branch-coverage';
 $_SERVER['argv'][] = '--log-otr';
 $_SERVER['argv'][] = $logfile;
@@ -26,7 +28,7 @@ unlink($logfile);
 <?php declare(strict_types=1);
 require __DIR__ . '/../../../_files/delete_directory.php';
 
-delete_directory(__DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.with-no-required-constructor-arguments');
+delete_directory(__DIR__ . '/../../code-coverage/_files/code-coverage-driver/.phpunit.cache.with-no-required-constructor-arguments.otr');
 --EXPECTF--
 <?xml version="1.0"?>
 <e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:php="https://schema.phpunit.de/otr/php/0.1.0" xmlns:phpunit="https://schema.phpunit.de/otr/phpunit/0.7.0">
@@ -42,6 +44,8 @@ delete_directory(__DIR__ . '/../../code-coverage/_files/code-coverage-driver/.ph
    <phpunit:argument>--no-output</phpunit:argument>
    <phpunit:argument>--configuration</phpunit:argument>
    <phpunit:argument>%sphpunit-with-no-required-constructor-arguments.xml</phpunit:argument>
+   <phpunit:argument>--cache-directory</phpunit:argument>
+   <phpunit:argument>%s</phpunit:argument>
    <phpunit:argument>--branch-coverage</phpunit:argument>
    <phpunit:argument>--log-otr</phpunit:argument>
    <phpunit:argument>%s</phpunit:argument>
