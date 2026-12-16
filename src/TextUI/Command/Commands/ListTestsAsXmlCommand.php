@@ -16,6 +16,7 @@ use function ksort;
 use function sprintf;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
+use PHPUnit\Util\Xml;
 use ReflectionClass;
 use XMLWriter;
 
@@ -84,7 +85,7 @@ final readonly class ListTestsAsXmlCommand implements Command
                 }
 
                 $writer->startElement('testMethod');
-                $writer->writeAttribute('id', $test->valueObjectForEvents()->id());
+                $writer->writeAttribute('id', Xml::sanitize($test->valueObjectForEvents()->id()));
                 $writer->writeAttribute('name', $test->valueObjectForEvents()->methodName());
                 $writer->endElement();
 
@@ -114,11 +115,11 @@ final readonly class ListTestsAsXmlCommand implements Command
 
         foreach ($groups as $groupName => $testIds) {
             $writer->startElement('group');
-            $writer->writeAttribute('name', (string) $groupName);
+            $writer->writeAttribute('name', Xml::sanitize((string) $groupName));
 
             foreach ($testIds as $testId) {
                 $writer->startElement('test');
-                $writer->writeAttribute('id', $testId);
+                $writer->writeAttribute('id', Xml::sanitize($testId));
                 $writer->endElement();
             }
 
