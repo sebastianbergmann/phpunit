@@ -6,6 +6,7 @@ opcache.enable_cli=1
 opcache.save_comments=0
 opcache.file_update_protection=0
 opcache.jit=disable
+opcache.cache_id=discarded-doc-comments-of-promoted-constructor-parameters
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--no-configuration';
