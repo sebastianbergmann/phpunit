@@ -24,6 +24,7 @@ use ReflectionProperty;
 #[ExcludeGlobalVariableFromBackup('singleton')]
 final class TestCaseTest extends TestCase
 {
+    /** @phpstan-ignore ergebnis.privateInFinalClass */
     protected static int $testStatic = 456;
 
     /**
