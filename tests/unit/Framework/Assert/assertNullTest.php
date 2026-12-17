@@ -11,6 +11,7 @@ namespace PHPUnit\Framework;
 
 use function fclose;
 use function fopen;
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -60,5 +61,6 @@ final class assertNullTest extends TestCase
         $this->expectException(AssertionFailedError::class);
 
         $this->assertNull($actual);
+        assertType('null', $actual);
     }
 }
