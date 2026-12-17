@@ -139,7 +139,7 @@ final class NoConstructorParameterWithDefaultValueRule implements
             $parameterName = $variable->name;
 
             $message = \sprintf(
-                'Constructor in %s has parameter $%s with default value.',
+                'Constructor of %s has parameter $%s with default value.',
                 $className,
                 $parameterName,
             );
@@ -153,6 +153,6 @@ final class NoConstructorParameterWithDefaultValueRule implements
 
     private static function hasDefaultValue(Node\Param $parameter): bool
     {
-        return null !== $parameter->default;
+        return $parameter->default instanceof Node\Expr;
     }
 }

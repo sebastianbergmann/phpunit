@@ -1,6 +1,6 @@
 # `Expressions\NoAssignByReferenceRule`
 
-This rule reports an error when [a variable is assigned by reference](https://www.php.net/manual/en/language.references.whatdo.php#language.references.whatdo.assign).
+This rule reports an error when [a variable is assigned by reference](https://www.php.net/manual/en/language.references.whatdo.php#language.references.whatdo.assign), iterated over by reference with `foreach`, imported into a closure by reference, or used as an array item by reference.
 
 ## Rationale
 
@@ -20,6 +20,18 @@ $values = [
 ];
 
 $alias = &$values;
+
+foreach ($values as &$value) {
+    $value = 'bar';
+}
+
+$closure = static function () use (&$values): void {
+    $values[] = 'baz';
+};
+
+$aliases = [
+    &$values,
+];
 ```
 
 ### Not reported
@@ -34,6 +46,18 @@ $values = [
 ];
 
 $copy = $values;
+
+foreach ($values as $value) {
+    echo $value;
+}
+
+$closure = static function () use ($values): array {
+    return $values;
+};
+
+$copies = [
+    $values,
+];
 ```
 
 ## Parameters
