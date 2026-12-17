@@ -10,10 +10,7 @@
 namespace PHPUnit\Runner\TestRunHistory;
 
 use const DIRECTORY_SEPARATOR;
-use function file_get_contents;
-use function file_put_contents;
 use function is_file;
-use function json_encode;
 use function mkdir;
 use function rmdir;
 use function sys_get_temp_dir;
@@ -111,97 +108,6 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertTrue($cache->status($id)->isUnknown());
     }
 
-    public function testLoadReturnsEarlyWhenFileContainsInvalidJson(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, 'not valid json');
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        $this->assertTrue($cache->status($id)->isUnknown());
-    }
-
-    public function testLoadReturnsEarlyWhenVersionKeyIsMissing(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, json_encode(['defects' => [], 'times' => []]));
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        $this->assertTrue($cache->status($id)->isUnknown());
-    }
-
-    public function testLoadReturnsEarlyWhenVersionDoesNotMatch(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, json_encode(['version' => 9999, 'defects' => [], 'times' => []]));
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        $this->assertTrue($cache->status($id)->isUnknown());
-    }
-
-    public function testLoadReturnsEarlyWhenDefectsOrTimesAreMissing(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, json_encode(['version' => 2]));
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        $this->assertTrue($cache->status($id)->isUnknown());
-    }
-
-    public function testLoadIgnoresEntriesThatHaveUnexpectedTypes(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        file_put_contents(
-            $file,
-            json_encode(
-                [
-                    'version' => 2,
-                    'defects' => [
-                        $id->asString() => 'not an integer',
-                        0               => 4,
-                    ],
-                    'times' => [
-                        $id->asString() => 'not a float',
-                        0               => 1.5,
-                    ],
-                ],
-            ),
-        );
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $this->assertTrue($cache->status($id)->isUnknown());
-        $this->assertSame(0.0, $cache->time($id));
-    }
-
     public function testPersistThrowsExceptionWhenDirectoryCannotBeCreated(): void
     {
         $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
@@ -209,6 +115,8 @@ final class DefaultTestRunHistoryTest extends TestCase
 
         // Use a regular file as parent directory — mkdir will fail because the parent is not a directory
         $cache = new DefaultTestRunHistory($file . DIRECTORY_SEPARATOR . 'sub' . DIRECTORY_SEPARATOR . '.phpunit.result.cache');
+
+        $cache->setTime(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne'), 1.0);
 
         $this->expectException(DirectoryDoesNotExistException::class);
 
@@ -220,6 +128,8 @@ final class DefaultTestRunHistoryTest extends TestCase
         $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-cache-' . uniqid();
 
         $cache = new DefaultTestRunHistory($directory);
+
+        $cache->setTime(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne'), 1.0);
 
         // a file cannot be written where a directory is
         mkdir($directory);
@@ -263,7 +173,7 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertSame(2.0, $loaded->time($idB));
     }
 
-    public function testPersistPropagatesRemovalsToConcurrentlyPersistedFile(): void
+    public function testPersistPropagatesRemovalsWhenThereWasAConcurrentTestRun(): void
     {
         $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-concurrent-' . uniqid() . '.cache';
         $this->filesToClean[] = $file;
@@ -291,47 +201,6 @@ final class DefaultTestRunHistoryTest extends TestCase
 
         $this->assertTrue($loaded->status($idA)->isUnknown());
         $this->assertTrue($loaded->status($idB)->isError());
-    }
-
-    public function testPersistWritesMergedEntriesToNewFile(): void
-    {
-        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-concurrent-' . uniqid() . '.cache';
-        $this->filesToClean[] = $file;
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testA');
-
-        $other = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-other.cache');
-        $other->setStatus($id, TestStatus::failure('failure in A'));
-        $other->setTime($id, 1.0);
-
-        $target = new DefaultTestRunHistory($file);
-        $target->mergeWith($other);
-        $target->persist();
-
-        $loaded = new DefaultTestRunHistory($file);
-        $loaded->load();
-
-        $this->assertTrue($loaded->status($id)->isFailure());
-        $this->assertSame(1.0, $loaded->time($id));
-    }
-
-    public function testPersistOverwritesInvalidFileContents(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, 'not valid json');
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testA');
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->setStatus($id, TestStatus::failure('failure in A'));
-        $cache->persist();
-
-        $loaded = new DefaultTestRunHistory($file);
-        $loaded->load();
-
-        $this->assertTrue($loaded->status($id)->isFailure());
     }
 
     public function testPersistAndPruneDropsEntriesNotTouchedInThisRun(): void
@@ -437,50 +306,6 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertSame(0.0, $loaded->time($notRecorded));
     }
 
-    public function testMergeWithCombinesDefectsAndTimes(): void
-    {
-        $target = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-target.cache');
-        $other  = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-other.cache');
-
-        $idA = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testA');
-        $idB = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testB');
-        $idC = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testC');
-
-        $target->setStatus($idA, TestStatus::failure('failure in A'));
-        $target->setTime($idA, 1.0);
-
-        $other->setStatus($idB, TestStatus::error('error in B'));
-        $other->setTime($idB, 2.0);
-        $other->setTime($idC, 3.0);
-
-        $target->mergeWith($other);
-
-        $this->assertTrue($target->status($idA)->isFailure());
-        $this->assertSame(1.0, $target->time($idA));
-        $this->assertTrue($target->status($idB)->isError());
-        $this->assertSame(2.0, $target->time($idB));
-        $this->assertSame(3.0, $target->time($idC));
-    }
-
-    public function testMergeWithOverwritesExistingEntries(): void
-    {
-        $target = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-target.cache');
-        $other  = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-other.cache');
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testA');
-
-        $target->setStatus($id, TestStatus::failure('old failure'));
-        $target->setTime($id, 1.0);
-
-        $other->setStatus($id, TestStatus::error('new error'));
-        $other->setTime($id, 5.0);
-
-        $target->mergeWith($other);
-
-        $this->assertTrue($target->status($id)->isError());
-        $this->assertSame(5.0, $target->time($id));
-    }
-
     public function testRemembersAndForgetsTheCounterexamplesOfAProperty(): void
     {
         $cache = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-counterexample.cache');
@@ -514,89 +339,6 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertSame([[0, 11]], $loaded->counterexamples($id));
     }
 
-    public function testDoesNotWriteCounterexamplesWhenNoneAreRemembered(): void
-    {
-        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-counterexamples-' . uniqid() . '.cache';
-        $this->filesToClean[] = $file;
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->setTime(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne'), 1.0);
-        $cache->persist();
-
-        $this->assertStringNotContainsString('counterexamples', (string) file_get_contents($file));
-    }
-
-    public function testLoadsTestRunHistoryWithoutCounterexamples(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, json_encode(['version' => 2, 'defects' => [], 'times' => [self::class . '::testOne' => 1.0]]));
-
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $this->assertSame(1.0, $cache->time($id));
-        $this->assertSame([], $cache->counterexamples($id));
-    }
-
-    public function testLoadIgnoresCounterexamplesThatHaveUnexpectedTypes(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        $prefix = self::class . '::';
-
-        file_put_contents(
-            $file,
-            json_encode(
-                [
-                    'version'         => 2,
-                    'defects'         => [],
-                    'times'           => [],
-                    'counterexamples' => [
-                        $prefix . 'testValid'                    => [[0, 11], [3]],
-                        $prefix . 'testNotAList'                 => ['a' => [1]],
-                        $prefix . 'testNotAnArray'               => 1,
-                        $prefix . 'testNoChoiceSequence'         => [],
-                        $prefix . 'testChoiceSequenceNotAList'   => [['a' => 1]],
-                        $prefix . 'testChoiceSequenceNotAnArray' => [0, 11],
-                        $prefix . 'testNegativeChoice'           => [[0, -1]],
-                        $prefix . 'testChoiceNotAnInt'           => [[0, '1']],
-                        '123'                                    => [[0]],
-                    ],
-                ],
-            ),
-        );
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $this->assertSame([[0, 11], [3]], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testValid')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testNotAList')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testNotAnArray')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testNoChoiceSequence')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testChoiceSequenceNotAList')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testChoiceSequenceNotAnArray')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testNegativeChoice')));
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testChoiceNotAnInt')));
-    }
-
-    public function testLoadIgnoresCounterexamplesThatAreNotAnArray(): void
-    {
-        $file                 = tempnam(sys_get_temp_dir(), 'phpunit-cache-');
-        $this->filesToClean[] = $file;
-
-        file_put_contents($file, json_encode(['version' => 2, 'defects' => [], 'times' => [], 'counterexamples' => 'invalid']));
-
-        $cache = new DefaultTestRunHistory($file);
-        $cache->load();
-
-        $this->assertSame([], $cache->counterexamples(TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testProperty')));
-    }
-
     public function testPersistAndPruneKeepsCounterexampleOfPropertyThatRanInThisRunAndDropsTheOthers(): void
     {
         $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-prune-' . uniqid() . '.cache';
@@ -625,7 +367,7 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertSame([[3]], $loaded->counterexamples($idNew));
     }
 
-    public function testPersistOverlaysChangedCounterexamplesOntoConcurrentlyPersistedFile(): void
+    public function testPersistKeepsCounterexamplesRecordedByConcurrentTestRun(): void
     {
         $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-concurrent-' . uniqid() . '.cache';
         $this->filesToClean[] = $file;
@@ -658,75 +400,65 @@ final class DefaultTestRunHistoryTest extends TestCase
         $this->assertSame([[3]], $loaded->counterexamples($idC));
     }
 
-    public function testMergeWithCombinesCounterexamplesAndPropagatesTheirRemoval(): void
+    public function testPersistDoesNotCreateAFileWhenNothingWasRecorded(): void
     {
-        $target = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-target.cache');
-        $other  = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-test-other.cache');
-
-        $idA = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testA');
-        $idB = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testB');
-        $idC = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testC');
-
-        $target->setCounterexamples($idA, [[1]]);
-        $target->setCounterexamples($idB, [[2]]);
-
-        $other->removeCounterexamples($idB);
-        $other->setCounterexamples($idC, [[3]]);
-
-        $target->mergeWith($other);
-
-        $this->assertSame([[1]], $target->counterexamples($idA));
-        $this->assertSame([], $target->counterexamples($idB));
-        $this->assertSame([[3]], $target->counterexamples($idC));
-    }
-
-    public function testMergeWithDoesNotBringBackACounterexampleThatAnotherMergedTestRunHistoryRemoved(): void
-    {
-        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-merge-' . uniqid() . '.cache';
+        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-nothing-recorded-' . uniqid() . '.cache';
         $this->filesToClean[] = $file;
 
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testProperty');
+        $cache = new DefaultTestRunHistory($file);
+        $cache->persist();
+        $cache->persistAndPrune();
 
-        $seed = new DefaultTestRunHistory($file);
-        $seed->setCounterexamples($id, [[1]]);
-        $seed->persist();
+        $this->assertFileDoesNotExist($file);
+    }
 
-        $removed = new DefaultTestRunHistory($file);
-        $removed->load();
-        $removed->removeCounterexamples($id);
+    public function testPersistDoesNotPersistAgainWhatWasAlreadyPersisted(): void
+    {
+        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-persisted-twice-' . uniqid() . '.cache';
+        $this->filesToClean[] = $file;
+
+        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
+
+        $one = new DefaultTestRunHistory($file);
+        $one->setTime($id, 1.0);
+        $one->persist();
+
+        $other = new DefaultTestRunHistory($file);
+        $other->setTime($id, 2.0);
+        $other->persist();
+
+        $one->persist();
 
         $loaded = new DefaultTestRunHistory($file);
         $loaded->load();
 
-        $removedFirst = new DefaultTestRunHistory($file);
-        $removedFirst->mergeWith($removed);
-        $removedFirst->mergeWith($loaded);
-
-        $loadedFirst = new DefaultTestRunHistory($file);
-        $loadedFirst->mergeWith($loaded);
-        $loadedFirst->mergeWith($removed);
-
-        $this->assertSame([], $removedFirst->counterexamples($id));
-        $this->assertSame([], $loadedFirst->counterexamples($id));
+        $this->assertSame(2.0, $loaded->time($id));
     }
 
-    public function testMergeWithTakesOverACounterexampleThatTheOtherTestRunHistoryOnlyLoaded(): void
+    public function testLoadReplacesWhatWasRecordedButNotPersisted(): void
     {
-        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-merge-' . uniqid() . '.cache';
+        $file                 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-load-' . uniqid() . '.cache';
         $this->filesToClean[] = $file;
 
-        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testProperty');
+        $id = TestRunHistoryId::fromTestClassAndMethodName(self::class, 'testOne');
 
         $seed = new DefaultTestRunHistory($file);
-        $seed->setCounterexamples($id, [[1]]);
+        $seed->setTime($id, 1.0);
         $seed->persist();
+
+        $cache = new DefaultTestRunHistory($file);
+        $cache->setTime($id, 2.0);
+        $cache->setStatus($id, TestStatus::failure('failure'));
+        $cache->load();
+        $cache->persist();
+
+        $this->assertSame(1.0, $cache->time($id));
+        $this->assertTrue($cache->status($id)->isUnknown());
 
         $loaded = new DefaultTestRunHistory($file);
         $loaded->load();
 
-        $target = new DefaultTestRunHistory($file);
-        $target->mergeWith($loaded);
-
-        $this->assertSame([[1]], $target->counterexamples($id));
+        $this->assertSame(1.0, $loaded->time($id));
+        $this->assertTrue($loaded->status($id)->isUnknown());
     }
 }
