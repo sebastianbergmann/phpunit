@@ -86,7 +86,7 @@ final class NoSwitchRule implements
         Analyser\Scope $scope
     ): array {
         return [
-            Rules\RuleErrorBuilder::message('Control structures using switch should not be used.')
+            Rules\RuleErrorBuilder::message('Control structure switch should not be used.')
                 ->identifier(ErrorIdentifier::noSwitch()->toString())
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build(),

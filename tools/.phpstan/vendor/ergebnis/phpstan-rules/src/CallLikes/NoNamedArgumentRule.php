@@ -17,6 +17,7 @@ use Ergebnis\PHPStan\Rules\Documentation;
 use Ergebnis\PHPStan\Rules\ErrorIdentifier;
 use PhpParser\Node;
 use PHPStan\Analyser;
+use PHPStan\Reflection;
 use PHPStan\Rules;
 
 /**
@@ -85,6 +86,10 @@ final class NoNamedArgumentRule implements
         Node $node,
         Analyser\Scope $scope
     ): array {
+        if ($node instanceof Node\Expr\NullsafeMethodCall) {
+            return [];
+        }
+
         if (0 === \count($node->getArgs())) {
             return [];
         }
@@ -164,7 +169,7 @@ final class NoNamedArgumentRule implements
                     $methodName->name,
                 );
 
-                if (null === $methodReflection) {
+                if (!$methodReflection instanceof Reflection\ExtendedMethodReflection) {
                     $objectClassNames = $objectType->getObjectClassNames();
 
                     if (1 === \count($objectClassNames)) {
@@ -185,7 +190,7 @@ final class NoNamedArgumentRule implements
 
                 if ($declaringClass->isAnonymous()) {
                     return \sprintf(
-                        'Method %s() of anonymous class',
+                        'Method %s() in anonymous class',
                         $methodName->toString(),
                     );
                 }
@@ -207,9 +212,16 @@ final class NoNamedArgumentRule implements
                 $className = $node->class;
 
                 if ($className instanceof Node\Name) {
+                    if (self::referencesAnonymousClass($className, $scope)) {
+                        return \sprintf(
+                            'Method %s() in anonymous class',
+                            $methodName->toString(),
+                        );
+                    }
+
                     return \sprintf(
                         'Method %s::%s()',
-                        $className->toString(),
+                        $scope->resolveName($className),
                         $methodName->toString(),
                     );
                 }
@@ -227,9 +239,13 @@ final class NoNamedArgumentRule implements
             $className = $node->class;
 
             if ($className instanceof Node\Name) {
+                if (self::referencesAnonymousClass($className, $scope)) {
+                    return 'Constructor in anonymous class';
+                }
+
                 return \sprintf(
                     'Constructor of %s',
-                    $className->toString(),
+                    $scope->resolveName($className),
                 );
             }
 
@@ -237,5 +253,22 @@ final class NoNamedArgumentRule implements
         }
 
         return 'Callable';
+    }
+
+    private static function referencesAnonymousClass(
+        Node\Name $className,
+        Analyser\Scope $scope
+    ): bool {
+        if (!\in_array($className->toLowerString(), ['self', 'static'], true)) {
+            return false;
+        }
+
+        $classReflection = $scope->getClassReflection();
+
+        if (!$classReflection instanceof Reflection\ClassReflection) {
+            return false;
+        }
+
+        return $classReflection->isAnonymous();
     }
 }

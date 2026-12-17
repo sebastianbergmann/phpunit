@@ -48,30 +48,40 @@ This package provides the following rules for use with [`phpstan/phpstan`](https
 
 - [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoNullableReturnTypeDeclarationRule`](#arrowfunctionsnonullablereturntypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterPassedByReferenceRule`](#arrowfunctionsnoparameterpassedbyreferencerule)
+- [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithContainerTypeDeclarationRule`](#arrowfunctionsnoparameterwithcontainertypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullDefaultValueRule`](#arrowfunctionsnoparameterwithnulldefaultvaluerule)
 - [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullableTypeDeclarationRule`](#arrowfunctionsnoparameterwithnullabletypedeclarationrule)
+- [`Ergebnis\PHPStan\Rules\ArrowFunctions\NoReturnByReferenceRule`](#arrowfunctionsnoreturnbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\CallLikes\NoNamedArgumentRule`](#calllikesnonamedargumentrule)
 - [`Ergebnis\PHPStan\Rules\Classes\FinalRule`](#classesfinalrule)
 - [`Ergebnis\PHPStan\Rules\Classes\NoExtendsRule`](#classesnoextendsrule)
 - [`Ergebnis\PHPStan\Rules\Classes\PHPUnit\Framework\TestCaseWithSuffixRule`](#classesphpunitframeworktestcasewithsuffixrule)
 - [`Ergebnis\PHPStan\Rules\Closures\NoNullableReturnTypeDeclarationRule`](#closuresnonullablereturntypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Closures\NoParameterPassedByReferenceRule`](#closuresnoparameterpassedbyreferencerule)
+- [`Ergebnis\PHPStan\Rules\Closures\NoParameterWithContainerTypeDeclarationRule`](#closuresnoparameterwithcontainertypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullDefaultValueRule`](#closuresnoparameterwithnulldefaultvaluerule)
 - [`Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullableTypeDeclarationRule`](#closuresnoparameterwithnullabletypedeclarationrule)
+- [`Ergebnis\PHPStan\Rules\Closures\NoReturnByReferenceRule`](#closuresnoreturnbyreferencerule)
+- [`Ergebnis\PHPStan\Rules\Constants\NoAccessToConstantViaInstanceRule`](#constantsnoaccesstoconstantviainstancerule)
+- [`Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule`](#constantsprivateinfinalclassrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule`](#expressionsnoassignbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoCompactRule`](#expressionsnocompactrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoErrorSuppressionRule`](#expressionsnoerrorsuppressionrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoEvalRule`](#expressionsnoevalrule)
+- [`Ergebnis\PHPStan\Rules\Expressions\NoExtractRule`](#expressionsnoextractrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoIssetRule`](#expressionsnoissetrule)
+- [`Ergebnis\PHPStan\Rules\Expressions\NoTernaryRule`](#expressionsnoternaryrule)
 - [`Ergebnis\PHPStan\Rules\Files\DeclareStrictTypesRule`](#filesdeclarestricttypesrule)
 - [`Ergebnis\PHPStan\Rules\Files\NoPhpstanIgnoreRule`](#filesnophpstanignorerule)
 - [`Ergebnis\PHPStan\Rules\Functions\NoNullableReturnTypeDeclarationRule`](#functionsnonullablereturntypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Functions\NoParameterPassedByReferenceRule`](#functionsnoparameterpassedbyreferencerule)
+- [`Ergebnis\PHPStan\Rules\Functions\NoParameterWithContainerTypeDeclarationRule`](#functionsnoparameterwithcontainertypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Functions\NoParameterWithNullDefaultValueRule`](#functionsnoparameterwithnulldefaultvaluerule)
 - [`Ergebnis\PHPStan\Rules\Functions\NoParameterWithNullableTypeDeclarationRule`](#functionsnoparameterwithnullabletypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Functions\NoReturnByReferenceRule`](#functionsnoreturnbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\Methods\FinalInAbstractClassRule`](#methodsfinalinabstractclassrule)
 - [`Ergebnis\PHPStan\Rules\Methods\InvokeParentHookMethodRule`](#methodsinvokeparenthookmethodrule)
+- [`Ergebnis\PHPStan\Rules\Methods\NoAccessToStaticMethodViaInstanceRule`](#methodsnoaccesstostaticmethodviainstancerule)
 - [`Ergebnis\PHPStan\Rules\Methods\NoConstructorParameterWithDefaultValueRule`](#methodsnoconstructorparameterwithdefaultvaluerule)
 - [`Ergebnis\PHPStan\Rules\Methods\NoNullableReturnTypeDeclarationRule`](#methodsnonullablereturntypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Methods\NoParameterPassedByReferenceRule`](#methodsnoparameterpassedbyreferencerule)
@@ -80,8 +90,12 @@ This package provides the following rules for use with [`phpstan/phpstan`](https
 - [`Ergebnis\PHPStan\Rules\Methods\NoParameterWithNullableTypeDeclarationRule`](#methodsnoparameterwithnullabletypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\Methods\NoReturnByReferenceRule`](#methodsnoreturnbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\Methods\PrivateInFinalClassRule`](#methodsprivateinfinalclassrule)
+- [`Ergebnis\PHPStan\Rules\Properties\NoAccessToStaticPropertyViaInstanceRule`](#propertiesnoaccesstostaticpropertyviainstancerule)
+- [`Ergebnis\PHPStan\Rules\Properties\PrivateInFinalClassRule`](#propertiesprivateinfinalclassrule)
 - [`Ergebnis\PHPStan\Rules\PropertyHooks\NoParameterWithNullableTypeDeclarationRule`](#propertyhooksnoparameterwithnullabletypedeclarationrule)
 - [`Ergebnis\PHPStan\Rules\PropertyHooks\NoReturnByReferenceRule`](#propertyhooksnoreturnbyreferencerule)
+- [`Ergebnis\PHPStan\Rules\Statements\NoGlobalRule`](#statementsnoglobalrule)
+- [`Ergebnis\PHPStan\Rules\Statements\NoGotoRule`](#statementsnogotorule)
 - [`Ergebnis\PHPStan\Rules\Statements\NoSwitchRule`](#statementsnoswitchrule)
 
 ### ArrowFunctions
@@ -98,6 +112,12 @@ This rule reports an error when an arrow function has a parameter that is [passe
 
 💡 Find out more in the rule documentation for [`ArrowFunctions\NoParameterPassedByReferenceRule`](doc/rules/ArrowFunctions/NoParameterPassedByReferenceRule.md).
 
+#### `ArrowFunctions\NoParameterWithContainerTypeDeclarationRule`
+
+This rule reports an error when an arrow function has a parameter with a type declaration for a known dependency injection container or service locator.
+
+💡 Find out more in the rule documentation for [`ArrowFunctions\NoParameterWithContainerTypeDeclarationRule`](doc/rules/ArrowFunctions/NoParameterWithContainerTypeDeclarationRule.md).
+
 #### `ArrowFunctions\NoParameterWithNullDefaultValueRule`
 
 This rule reports an error when an arrow function has a parameter with `null` as default value.
@@ -109,6 +129,12 @@ This rule reports an error when an arrow function has a parameter with `null` as
 This rule reports an error when an arrow function has a parameter with a nullable type declaration.
 
 💡 Find out more in the rule documentation for [`ArrowFunctions\NoParameterWithNullableTypeDeclarationRule`](doc/rules/ArrowFunctions/NoParameterWithNullableTypeDeclarationRule.md).
+
+#### `ArrowFunctions\NoReturnByReferenceRule`
+
+This rule reports an error when an arrow function [returns by reference](https://www.php.net/manual/en/language.references.return.php).
+
+💡 Find out more in the rule documentation for [`ArrowFunctions\NoReturnByReferenceRule`](doc/rules/ArrowFunctions/NoReturnByReferenceRule.md).
 
 ### CallLikes
 
@@ -126,8 +152,8 @@ This rule reports an error when a non-anonymous class is not `final`.
 
 💡 By default, this rule ignores classes that
 
-- use `@Entity`, `@ORM\Entity`, or `@ORM\Mapping\Entity` annotations
-- use `Doctrine\ORM\Mapping\Entity` attributes
+- use `@Entity`, `@ORM\Entity`, `@ORM\Mapping\Entity`, `@Doctrine\ORM\Mapping\Entity`, `@MappedSuperclass`, `@ORM\MappedSuperclass`, `@ORM\Mapping\MappedSuperclass`, or `@Doctrine\ORM\Mapping\MappedSuperclass` annotations
+- use `Doctrine\ORM\Mapping\Entity` or `Doctrine\ORM\Mapping\MappedSuperclass` attributes
 
 on the class level.
 
@@ -159,6 +185,12 @@ This rule reports an error when a closure has a parameter that is [passed by ref
 
 💡 Find out more in the rule documentation for [`Closures\NoParameterPassedByReferenceRule`](doc/rules/Closures/NoParameterPassedByReferenceRule.md).
 
+#### `Closures\NoParameterWithContainerTypeDeclarationRule`
+
+This rule reports an error when a closure has a parameter with a type declaration for a known dependency injection container or service locator.
+
+💡 Find out more in the rule documentation for [`Closures\NoParameterWithContainerTypeDeclarationRule`](doc/rules/Closures/NoParameterWithContainerTypeDeclarationRule.md).
+
 #### `Closures\NoParameterWithNullDefaultValueRule`
 
 This rule reports an error when a closure has a parameter with `null` as default value.
@@ -171,11 +203,31 @@ This rule reports an error when a closure has a parameter with a nullable type d
 
 💡 Find out more in the rule documentation for [`Closures\NoParameterWithNullableTypeDeclarationRule`](doc/rules/Closures/NoParameterWithNullableTypeDeclarationRule.md).
 
+#### `Closures\NoReturnByReferenceRule`
+
+This rule reports an error when a closure [returns by reference](https://www.php.net/manual/en/language.references.return.php).
+
+💡 Find out more in the rule documentation for [`Closures\NoReturnByReferenceRule`](doc/rules/Closures/NoReturnByReferenceRule.md).
+
+### Constants
+
+#### `Constants\NoAccessToConstantViaInstanceRule`
+
+This rule reports an error when a class constant is accessed via an instance, for example `$foo::BAR`, instead of via a class name, for example `Foo::BAR`, `self::BAR`, `static::BAR`, or `parent::BAR`. It does not report `$foo::class`, which returns the name of the class of an object.
+
+💡 Find out more in the rule documentation for [`Constants\NoAccessToConstantViaInstanceRule`](doc/rules/Constants/NoAccessToConstantViaInstanceRule.md).
+
+#### `Constants\PrivateInFinalClassRule`
+
+This rule reports an error when a constant in a `final` class is `protected` but could be `private`.
+
+💡 Find out more in the rule documentation for [`Constants\PrivateInFinalClassRule`](doc/rules/Constants/PrivateInFinalClassRule.md).
+
 ### Expressions
 
 #### `Expressions\NoAssignByReferenceRule`
 
-This rule reports an error when [a variable is assigned by reference](https://www.php.net/manual/en/language.references.whatdo.php#language.references.whatdo.assign).
+This rule reports an error when [a variable is assigned by reference](https://www.php.net/manual/en/language.references.whatdo.php#language.references.whatdo.assign), iterated over by reference with `foreach`, imported into a closure by reference, or used as an array item by reference.
 
 💡 Find out more in the rule documentation for [`Expressions\NoAssignByReferenceRule`](doc/rules/Expressions/NoAssignByReferenceRule.md).
 
@@ -197,11 +249,23 @@ This rule reports an error when the language construct [`eval()`](https://www.ph
 
 💡 Find out more in the rule documentation for [`Expressions\NoEvalRule`](doc/rules/Expressions/NoEvalRule.md).
 
+#### `Expressions\NoExtractRule`
+
+This rule reports an error when the function [`extract()`](https://www.php.net/extract) is used.
+
+💡 Find out more in the rule documentation for [`Expressions\NoExtractRule`](doc/rules/Expressions/NoExtractRule.md).
+
 #### `Expressions\NoIssetRule`
 
 This rule reports an error when the language construct [`isset()`](https://www.php.net/isset) is used.
 
 💡 Find out more in the rule documentation for [`Expressions\NoIssetRule`](doc/rules/Expressions/NoIssetRule.md).
+
+#### `Expressions\NoTernaryRule`
+
+This rule reports an error when the [ternary operator](https://www.php.net/manual/en/language.operators.comparison.php#language.operators.comparison.ternary) is used in its full form `$a ? $b : $c`. For the short form `$a ?: $c`, enable the `disallowedShortTernary` rule of [`phpstan/phpstan-strict-rules`](https://github.com/phpstan/phpstan-strict-rules).
+
+💡 Find out more in the rule documentation for [`Expressions\NoTernaryRule`](doc/rules/Expressions/NoTernaryRule.md).
 
 ### Files
 
@@ -231,6 +295,12 @@ This rule reports an error when a function has a parameter that is [passed by re
 
 💡 Find out more in the rule documentation for [`Functions\NoParameterPassedByReferenceRule`](doc/rules/Functions/NoParameterPassedByReferenceRule.md).
 
+#### `Functions\NoParameterWithContainerTypeDeclarationRule`
+
+This rule reports an error when a function has a parameter with a type declaration for a known dependency injection container or service locator.
+
+💡 Find out more in the rule documentation for [`Functions\NoParameterWithContainerTypeDeclarationRule`](doc/rules/Functions/NoParameterWithContainerTypeDeclarationRule.md).
+
 #### `Functions\NoParameterWithNullDefaultValueRule`
 
 This rule reports an error when a function has a parameter with `null` as default value.
@@ -255,7 +325,7 @@ This rule reports an error when a function [returns by reference](https://www.ph
 
 This rule reports an error when a concrete `public` or `protected` method in an `abstract` class is not `final`.
 
-💡 By default, this rule ignores Doctrine entities.
+💡 By default, this rule ignores Doctrine entities and mapped superclasses.
 
 💡 Find out more in the rule documentation for [`Methods\FinalInAbstractClassRule`](doc/rules/Methods/FinalInAbstractClassRule.md).
 
@@ -264,6 +334,12 @@ This rule reports an error when a concrete `public` or `protected` method in an 
 This rule reports an error when a hook method that overrides a hook method in a parent class does not invoke the overridden hook method in the expected order.
 
 💡 Find out more in the rule documentation for [`Methods\InvokeParentHookMethodRule`](doc/rules/Methods/InvokeParentHookMethodRule.md).
+
+#### `Methods\NoAccessToStaticMethodViaInstanceRule`
+
+This rule reports an error when a static method is called via an instance, for example `$foo::bar()`, instead of via a class name, for example `Foo::bar()`, `self::bar()`, `static::bar()`, or `parent::bar()`.
+
+💡 Find out more in the rule documentation for [`Methods\NoAccessToStaticMethodViaInstanceRule`](doc/rules/Methods/NoAccessToStaticMethodViaInstanceRule.md).
 
 #### `Methods\NoConstructorParameterWithDefaultValueRule`
 
@@ -279,7 +355,7 @@ This rule reports an error when a method uses a nullable return type declaration
 
 #### `Methods\NoParameterPassedByReferenceRule`
 
-This rule reports an error when a method has a parameter that is [passed by reference](https://www.php.net/manual/en/language.references.pass.php).
+This rule reports an error when a method has a parameter that is [passed by reference](https://www.php.net/manual/en/language.references.pass.php), unless a parent class or an implemented interface declares the parameter as passed by reference as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.
 
 💡 Find out more in the rule documentation for [`Methods\NoParameterPassedByReferenceRule`](doc/rules/Methods/NoParameterPassedByReferenceRule.md).
 
@@ -291,13 +367,13 @@ This rule reports an error when a method has a type declaration for a known depe
 
 #### `Methods\NoParameterWithNullDefaultValueRule`
 
-This rule reports an error when a method has a parameter with `null` as default value.
+This rule reports an error when a method has a parameter with `null` as default value, unless a parent class or an implemented interface declares the parameter with `null` as default value as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.
 
 💡 Find out more in the rule documentation for [`Methods\NoParameterWithNullDefaultValueRule`](doc/rules/Methods/NoParameterWithNullDefaultValueRule.md).
 
 #### `Methods\NoParameterWithNullableTypeDeclarationRule`
 
-This rule reports an error when a method has a parameter with a nullable type declaration.
+This rule reports an error when a method has a parameter with a nullable type declaration, unless a parent class or an implemented interface declares the parameter with a nullable type declaration as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.
 
 💡 Find out more in the rule documentation for [`Methods\NoParameterWithNullableTypeDeclarationRule`](doc/rules/Methods/NoParameterWithNullableTypeDeclarationRule.md).
 
@@ -312,6 +388,20 @@ This rule reports an error when a method [returns by reference](https://www.php.
 This rule reports an error when a method in a `final` class is `protected` but could be `private`.
 
 💡 Find out more in the rule documentation for [`Methods\PrivateInFinalClassRule`](doc/rules/Methods/PrivateInFinalClassRule.md).
+
+### Properties
+
+#### `Properties\NoAccessToStaticPropertyViaInstanceRule`
+
+This rule reports an error when a static property is accessed via an instance, for example `$foo::$bar`, instead of via a class name, for example `Foo::$bar`, `self::$bar`, `static::$bar`, or `parent::$bar`.
+
+💡 Find out more in the rule documentation for [`Properties\NoAccessToStaticPropertyViaInstanceRule`](doc/rules/Properties/NoAccessToStaticPropertyViaInstanceRule.md).
+
+#### `Properties\PrivateInFinalClassRule`
+
+This rule reports an error when a property in a `final` class is `protected` but could be `private`.
+
+💡 Find out more in the rule documentation for [`Properties\PrivateInFinalClassRule`](doc/rules/Properties/PrivateInFinalClassRule.md).
 
 ### PropertyHooks
 
@@ -328,6 +418,18 @@ This rule reports an error when a [property hook](https://www.php.net/manual/en/
 💡 Find out more in the rule documentation for [`PropertyHooks\NoReturnByReferenceRule`](doc/rules/PropertyHooks/NoReturnByReferenceRule.md).
 
 ### Statements
+
+#### `Statements\NoGlobalRule`
+
+This rule reports an error when the keyword [`global`](https://www.php.net/manual/en/language.variables.scope.php#language.variables.scope.global) is used.
+
+💡 Find out more in the rule documentation for [`Statements\NoGlobalRule`](doc/rules/Statements/NoGlobalRule.md).
+
+#### `Statements\NoGotoRule`
+
+This rule reports an error when the operator [`goto`](https://www.php.net/goto) is used.
+
+💡 Find out more in the rule documentation for [`Statements\NoGotoRule`](doc/rules/Statements/NoGotoRule.md).
 
 #### `Statements\NoSwitchRule`
 

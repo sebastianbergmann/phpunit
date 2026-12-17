@@ -231,7 +231,7 @@ final class PrivateInFinalClassRule implements
             return false;
         }
 
-        return true;
+        return !$parentClass->getMethod($methodName)->isPrivate();
     }
 
     private static function isDeclaredByTrait(
