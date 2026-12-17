@@ -58,9 +58,9 @@ final readonly class TestRunHistoryId
     private function __construct(string $id)
     {
         /*
-         * The test run history is stored as JSON, which cannot represent a
-         * string that is not valid UTF-8, for instance because of the name of
-         * a data set.
+         * The test run history is stored in an SQLite database, which expects
+         * text to be valid UTF-8. The name of a data set, for instance, may
+         * not be.
          */
         $this->id = Sanitizer::escapeInvalidUtf8($id);
     }
