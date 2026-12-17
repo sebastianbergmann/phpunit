@@ -37,7 +37,7 @@ final class NoParameterWithNullDefaultValueRule implements
 
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('noParameterWithNullDefaultValue'),
-            Documentation\Description::fromString('This rule reports an error when a method has a parameter with `null` as default value.'),
+            Documentation\Description::fromString('This rule reports an error when a method has a parameter with `null` as default value, unless a parent class or an implemented interface declares the parameter with `null` as default value as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.'),
             Documentation\Rationale::fromString('A parameter with `null` as its default value makes the argument optional and nullable at once, so the method has to handle a missing value. Separate methods or a null object make each case explicit.'),
             Documentation\Tip::fromString('Use separate methods or a null object instead.'),
             Documentation\ParameterList::create(),
@@ -100,18 +100,30 @@ final class NoParameterWithNullDefaultValueRule implements
             return [];
         }
 
-        $parametersWithNullDefaultValue = \array_values(\array_filter($node->params, function (Node\Param $parameter): bool {
-            return $this->analyzer->hasNullDefaultValue($parameter);
-        }));
-
-        if (0 === \count($parametersWithNullDefaultValue)) {
-            return [];
-        }
-
         $methodName = $node->name->toString();
 
         /** @var Reflection\ClassReflection $classReflection */
         $classReflection = $scope->getClassReflection();
+
+        $parametersWithNullDefaultValue = \array_values(\array_filter(
+            $node->params,
+            function (Node\Param $parameter, int $position) use ($classReflection, $methodName): bool {
+                if (!$this->analyzer->hasNullDefaultValue($parameter)) {
+                    return false;
+                }
+
+                return !self::hasNullDefaultValueInMethodDeclaredByAncestor(
+                    $classReflection,
+                    $methodName,
+                    $position,
+                );
+            },
+            \ARRAY_FILTER_USE_BOTH,
+        ));
+
+        if (0 === \count($parametersWithNullDefaultValue)) {
+            return [];
+        }
 
         if ($classReflection->isAnonymous()) {
             return \array_map(function (Node\Param $parameterWithNullDefaultValue) use ($methodName): Rules\RuleError {
@@ -155,5 +167,52 @@ final class NoParameterWithNullDefaultValueRule implements
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build();
         }, $parametersWithNullDefaultValue);
+    }
+
+    private static function hasNullDefaultValueInMethodDeclaredByAncestor(
+        Reflection\ClassReflection $classReflection,
+        string $methodName,
+        int $position
+    ): bool {
+        $ancestors = \array_merge(
+            $classReflection->getParents(),
+            $classReflection->getInterfaces(),
+        );
+
+        foreach ($ancestors as $ancestor) {
+            $nativeReflection = $ancestor->getNativeReflection();
+
+            if (!$nativeReflection->hasMethod($methodName)) {
+                continue;
+            }
+
+            $method = $nativeReflection->getMethod($methodName);
+
+            if ($method->isPrivate()) {
+                continue;
+            }
+
+            $parameters = $method->getParameters();
+
+            if (!\array_key_exists($position, $parameters)) {
+                continue;
+            }
+
+            $parameter = $parameters[$position];
+
+            if (!$parameter->isDefaultValueAvailable()) {
+                continue;
+            }
+
+            if ($parameter->isDefaultValueConstant()) {
+                continue;
+            }
+
+            if (null === $parameter->getDefaultValue()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
