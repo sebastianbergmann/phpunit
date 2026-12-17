@@ -1,6 +1,6 @@
 # `Methods\NoParameterWithNullableTypeDeclarationRule`
 
-This rule reports an error when a method has a parameter with a nullable type declaration.
+This rule reports an error when a method has a parameter with a nullable type declaration, unless a parent class or an implemented interface declares the parameter with a nullable type declaration as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.
 
 ## Rationale
 

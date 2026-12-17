@@ -13,13 +13,11 @@ declare(strict_types=1);
 
 namespace Ergebnis\PHPStan\Rules\Methods;
 
-use Doctrine\ORM;
+use Ergebnis\PHPStan\Rules\Analyzer;
 use Ergebnis\PHPStan\Rules\Documentation;
 use Ergebnis\PHPStan\Rules\ErrorIdentifier;
 use PhpParser\Node;
 use PHPStan\Analyser;
-use PHPStan\PhpDoc;
-use PHPStan\PhpDocParser;
 use PHPStan\Reflection;
 use PHPStan\Rules;
 
@@ -30,37 +28,33 @@ final class FinalInAbstractClassRule implements
     Documentation\HasRuleDefinition,
     Rules\Rule
 {
-    private const DOCTRINE_ATTRIBUTE_NAMES = [
-        ORM\Mapping\Entity::class,
-    ];
-    private const DOCTRINE_ANNOTATION_NAMES = [
-        '@ORM\\Mapping\\Entity',
-        '@ORM\\Entity',
-        '@Entity',
-    ];
+    private Analyzer $analyzer;
     private bool $ignoreDoctrineEntities;
     private Documentation\RuleDefinition $ruleDefinition;
 
-    public function __construct(bool $ignoreDoctrineEntities)
-    {
+    public function __construct(
+        Analyzer $analyzer,
+        bool $ignoreDoctrineEntities
+    ) {
+        $this->analyzer = $analyzer;
         $this->ignoreDoctrineEntities = $ignoreDoctrineEntities;
 
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('finalInAbstractClass'),
             Documentation\Description::fromString(<<<'MARKDOWN'
-            This rule reports an error when a concrete `public` or `protected` method in an `abstract` class is not `final`.
+                This rule reports an error when a concrete `public` or `protected` method in an `abstract` class is not `final`.
 
-            💡 By default, this rule ignores Doctrine entities.
-            MARKDOWN),
+                💡 By default, this rule ignores Doctrine entities and mapped superclasses.
+                MARKDOWN),
             Documentation\Rationale::fromString('A concrete method in an `abstract` class that is not `final` can be overridden by subclasses, which can break the assumptions of the abstract class. Declare the method `final`, or `abstract` when subclasses need to provide it.'),
             Documentation\Tip::fromString('Declare the method `final`, or `abstract` when subclasses need to provide it.'),
             Documentation\ParameterList::create(Documentation\Parameter::create(
                 Documentation\ParameterName::fromString('ignoreDoctrineEntities'),
                 Documentation\Description::fromString(<<<'MARKDOWN'
-                By default, this rule ignores Doctrine entities, because Doctrine creates proxies for lazy loading by extending them.
+                    By default, this rule ignores Doctrine entities, because Doctrine creates proxies for lazy loading by extending them.
 
-                When you use [native lazy objects](https://github.com/doctrine/orm/pull/11853) with `doctrine/orm:^3.4.0` on PHP 8.4 or later, Doctrine no longer extends entities, and you can set the `ignoreDoctrineEntities` parameter to `false` to require concrete methods in `abstract` Doctrine entities to be `final` as well.
-                MARKDOWN),
+                    When you use [native lazy objects](https://github.com/doctrine/orm/pull/11853) with `doctrine/orm:^3.4.0` on PHP 8.4 or later, Doctrine no longer extends entities, and you can set the `ignoreDoctrineEntities` parameter to `false` to require concrete methods in `abstract` Doctrine entities to be `final` as well.
+                    MARKDOWN),
                 Documentation\ParameterExample::fromBool(false),
             )),
             Documentation\CodeSampleList::create(
@@ -117,7 +111,7 @@ final class FinalInAbstractClassRule implements
 
         if (
             $this->ignoreDoctrineEntities
-            && self::isDoctrineEntity($containingClass)
+            && $this->analyzer->isDoctrineEntityOrMappedSuperclass($containingClass)
         ) {
             return [];
         }
@@ -142,7 +136,7 @@ final class FinalInAbstractClassRule implements
             return [];
         }
 
-        if ('__construct' === $node->name->name) {
+        if ('__construct' === $node->name->toLowerString()) {
             return [];
         }
 
@@ -158,34 +152,5 @@ final class FinalInAbstractClassRule implements
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build(),
         ];
-    }
-
-    private static function isDoctrineEntity(Reflection\ClassReflection $containingClass): bool
-    {
-        $attributes = $containingClass->getNativeReflection()->getAttributes();
-
-        foreach ($attributes as $attribute) {
-            if (\in_array($attribute->getName(), self::DOCTRINE_ATTRIBUTE_NAMES, true)) {
-                return true;
-            }
-        }
-
-        $resolvedPhpDocBlock = $containingClass->getResolvedPhpDoc();
-
-        if ($resolvedPhpDocBlock instanceof PhpDoc\ResolvedPhpDocBlock) {
-            foreach ($resolvedPhpDocBlock->getPhpDocNodes() as $phpDocNode) {
-                foreach ($phpDocNode->children as $child) {
-                    if (!$child instanceof PhpDocParser\Ast\PhpDoc\PhpDocTagNode) {
-                        continue;
-                    }
-
-                    if (\in_array($child->name, self::DOCTRINE_ANNOTATION_NAMES, true)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
     }
 }

@@ -6,7 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
-For a full diff see [`2.19.0...main`][2.19.0...main].
+For a full diff see [`2.20.0...main`][2.20.0...main].
+
+## [`2.20.0`][2.20.0]
+
+For a full diff see [`2.19.0...2.20.0`][2.19.0...2.20.0].
+
+### Added
+
+- Added `Constants\NoAccessToConstantViaInstanceRule`, `Methods\NoAccessToStaticMethodViaInstanceRule`, and `Properties\NoAccessToStaticPropertyViaInstanceRule`, which report an error when a constant, static method, or static property is accessed via an instance instead of a class name ([#1022]), by [@localheinz]
+- Added `Expressions\NoTernaryRule`, which reports an error when the ternary operator is used in its full form ([#1219]), by [@localheinz]
+- Added `Closures\NoReturnByReferenceRule`, which reports an error when a closure returns by reference ([#1230]), by [@localheinz]
+- Added `Constants\PrivateInFinalClassRule`, which reports an error when a constant in a `final` class is `protected` but could be `private` ([#1231]), by [@localheinz]
+- Added `Expressions\NoExtractRule`, which reports an error when the function `extract()` is used ([#1232]), by [@localheinz]
+- Added `Statements\NoGlobalRule`, which reports an error when the keyword `global` is used ([#1233]), by [@localheinz]
+- Added `Statements\NoGotoRule`, which reports an error when the operator `goto` is used ([#1234]), by [@localheinz]
+- Added `Functions\NoParameterWithContainerTypeDeclarationRule`, which reports an error when a function has a parameter with a type declaration for a known dependency injection container or service locator ([#1235]), by [@localheinz]
+- Added `ArrowFunctions\NoReturnByReferenceRule`, which reports an error when an arrow function returns by reference ([#1236]), by [@localheinz]
+- Added `Properties\PrivateInFinalClassRule`, which reports an error when a property in a `final` class is `protected` but could be `private` ([#1238]), by [@localheinz]
+- Added `Closures\NoParameterWithContainerTypeDeclarationRule`, which reports an error when a closure has a parameter with a type declaration for a known dependency injection container or service locator ([#1240]), by [@localheinz]
+- Added `ArrowFunctions\NoParameterWithContainerTypeDeclarationRule`, which reports an error when an arrow function has a parameter with a type declaration for a known dependency injection container or service locator ([#1241]), by [@localheinz]
+
+### Changed
+
+- Aligned the error messages of `CallLikes\NoNamedArgumentRule`, `Classes\NoExtendsRule`, `Expressions\NoErrorSuppressionRule`, `Files\DeclareStrictTypesRule`, `Files\NoPhpstanIgnoreRule`, `Methods\NoConstructorParameterWithDefaultValueRule`, `Methods\NoParameterWithContainerTypeDeclarationRule`, and `Statements\NoSwitchRule` with the error messages of other rules ([#1227]), by [@localheinz]
+
+### Fixed
+
+- Adjusted `Methods\NoParameterWithContainerTypeDeclarationRule` to skip parameters with type declarations of unknown classes instead of crashing ([#1222]), by [@localheinz]
+- Adjusted `Methods\NoParameterPassedByReferenceRule`, `Methods\NoParameterWithNullDefaultValueRule`, and `Methods\NoParameterWithNullableTypeDeclarationRule` to skip parameters that a parent class or an implemented interface declares the same way ([#1223]), by [@localheinz]
+- Adjusted `Methods\FinalInAbstractClassRule` to compare the name of the constructor case-insensitively ([#1224]), by [@localheinz]
+- Adjusted `Methods\NoParameterWithContainerTypeDeclarationRule` to inspect nullable, union, and intersection type declarations ([#1225]), by [@localheinz]
+- Adjusted `CallLikes\NoNamedArgumentRule` to report named arguments in nullsafe method calls once and to resolve `self`, `static`, and `parent` in error messages ([#1226]), by [@localheinz]
+- Adjusted `Expressions\NoAssignByReferenceRule` to report iterating by reference with `foreach`, importing variables into closures by reference, and array items by reference ([#1228]), by [@localheinz]
+- Adjusted `Classes\FinalRule` and `Methods\FinalInAbstractClassRule` to detect Doctrine entities the same way, to ignore Doctrine mapped superclasses, to recognize fully qualified annotations such as `@Doctrine\ORM\Mapping\Entity`, and to no longer ignore classes with annotations that only start with `Entity`, such as `@ORM\EntityListeners` ([#1229]), by [@localheinz]
+- Adjusted `Methods\PrivateInFinalClassRule` to report a `protected` method in a `final` class when a parent class declares the method only `private` ([#1243]), by [@localheinz]
 
 ## [`2.19.0`][2.19.0]
 
@@ -774,7 +808,9 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [2.18.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.18.0
 [2.18.0...2.19.0]: https://github.com/ergebnis/phpstan-rules/compare/2.18.0...2.19.0
 [2.19.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.19.0
-[2.19.0...main]: https://github.com/ergebnis/phpstan-rules/compare/2.19.0...main
+[2.19.0...2.20.0]: https://github.com/ergebnis/phpstan-rules/compare/2.19.0...2.20.0
+[2.20.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.20.0
+[2.20.0...main]: https://github.com/ergebnis/phpstan-rules/compare/2.20.0...main
 
 [#1]: https://github.com/ergebnis/phpstan-rules/pull/1
 [#4]: https://github.com/ergebnis/phpstan-rules/pull/4
@@ -878,6 +914,7 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [#1009]: https://github.com/ergebnis/phpstan-rules/pull/1009
 [#1010]: https://github.com/ergebnis/phpstan-rules/pull/1010
 [#1011]: https://github.com/ergebnis/phpstan-rules/pull/1011
+[#1022]: https://github.com/ergebnis/phpstan-rules/pull/1022
 [#1036]: https://github.com/ergebnis/phpstan-rules/pull/1036
 [#1101]: https://github.com/ergebnis/phpstan-rules/pull/1101
 [#1139]: https://github.com/ergebnis/phpstan-rules/pull/1139
@@ -901,6 +938,26 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [#1182]: https://github.com/ergebnis/phpstan-rules/pull/1182
 [#1186]: https://github.com/ergebnis/phpstan-rules/pull/1186
 [#1192]: https://github.com/ergebnis/phpstan-rules/pull/1192
+[#1219]: https://github.com/ergebnis/phpstan-rules/pull/1219
+[#1222]: https://github.com/ergebnis/phpstan-rules/pull/1222
+[#1223]: https://github.com/ergebnis/phpstan-rules/pull/1223
+[#1224]: https://github.com/ergebnis/phpstan-rules/pull/1224
+[#1225]: https://github.com/ergebnis/phpstan-rules/pull/1225
+[#1226]: https://github.com/ergebnis/phpstan-rules/pull/1226
+[#1227]: https://github.com/ergebnis/phpstan-rules/pull/1227
+[#1228]: https://github.com/ergebnis/phpstan-rules/pull/1228
+[#1229]: https://github.com/ergebnis/phpstan-rules/pull/1229
+[#1230]: https://github.com/ergebnis/phpstan-rules/pull/1230
+[#1231]: https://github.com/ergebnis/phpstan-rules/pull/1231
+[#1232]: https://github.com/ergebnis/phpstan-rules/pull/1232
+[#1233]: https://github.com/ergebnis/phpstan-rules/pull/1233
+[#1234]: https://github.com/ergebnis/phpstan-rules/pull/1234
+[#1235]: https://github.com/ergebnis/phpstan-rules/pull/1235
+[#1236]: https://github.com/ergebnis/phpstan-rules/pull/1236
+[#1238]: https://github.com/ergebnis/phpstan-rules/pull/1238
+[#1240]: https://github.com/ergebnis/phpstan-rules/pull/1240
+[#1241]: https://github.com/ergebnis/phpstan-rules/pull/1241
+[#1243]: https://github.com/ergebnis/phpstan-rules/pull/1243
 
 [@alfredbez]: https://github.com/alfredbez
 [@cosmastech]: https://github.com/cosmastech

@@ -33,7 +33,7 @@ final class NoParameterPassedByReferenceRule implements
     {
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('noParameterPassedByReference'),
-            Documentation\Description::fromString('This rule reports an error when a method has a parameter that is [passed by reference](https://www.php.net/manual/en/language.references.pass.php).'),
+            Documentation\Description::fromString('This rule reports an error when a method has a parameter that is [passed by reference](https://www.php.net/manual/en/language.references.pass.php), unless a parent class or an implemented interface declares the parameter as passed by reference as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.'),
             Documentation\Rationale::fromString('A parameter passed by reference lets a method change a variable of its caller as a side effect, which makes the code harder to follow. Return the new value instead.'),
             Documentation\Tip::fromString('Return the new value instead.'),
             Documentation\ParameterList::create(),
@@ -90,18 +90,30 @@ final class NoParameterPassedByReferenceRule implements
             return [];
         }
 
-        $parametersExplicitlyPassedByReference = \array_values(\array_filter($node->params, static function (Node\Param $parameter): bool {
-            return $parameter->byRef;
-        }));
-
-        if (0 === \count($parametersExplicitlyPassedByReference)) {
-            return [];
-        }
-
         $methodName = $node->name->toString();
 
         /** @var Reflection\ClassReflection $classReflection */
         $classReflection = $scope->getClassReflection();
+
+        $parametersExplicitlyPassedByReference = \array_values(\array_filter(
+            $node->params,
+            static function (Node\Param $parameter, int $position) use ($classReflection, $methodName): bool {
+                if (!$parameter->byRef) {
+                    return false;
+                }
+
+                return !self::isPassedByReferenceInMethodDeclaredByAncestor(
+                    $classReflection,
+                    $methodName,
+                    $position,
+                );
+            },
+            \ARRAY_FILTER_USE_BOTH,
+        ));
+
+        if (0 === \count($parametersExplicitlyPassedByReference)) {
+            return [];
+        }
 
         if ($classReflection->isAnonymous()) {
             return \array_map(function (Node\Param $parameterExplicitlyPassedByReference) use ($methodName): Rules\RuleError {
@@ -145,5 +157,42 @@ final class NoParameterPassedByReferenceRule implements
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build();
         }, $parametersExplicitlyPassedByReference);
+    }
+
+    private static function isPassedByReferenceInMethodDeclaredByAncestor(
+        Reflection\ClassReflection $classReflection,
+        string $methodName,
+        int $position
+    ): bool {
+        $ancestors = \array_merge(
+            $classReflection->getParents(),
+            $classReflection->getInterfaces(),
+        );
+
+        foreach ($ancestors as $ancestor) {
+            $nativeReflection = $ancestor->getNativeReflection();
+
+            if (!$nativeReflection->hasMethod($methodName)) {
+                continue;
+            }
+
+            $method = $nativeReflection->getMethod($methodName);
+
+            if ($method->isPrivate()) {
+                continue;
+            }
+
+            $parameters = $method->getParameters();
+
+            if (!\array_key_exists($position, $parameters)) {
+                continue;
+            }
+
+            if ($parameters[$position]->isPassedByReference()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

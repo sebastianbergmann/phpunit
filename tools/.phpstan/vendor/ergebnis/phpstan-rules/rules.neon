@@ -3,10 +3,14 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noNullableReturnTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterPassedByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noParameterPassedByReference.enabled%
+	Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithContainerTypeDeclarationRule:
+		phpstan.rules.rule: %ergebnis.noParameterWithContainerTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullableTypeDeclarationRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullableTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullDefaultValueRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullDefaultValue.enabled%
+	Ergebnis\PHPStan\Rules\ArrowFunctions\NoReturnByReferenceRule:
+		phpstan.rules.rule: %ergebnis.noReturnByReference.enabled%
 	Ergebnis\PHPStan\Rules\CallLikes\NoNamedArgumentRule:
 		phpstan.rules.rule: %ergebnis.noNamedArgument.enabled%
 	Ergebnis\PHPStan\Rules\Classes\FinalRule:
@@ -19,10 +23,18 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noNullableReturnTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Closures\NoParameterPassedByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noParameterPassedByReference.enabled%
+	Ergebnis\PHPStan\Rules\Closures\NoParameterWithContainerTypeDeclarationRule:
+		phpstan.rules.rule: %ergebnis.noParameterWithContainerTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullableTypeDeclarationRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullableTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullDefaultValueRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullDefaultValue.enabled%
+	Ergebnis\PHPStan\Rules\Closures\NoReturnByReferenceRule:
+		phpstan.rules.rule: %ergebnis.noReturnByReference.enabled%
+	Ergebnis\PHPStan\Rules\Constants\NoAccessToConstantViaInstanceRule:
+		phpstan.rules.rule: %ergebnis.noAccessToStaticMemberViaInstance.enabled%
+	Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule:
+		phpstan.rules.rule: %ergebnis.privateInFinalClass.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noAssignByReference.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoCompactRule:
@@ -31,8 +43,12 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noErrorSuppression.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoEvalRule:
 		phpstan.rules.rule: %ergebnis.noEval.enabled%
+	Ergebnis\PHPStan\Rules\Expressions\NoExtractRule:
+		phpstan.rules.rule: %ergebnis.noExtract.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoIssetRule:
 		phpstan.rules.rule: %ergebnis.noIsset.enabled%
+	Ergebnis\PHPStan\Rules\Expressions\NoTernaryRule:
+		phpstan.rules.rule: %ergebnis.noTernary.enabled%
 	Ergebnis\PHPStan\Rules\Files\DeclareStrictTypesRule:
 		phpstan.rules.rule: %ergebnis.declareStrictTypes.enabled%
 	Ergebnis\PHPStan\Rules\Files\NoPhpstanIgnoreRule:
@@ -41,6 +57,8 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noNullableReturnTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Functions\NoParameterPassedByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noParameterPassedByReference.enabled%
+	Ergebnis\PHPStan\Rules\Functions\NoParameterWithContainerTypeDeclarationRule:
+		phpstan.rules.rule: %ergebnis.noParameterWithContainerTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Functions\NoParameterWithNullableTypeDeclarationRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullableTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\Functions\NoParameterWithNullDefaultValueRule:
@@ -51,6 +69,8 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.finalInAbstractClass.enabled%
 	Ergebnis\PHPStan\Rules\Methods\InvokeParentHookMethodRule:
 		phpstan.rules.rule: %ergebnis.invokeParentHookMethod.enabled%
+	Ergebnis\PHPStan\Rules\Methods\NoAccessToStaticMethodViaInstanceRule:
+		phpstan.rules.rule: %ergebnis.noAccessToStaticMemberViaInstance.enabled%
 	Ergebnis\PHPStan\Rules\Methods\NoConstructorParameterWithDefaultValueRule:
 		phpstan.rules.rule: %ergebnis.noConstructorParameterWithDefaultValue.enabled%
 	Ergebnis\PHPStan\Rules\Methods\NoNullableReturnTypeDeclarationRule:
@@ -67,10 +87,18 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noReturnByReference.enabled%
 	Ergebnis\PHPStan\Rules\Methods\PrivateInFinalClassRule:
 		phpstan.rules.rule: %ergebnis.privateInFinalClass.enabled%
+	Ergebnis\PHPStan\Rules\Properties\NoAccessToStaticPropertyViaInstanceRule:
+		phpstan.rules.rule: %ergebnis.noAccessToStaticMemberViaInstance.enabled%
+	Ergebnis\PHPStan\Rules\Properties\PrivateInFinalClassRule:
+		phpstan.rules.rule: %ergebnis.privateInFinalClass.enabled%
 	Ergebnis\PHPStan\Rules\PropertyHooks\NoParameterWithNullableTypeDeclarationRule:
 		phpstan.rules.rule: %ergebnis.noParameterWithNullableTypeDeclaration.enabled%
 	Ergebnis\PHPStan\Rules\PropertyHooks\NoReturnByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noReturnByReference.enabled%
+	Ergebnis\PHPStan\Rules\Statements\NoGlobalRule:
+		phpstan.rules.rule: %ergebnis.noGlobal.enabled%
+	Ergebnis\PHPStan\Rules\Statements\NoGotoRule:
+		phpstan.rules.rule: %ergebnis.noGoto.enabled%
 	Ergebnis\PHPStan\Rules\Statements\NoSwitchRule:
 		phpstan.rules.rule: %ergebnis.noSwitch.enabled%
 
@@ -90,6 +118,8 @@ parameters:
 		invokeParentHookMethod:
 			enabled: %ergebnis.allRules%
 			hookMethods: []
+		noAccessToStaticMemberViaInstance:
+			enabled: %ergebnis.allRules%
 		noAssignByReference:
 			enabled: %ergebnis.allRules%
 		noCompact:
@@ -102,6 +132,12 @@ parameters:
 			enabled: %ergebnis.allRules%
 		noExtends:
 			classesAllowedToBeExtended: []
+			enabled: %ergebnis.allRules%
+		noExtract:
+			enabled: %ergebnis.allRules%
+		noGlobal:
+			enabled: %ergebnis.allRules%
+		noGoto:
 			enabled: %ergebnis.allRules%
 		noIsset:
 			enabled: %ergebnis.allRules%
@@ -125,6 +161,8 @@ parameters:
 		noReturnByReference:
 			enabled: %ergebnis.allRules%
 		noSwitch:
+			enabled: %ergebnis.allRules%
+		noTernary:
 			enabled: %ergebnis.allRules%
 		privateInFinalClass:
 			enabled: %ergebnis.allRules%
@@ -156,6 +194,9 @@ parametersSchema:
 				methodName: string(),
 			]))
 		])
+		noAccessToStaticMemberViaInstance: structure([
+			enabled: bool(),
+		])
 		noAssignByReference: structure([
 			enabled: bool(),
 		])
@@ -173,6 +214,15 @@ parametersSchema:
 			enabled: bool(),
 		])
 		noEval: structure([
+			enabled: bool(),
+		])
+		noExtract: structure([
+			enabled: bool(),
+		])
+		noGlobal: structure([
+			enabled: bool(),
+		])
+		noGoto: structure([
 			enabled: bool(),
 		])
 		noIsset: structure([
@@ -207,6 +257,9 @@ parametersSchema:
 		noSwitch: structure([
 			enabled: bool(),
 		])
+		noTernary: structure([
+			enabled: bool(),
+		])
 		privateInFinalClass: structure([
 			enabled: bool(),
 		])
@@ -226,10 +279,18 @@ services:
 		class: Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterPassedByReferenceRule
 
 	-
+		class: Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithContainerTypeDeclarationRule
+		arguments:
+			interfacesImplementedByContainers: %ergebnis.noParameterWithContainerTypeDeclaration.interfacesImplementedByContainers%
+
+	-
 		class: Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullableTypeDeclarationRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\ArrowFunctions\NoParameterWithNullDefaultValueRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\ArrowFunctions\NoReturnByReferenceRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\CallLikes\NoNamedArgumentRule
@@ -256,10 +317,24 @@ services:
 		class: Ergebnis\PHPStan\Rules\Closures\NoParameterPassedByReferenceRule
 
 	-
+		class: Ergebnis\PHPStan\Rules\Closures\NoParameterWithContainerTypeDeclarationRule
+		arguments:
+			interfacesImplementedByContainers: %ergebnis.noParameterWithContainerTypeDeclaration.interfacesImplementedByContainers%
+
+	-
 		class: Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullableTypeDeclarationRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Closures\NoParameterWithNullDefaultValueRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Closures\NoReturnByReferenceRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Constants\NoAccessToConstantViaInstanceRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule
@@ -274,7 +349,13 @@ services:
 		class: Ergebnis\PHPStan\Rules\Expressions\NoEvalRule
 
 	-
+		class: Ergebnis\PHPStan\Rules\Expressions\NoExtractRule
+
+	-
 		class: Ergebnis\PHPStan\Rules\Expressions\NoIssetRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Expressions\NoTernaryRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Files\DeclareStrictTypesRule
@@ -287,6 +368,11 @@ services:
 
 	-
 		class: Ergebnis\PHPStan\Rules\Functions\NoParameterPassedByReferenceRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Functions\NoParameterWithContainerTypeDeclarationRule
+		arguments:
+			interfacesImplementedByContainers: %ergebnis.noParameterWithContainerTypeDeclaration.interfacesImplementedByContainers%
 
 	-
 		class: Ergebnis\PHPStan\Rules\Functions\NoParameterWithNullableTypeDeclarationRule
@@ -306,6 +392,9 @@ services:
 		class: Ergebnis\PHPStan\Rules\Methods\InvokeParentHookMethodRule
 		arguments:
 			hookMethods: %ergebnis.invokeParentHookMethod.hookMethods%
+
+	-
+		class: Ergebnis\PHPStan\Rules\Methods\NoAccessToStaticMethodViaInstanceRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Methods\NoConstructorParameterWithDefaultValueRule
@@ -335,10 +424,22 @@ services:
 		class: Ergebnis\PHPStan\Rules\Methods\PrivateInFinalClassRule
 
 	-
+		class: Ergebnis\PHPStan\Rules\Properties\NoAccessToStaticPropertyViaInstanceRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Properties\PrivateInFinalClassRule
+
+	-
 		class: Ergebnis\PHPStan\Rules\PropertyHooks\NoParameterWithNullableTypeDeclarationRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\PropertyHooks\NoReturnByReferenceRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Statements\NoGlobalRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Statements\NoGotoRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Statements\NoSwitchRule
