@@ -1,6 +1,16 @@
 CHANGELOG
 =========
 
+8.2
+---
+
+ * Deprecate passing an empty string as the base path to `Path::isBasePath()`, pass `"/"` instead
+
+8.1
+---
+
+ * Deprecate calling `Filesystem::mirror()` with option `copy_on_windows`, use option `follow_symlinks` instead.
+
 7.1
 ---
 
