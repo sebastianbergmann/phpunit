@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Ergebnis\PHPStan\Rules\Classes;
 
-use Doctrine\ORM;
+use Ergebnis\PHPStan\Rules\Analyzer;
 use Ergebnis\PHPStan\Rules\Documentation;
 use Ergebnis\PHPStan\Rules\ErrorIdentifier;
-use PhpParser\Comment;
 use PhpParser\Node;
 use PHPStan\Analyser;
+use PHPStan\Reflection;
 use PHPStan\Rules;
 
 /**
@@ -28,21 +28,8 @@ final class FinalRule implements
     Documentation\HasRuleDefinition,
     Rules\Rule
 {
-    /**
-     * @var list<string>
-     */
-    private static array $whitelistedAnnotations = [
-        'Entity',
-        'ORM\Entity',
-        'ORM\Mapping\Entity',
-    ];
-
-    /**
-     * @var list<class-string>
-     */
-    private static array $whitelistedAttributes = [
-        ORM\Mapping\Entity::class,
-    ];
+    private Analyzer $analyzer;
+    private Reflection\ReflectionProvider $reflectionProvider;
     private bool $allowAbstractClasses;
     private bool $ignoreDoctrineEntities;
 
@@ -57,10 +44,14 @@ final class FinalRule implements
      * @param list<class-string> $classesNotRequiredToBeAbstractOrFinal
      */
     public function __construct(
+        Analyzer $analyzer,
+        Reflection\ReflectionProvider $reflectionProvider,
         bool $allowAbstractClasses,
         array $classesNotRequiredToBeAbstractOrFinal,
         bool $ignoreDoctrineEntities
     ) {
+        $this->analyzer = $analyzer;
+        $this->reflectionProvider = $reflectionProvider;
         $this->allowAbstractClasses = $allowAbstractClasses;
         $this->ignoreDoctrineEntities = $ignoreDoctrineEntities;
         $this->classesNotRequiredToBeAbstractOrFinal = \array_map(static function (string $classNotRequiredToBeAbstractOrFinal): string {
@@ -74,25 +65,25 @@ final class FinalRule implements
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('final'),
             Documentation\Description::fromString(<<<'MARKDOWN'
-            This rule reports an error when a non-anonymous class is not `final`.
+                This rule reports an error when a non-anonymous class is not `final`.
 
-            💡 By default, this rule ignores classes that
+                💡 By default, this rule ignores classes that
 
-            - use `@Entity`, `@ORM\Entity`, or `@ORM\Mapping\Entity` annotations
-            - use `Doctrine\ORM\Mapping\Entity` attributes
+                - use `@Entity`, `@ORM\Entity`, `@ORM\Mapping\Entity`, `@Doctrine\ORM\Mapping\Entity`, `@MappedSuperclass`, `@ORM\MappedSuperclass`, `@ORM\Mapping\MappedSuperclass`, or `@Doctrine\ORM\Mapping\MappedSuperclass` annotations
+                - use `Doctrine\ORM\Mapping\Entity` or `Doctrine\ORM\Mapping\MappedSuperclass` attributes
 
-            on the class level.
-            MARKDOWN),
+                on the class level.
+                MARKDOWN),
             Documentation\Rationale::fromString('A class that is not `final` can be extended, so every change to it can break a subclass. Declare classes `final` and prefer composition over inheritance.'),
             Documentation\Tip::fromString('Declare the class `final` and prefer composition over inheritance.'),
             Documentation\ParameterList::create(
                 Documentation\Parameter::create(
                     Documentation\ParameterName::fromString('allowAbstractClasses'),
                     Documentation\Description::fromString(<<<'MARKDOWN'
-                    By default, this rule allows to declare `abstract` classes.
+                        By default, this rule allows to declare `abstract` classes.
 
-                    You can set the `allowAbstractClasses` parameter to `false` to disallow abstract classes.
-                    MARKDOWN),
+                        You can set the `allowAbstractClasses` parameter to `false` to disallow abstract classes.
+                        MARKDOWN),
                     Documentation\ParameterExample::fromBool(false),
                 ),
                 Documentation\Parameter::create(
@@ -106,10 +97,10 @@ final class FinalRule implements
                 Documentation\Parameter::create(
                     Documentation\ParameterName::fromString('ignoreDoctrineEntities'),
                     Documentation\Description::fromString(<<<'MARKDOWN'
-                    By default, this rule ignores Doctrine entities, because Doctrine creates proxies for lazy loading by extending them.
+                        By default, this rule ignores Doctrine entities, because Doctrine creates proxies for lazy loading by extending them.
 
-                    When you use [native lazy objects](https://github.com/doctrine/orm/pull/11853) with `doctrine/orm:^3.4.0` on PHP 8.4 or later, Doctrine no longer extends entities, and you can set the `ignoreDoctrineEntities` parameter to `false` to require Doctrine entities to be `final` as well.
-                    MARKDOWN),
+                        When you use [native lazy objects](https://github.com/doctrine/orm/pull/11853) with `doctrine/orm:^3.4.0` on PHP 8.4 or later, Doctrine no longer extends entities, and you can set the `ignoreDoctrineEntities` parameter to `false` to require Doctrine entities to be `final` as well.
+                        MARKDOWN),
                     Documentation\ParameterExample::fromBool(false),
                 ),
             ),
@@ -175,14 +166,7 @@ final class FinalRule implements
 
         if (
             $this->ignoreDoctrineEntities
-            && self::hasWhitelistedAnnotation($node)
-        ) {
-            return [];
-        }
-
-        if (
-            $this->ignoreDoctrineEntities
-            && self::hasWhitelistedAttribute($node)
+            && $this->analyzer->isDoctrineEntityOrMappedSuperclass($this->reflectionProvider->getClass($node->namespacedName->toString()))
         ) {
             return [];
         }
@@ -198,52 +182,5 @@ final class FinalRule implements
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build(),
         ];
-    }
-
-    /**
-     * This method is inspired by the work on PhpCsFixer\Fixer\ClassNotation\FinalClassFixer and
-     * PhpCsFixer\Fixer\ClassNotation\FinalInternalClassFixer contributed by Dariusz Rumiński, Filippo Tessarotto, and
-     * Spacepossum for friendsofphp/php-cs-fixer.
-     *
-     * @see https://github.com/FriendsOfPHP/PHP-CS-Fixer/blob/2.15/src/Fixer/ClassNotation/FinalClassFixer.php
-     * @see https://github.com/FriendsOfPHP/PHP-CS-Fixer/blob/2.15/src/Fixer/ClassNotation/FinalInternalClassFixer.php
-     * @see https://github.com/keradus
-     * @see https://github.com/SpacePossum
-     * @see https://github.com/Slamdunk
-     */
-    private static function hasWhitelistedAnnotation(Node\Stmt\Class_ $node): bool
-    {
-        $docComment = $node->getDocComment();
-
-        if (!$docComment instanceof Comment\Doc) {
-            return false;
-        }
-
-        $reformattedComment = $docComment->getReformattedText();
-
-        if (\is_int(\preg_match_all('/@(\S+)(?=\s|$)/', $reformattedComment, $matches))) {
-            foreach ($matches[1] as $annotation) {
-                foreach (self::$whitelistedAnnotations as $whitelistedAnnotation) {
-                    if (0 === \mb_strpos($annotation, $whitelistedAnnotation)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static function hasWhitelistedAttribute(Node\Stmt\Class_ $node): bool
-    {
-        foreach ($node->attrGroups as $attributeGroup) {
-            foreach ($attributeGroup->attrs as $attribute) {
-                if (\in_array($attribute->name->toString(), self::$whitelistedAttributes, true)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 }

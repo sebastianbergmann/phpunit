@@ -69,6 +69,12 @@ parameters:
 			enabled: false
 ```
 
+💡 The `enabled` parameter for `noParameterWithContainerTypeDeclaration` also enables or disables the following rules:
+
+- [`ArrowFunctions\NoParameterWithContainerTypeDeclarationRule`](../../../doc/rules/ArrowFunctions/NoParameterWithContainerTypeDeclarationRule.md)
+- [`Closures\NoParameterWithContainerTypeDeclarationRule`](../../../doc/rules/Closures/NoParameterWithContainerTypeDeclarationRule.md)
+- [`Functions\NoParameterWithContainerTypeDeclarationRule`](../../../doc/rules/Functions/NoParameterWithContainerTypeDeclarationRule.md)
+
 ### `interfacesImplementedByContainers`
 
 By default, this rule disallows the use of type declarations indicating an implementation of

@@ -2,7 +2,7 @@
 
 This rule reports an error when a concrete `public` or `protected` method in an `abstract` class is not `final`.
 
-💡 By default, this rule ignores Doctrine entities.
+💡 By default, this rule ignores Doctrine entities and mapped superclasses.
 
 ## Rationale
 

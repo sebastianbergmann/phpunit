@@ -1,6 +1,6 @@
 # `Methods\NoParameterWithNullDefaultValueRule`
 
-This rule reports an error when a method has a parameter with `null` as default value.
+This rule reports an error when a method has a parameter with `null` as default value, unless a parent class or an implemented interface declares the parameter with `null` as default value as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.
 
 ## Rationale
 

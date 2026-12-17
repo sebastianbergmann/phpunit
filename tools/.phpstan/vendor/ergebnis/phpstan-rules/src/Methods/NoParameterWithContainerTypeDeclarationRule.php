@@ -69,14 +69,14 @@ final class NoParameterWithContainerTypeDeclarationRule implements
                 Documentation\Parameter::create(
                     Documentation\ParameterName::fromString('interfacesImplementedByContainers'),
                     Documentation\Description::fromString(<<<'MARKDOWN'
-                    By default, this rule disallows the use of type declarations indicating an implementation of
+                        By default, this rule disallows the use of type declarations indicating an implementation of
 
-                    - [`Psr\Container\ContainerInterface`](https://github.com/php-fig/container/blob/1.0.0/src/ContainerInterface.php)
+                        - [`Psr\Container\ContainerInterface`](https://github.com/php-fig/container/blob/1.0.0/src/ContainerInterface.php)
 
-                    is expected to be injected into a method.
+                        is expected to be injected into a method.
 
-                    You can set the `interfacesImplementedByContainers` parameter to a list of interface names of additional containers and service locators.
-                    MARKDOWN),
+                        You can set the `interfacesImplementedByContainers` parameter to a list of interface names of additional containers and service locators.
+                        MARKDOWN),
                     Documentation\ParameterExample::fromStrings(
                         'Fancy\\DependencyInjection\\ContainerInterface',
                         'Other\\ServiceLocatorInterface',
@@ -167,48 +167,22 @@ final class NoParameterWithContainerTypeDeclarationRule implements
         return \array_values(\array_reduce(
             $node->params,
             function (array $errors, Node\Param $node) use ($scope, $containingClass, $methodName): array {
-                $type = $node->type;
-
-                if (!$type instanceof Node\Name) {
-                    return $errors;
-                }
-
                 /** @var Node\Expr\Variable $variable */
                 $variable = $node->var;
 
                 /** @var string $parameterName */
                 $parameterName = $variable->name;
 
-                $classUsedInTypeDeclaration = $this->reflectionProvider->getClass($scope->resolveName($type));
+                foreach (self::namesIn($node->type) as $name) {
+                    $classNameUsedInTypeDeclaration = $scope->resolveName($name);
 
-                if ($classUsedInTypeDeclaration->isInterface()) {
-                    foreach ($this->interfacesImplementedByContainers as $interfaceImplementedByContainer) {
-                        if ($classUsedInTypeDeclaration->getName() === $interfaceImplementedByContainer) {
-                            $errors[] = $this->createError(
-                                $containingClass,
-                                $methodName,
-                                $parameterName,
-                                $classUsedInTypeDeclaration,
-                            );
-
-                            return $errors;
-                        }
-
-                        if ($classUsedInTypeDeclaration->getNativeReflection()->isSubclassOf($interfaceImplementedByContainer)) {
-                            $errors[] = $this->createError(
-                                $containingClass,
-                                $methodName,
-                                $parameterName,
-                                $classUsedInTypeDeclaration,
-                            );
-
-                            return $errors;
-                        }
+                    if (!$this->reflectionProvider->hasClass($classNameUsedInTypeDeclaration)) {
+                        continue;
                     }
-                }
 
-                foreach ($this->interfacesImplementedByContainers as $interfaceImplementedByContainer) {
-                    if ($classUsedInTypeDeclaration->getNativeReflection()->implementsInterface($interfaceImplementedByContainer)) {
+                    $classUsedInTypeDeclaration = $this->reflectionProvider->getClass($classNameUsedInTypeDeclaration);
+
+                    if ($this->isContainer($classUsedInTypeDeclaration)) {
                         $errors[] = $this->createError(
                             $containingClass,
                             $methodName,
@@ -226,6 +200,63 @@ final class NoParameterWithContainerTypeDeclarationRule implements
         ));
     }
 
+    /**
+     * @param null|Node\ComplexType|Node\Identifier|Node\Name $typeDeclaration
+     *
+     * @return list<Node\Name>
+     */
+    private static function namesIn($typeDeclaration): array
+    {
+        if ($typeDeclaration instanceof Node\Name) {
+            return [
+                $typeDeclaration,
+            ];
+        }
+
+        if ($typeDeclaration instanceof Node\NullableType) {
+            return self::namesIn($typeDeclaration->type);
+        }
+
+        if (
+            $typeDeclaration instanceof Node\UnionType
+            || $typeDeclaration instanceof Node\IntersectionType
+        ) {
+            $names = [];
+
+            foreach ($typeDeclaration->types as $type) {
+                $names = \array_merge(
+                    $names,
+                    self::namesIn($type),
+                );
+            }
+
+            return $names;
+        }
+
+        return [];
+    }
+
+    private function isContainer(Reflection\ClassReflection $classUsedInTypeDeclaration): bool
+    {
+        foreach ($this->interfacesImplementedByContainers as $interfaceImplementedByContainer) {
+            if ($classUsedInTypeDeclaration->isInterface()) {
+                if ($classUsedInTypeDeclaration->getName() === $interfaceImplementedByContainer) {
+                    return true;
+                }
+
+                if ($classUsedInTypeDeclaration->getNativeReflection()->isSubclassOf($interfaceImplementedByContainer)) {
+                    return true;
+                }
+            }
+
+            if ($classUsedInTypeDeclaration->getNativeReflection()->implementsInterface($interfaceImplementedByContainer)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function createError(
         Reflection\ClassReflection $classReflection,
         string $methodName,
@@ -234,7 +265,7 @@ final class NoParameterWithContainerTypeDeclarationRule implements
     ): Rules\RuleError {
         if ($classReflection->isAnonymous()) {
             $message = \sprintf(
-                'Method %s() in anonymous class has a parameter $%s with a type declaration of %s, but containers should not be injected.',
+                'Method %s() in anonymous class has parameter $%s with a type declaration of %s, but containers should not be injected.',
                 $methodName,
                 $parameterName,
                 $classUsedInTypeDeclaration->getName(),
@@ -247,7 +278,7 @@ final class NoParameterWithContainerTypeDeclarationRule implements
         }
 
         $message = \sprintf(
-            'Method %s::%s() has a parameter $%s with a type declaration of %s, but containers should not be injected.',
+            'Method %s::%s() has parameter $%s with a type declaration of %s, but containers should not be injected.',
             $classReflection->getName(),
             $methodName,
             $parameterName,

@@ -18,6 +18,7 @@ use Ergebnis\PHPStan\Rules\ErrorIdentifier;
 use PhpParser\Node;
 use PHPStan\Analyser;
 use PHPStan\Rules;
+use PHPStan\Testing;
 use PHPUnit\Framework;
 
 /**
@@ -61,15 +62,15 @@ final class NoExtendsRule implements
             Documentation\ParameterList::create(Documentation\Parameter::create(
                 Documentation\ParameterName::fromString('classesAllowedToBeExtended'),
                 Documentation\Description::fromString(<<<'MARKDOWN'
-                By default, this rule allows the following classes to be extended:
+                    By default, this rule allows the following classes to be extended:
 
-                - [`PHPUnit\Framework\TestCase`](https://github.com/sebastianbergmann/phpunit/blob/6.0.0/src/Framework/TestCase.php)
+                    - [`PHPUnit\Framework\TestCase`](https://github.com/sebastianbergmann/phpunit/blob/6.0.0/src/Framework/TestCase.php)
 
-                You can set the `classesAllowedToBeExtended` parameter to a list of class names that you want to allow to be extended.
-                MARKDOWN),
+                    You can set the `classesAllowedToBeExtended` parameter to a list of class names that you want to allow to be extended.
+                    MARKDOWN),
                 Documentation\ParameterExample::fromStrings(
                     'Ergebnis\\PHPStan\\Rules\\Test\\Integration\\AbstractTestCase',
-                    'PHPStan\\Testing\\RuleTestCase',
+                    Testing\RuleTestCase::class,
                 ),
             )),
             Documentation\CodeSampleList::create(
@@ -133,7 +134,7 @@ final class NoExtendsRule implements
 
         if (!isset($node->namespacedName)) {
             $message = \sprintf(
-                'Anonymous class is not allowed to extend "%s".',
+                'Anonymous class is not allowed to extend %s.',
                 $extendedClassName,
             );
 
@@ -148,7 +149,7 @@ final class NoExtendsRule implements
         $extendingClassName = $node->namespacedName->toString();
 
         $message = \sprintf(
-            'Class "%s" is not allowed to extend "%s".',
+            'Class %s is not allowed to extend %s.',
             $extendingClassName,
             $extendedClassName,
         );

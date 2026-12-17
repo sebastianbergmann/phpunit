@@ -75,6 +75,21 @@ final class ErrorIdentifier
         return new self('noExtends');
     }
 
+    public static function noExtract(): self
+    {
+        return new self('noExtract');
+    }
+
+    public static function noGlobal(): self
+    {
+        return new self('noGlobal');
+    }
+
+    public static function noGoto(): self
+    {
+        return new self('noGoto');
+    }
+
     public static function noIsset(): self
     {
         return new self('noIsset');
@@ -120,9 +135,19 @@ final class ErrorIdentifier
         return new self('noReturnByReference');
     }
 
+    public static function noAccessToStaticMemberViaInstance(): self
+    {
+        return new self('noAccessToStaticMemberViaInstance');
+    }
+
     public static function noSwitch(): self
     {
         return new self('noSwitch');
+    }
+
+    public static function noTernary(): self
+    {
+        return new self('noTernary');
     }
 
     public static function privateInFinalClass(): self
