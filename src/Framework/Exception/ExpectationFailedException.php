@@ -23,7 +23,7 @@ use SebastianBergmann\Comparator\ComparisonFailure;
  */
 final class ExpectationFailedException extends AssertionFailedError
 {
-    protected ?ComparisonFailure $comparisonFailure = null;
+    private ?ComparisonFailure $comparisonFailure = null;
 
     public function __construct(string $message, ?ComparisonFailure $comparisonFailure = null, ?Exception $previous = null)
     {
