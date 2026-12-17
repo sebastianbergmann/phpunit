@@ -2,32 +2,29 @@
 How long running the tests will take is estimated before the first test is run
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-duration-estimate-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
-file_put_contents(
+write_test_run_history(
     $cacheDirectory . '/test-run-history',
-    json_encode(
-        [
-            'version' => 2,
-            'defects' => [
-            ],
-            'times' => [
-                'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\FirstTest::testOne' => 60,
-                'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\FirstTest::testTwo' => 30.5,
-                'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\SecondTest::testThree' => 45,
-            ],
+    [
+        'times' => [
+            'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\FirstTest::testOne' => 60,
+            'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\FirstTest::testTwo' => 30.5,
+            'PHPUnit\TestFixture\TestRunHistory\DurationEstimate\SecondTest::testThree' => 45,
         ],
-    ),
+    ],
 );
 
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/_files/duration-estimate/phpunit.xml';
 $_SERVER['argv'][] = '--cache-directory';
 $_SERVER['argv'][] = $cacheDirectory;
-
-require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 

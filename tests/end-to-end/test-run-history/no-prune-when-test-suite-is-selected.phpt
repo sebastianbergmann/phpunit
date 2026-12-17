@@ -2,21 +2,22 @@
 A test run that selects a test suite does not prune test run history entries of tests it did not run
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-no-prune-when-test-suite-is-selected-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
 $historyFile = $cacheDirectory . '/test-run-history';
 
-file_put_contents(
+write_test_run_history(
     $historyFile,
-    json_encode(
-        [
-            'version' => 2,
-            'defects' => ['StaleTest::testGone' => 7],
-            'times'   => ['StaleTest::testGone' => 1.5],
-        ],
-    ),
+    [
+        'defects' => ['StaleTest::testGone' => 7],
+        'times'   => ['StaleTest::testGone' => 1.5],
+    ],
 );
 
 $_SERVER['argv'][] = '--configuration';
@@ -27,11 +28,9 @@ $_SERVER['argv'][] = '--testsuite';
 $_SERVER['argv'][] = 'default';
 $_SERVER['argv'][] = '--no-output';
 
-require __DIR__ . '/../../bootstrap.php';
-
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 
-$data = json_decode(file_get_contents($historyFile), true);
+$data = read_test_run_history($historyFile);
 
 $times = array_keys($data['times']);
 
