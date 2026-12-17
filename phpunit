@@ -85,7 +85,7 @@ if (!defined('PHPUNIT_COMPOSER_INSTALL')) {
 
 require PHPUNIT_COMPOSER_INSTALL;
 
-$requiredExtensions = ['dom', 'filter', 'json', 'libxml', 'mbstring', 'tokenizer', 'xmlwriter'];
+$requiredExtensions = ['dom', 'filter', 'json', 'libxml', 'mbstring', 'sqlite3', 'tokenizer', 'xmlwriter'];
 
 $unavailableExtensions = array_filter(
     $requiredExtensions,
