@@ -37,7 +37,7 @@ final class NoParameterWithNullableTypeDeclarationRule implements
 
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('noParameterWithNullableTypeDeclaration'),
-            Documentation\Description::fromString('This rule reports an error when a method has a parameter with a nullable type declaration.'),
+            Documentation\Description::fromString('This rule reports an error when a method has a parameter with a nullable type declaration, unless a parent class or an implemented interface declares the parameter with a nullable type declaration as well. A method that implements an abstract method declared by a trait is still reported, because PHPStan does not report the abstract method of the trait itself.'),
             Documentation\Rationale::fromString('A parameter with a nullable type declaration makes the method handle two cases: a value and `null`. Separate methods or a null object make each case explicit.'),
             Documentation\Tip::fromString('Use separate methods or a null object instead.'),
             Documentation\ParameterList::create(),
@@ -100,18 +100,30 @@ final class NoParameterWithNullableTypeDeclarationRule implements
             return [];
         }
 
-        $parametersWithNullableTypeDeclaration = \array_values(\array_filter($node->params, function (Node\Param $parameter): bool {
-            return $this->analyzer->isNullableTypeDeclaration($parameter->type);
-        }));
-
-        if (0 === \count($parametersWithNullableTypeDeclaration)) {
-            return [];
-        }
-
         $methodName = $node->name->toString();
 
         /** @var Reflection\ClassReflection $classReflection */
         $classReflection = $scope->getClassReflection();
+
+        $parametersWithNullableTypeDeclaration = \array_values(\array_filter(
+            $node->params,
+            function (Node\Param $parameter, int $position) use ($classReflection, $methodName): bool {
+                if (!$this->analyzer->isNullableTypeDeclaration($parameter->type)) {
+                    return false;
+                }
+
+                return !self::isNullableInMethodDeclaredByAncestor(
+                    $classReflection,
+                    $methodName,
+                    $position,
+                );
+            },
+            \ARRAY_FILTER_USE_BOTH,
+        ));
+
+        if (0 === \count($parametersWithNullableTypeDeclaration)) {
+            return [];
+        }
 
         if ($classReflection->isAnonymous()) {
             return \array_map(function (Node\Param $parameterWithNullableTypeDeclaration) use ($methodName): Rules\RuleError {
@@ -155,5 +167,42 @@ final class NoParameterWithNullableTypeDeclarationRule implements
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build();
         }, $parametersWithNullableTypeDeclaration);
+    }
+
+    private static function isNullableInMethodDeclaredByAncestor(
+        Reflection\ClassReflection $classReflection,
+        string $methodName,
+        int $position
+    ): bool {
+        $ancestors = \array_merge(
+            $classReflection->getParents(),
+            $classReflection->getInterfaces(),
+        );
+
+        foreach ($ancestors as $ancestor) {
+            $nativeReflection = $ancestor->getNativeReflection();
+
+            if (!$nativeReflection->hasMethod($methodName)) {
+                continue;
+            }
+
+            $method = $nativeReflection->getMethod($methodName);
+
+            if ($method->isPrivate()) {
+                continue;
+            }
+
+            $parameters = $method->getParameters();
+
+            if (!\array_key_exists($position, $parameters)) {
+                continue;
+            }
+
+            if ($parameters[$position]->allowsNull()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

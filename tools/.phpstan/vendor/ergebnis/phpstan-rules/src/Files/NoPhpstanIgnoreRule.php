@@ -92,7 +92,7 @@ final class NoPhpstanIgnoreRule implements
                     $tag = $matches[0];
 
                     $message = \sprintf(
-                        'Errors reported by phpstan/phpstan should not be ignored via "%s", fix the error or use the baseline instead.',
+                        'Errors reported by phpstan/phpstan should not be ignored via %s.',
                         $tag,
                     );
 
