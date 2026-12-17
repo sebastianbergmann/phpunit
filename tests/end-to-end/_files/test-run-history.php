@@ -9,6 +9,7 @@
  */
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Runner\TestRunHistory\DefaultTestRunHistory;
+use PHPUnit\Runner\TestRunHistory\TestRunHistoryDatabase;
 use PHPUnit\Runner\TestRunHistory\TestRunHistoryId;
 
 /**
@@ -55,10 +56,10 @@ function write_test_run_history(string $file, array $data): void
  */
 function read_test_run_history(string $file): array
 {
-    $data = \json_decode(\file_get_contents($file), true);
+    $data = new TestRunHistoryDatabase($file)->load();
 
-    if (!isset($data['counterexamples'])) {
-        $data['counterexamples'] = [];
+    if ($data === null) {
+        throw new RuntimeException('There is no test run history that can be used');
     }
 
     return $data;
