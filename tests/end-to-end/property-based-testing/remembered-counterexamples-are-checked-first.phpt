@@ -2,24 +2,23 @@
 The counterexamples that were remembered for each way in which a property was falsified are checked first, in the order in which they were remembered
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-remembered-counterexample-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
 $historyFile = $cacheDirectory . '/test-run-history';
 
-file_put_contents(
+write_test_run_history(
     $historyFile,
-    json_encode(
-        [
-            'version'         => 2,
-            'defects'         => [],
-            'times'           => [],
-            'counterexamples' => [
-                'PHPUnit\TestFixture\PropertyBasedTesting\RememberedCounterexampleTest::testValueIsNotMagic' => [[0, 1], [0, 12345]],
-            ],
+    [
+        'counterexamples' => [
+            'PHPUnit\TestFixture\PropertyBasedTesting\RememberedCounterexampleTest::testValueIsNotMagic' => [[0, 1], [0, 12345]],
         ],
-    ),
+    ],
 );
 
 $_SERVER['argv'][] = '--no-configuration';
@@ -31,8 +30,6 @@ $_SERVER['argv'][] = '1234';
 $_SERVER['argv'][] = '--filter';
 $_SERVER['argv'][] = 'testValueIsNotMagic';
 $_SERVER['argv'][] = __DIR__ . '/_files/RememberedCounterexampleTest.php';
-
-require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 

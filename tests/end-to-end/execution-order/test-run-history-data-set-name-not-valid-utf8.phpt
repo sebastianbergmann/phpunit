@@ -2,12 +2,14 @@
 Test run history is written when the name of a data set is not valid UTF-8
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
 require_once __DIR__ . '/../../_files/create_temporary_directory.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
 
 $cacheDirectory = create_temporary_directory();
 $testRunHistory = $cacheDirectory . '/test-run-history';
-
-require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run([
     $_SERVER['argv'][0],
@@ -19,7 +21,7 @@ require __DIR__ . '/../../bootstrap.php';
     __DIR__ . '/../../_files/InvalidXmlCharactersTest.php',
 ]);
 
-foreach (array_keys(json_decode(file_get_contents($testRunHistory), true)['times']) as $id) {
+foreach (array_keys(read_test_run_history($testRunHistory)['times']) as $id) {
     print json_encode($id) . PHP_EOL;
 }
 --EXPECT--
