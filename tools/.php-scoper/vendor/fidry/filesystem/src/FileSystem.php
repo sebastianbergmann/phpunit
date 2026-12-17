@@ -47,74 +47,61 @@ declare(strict_types=1);
 namespace Fidry\FileSystem;
 
 use Symfony\Component\Filesystem\Exception\IOException;
-use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
-use Symfony\Component\Filesystem\Path;
-use Webmozart\Assert\Assert;
-use function error_get_last;
-use function file_get_contents;
-use function random_int;
-use function realpath;
-use function sprintf;
-use function str_replace;
-use function sys_get_temp_dir;
-use const DIRECTORY_SEPARATOR;
+use Symfony\Component\Finder\Finder;
+use function tempnam;
 
-class FileSystem extends SymfonyFilesystem
+interface FileSystem extends SymfonyFileSystem
 {
     /**
-     * Returns whether a path is relative.
-     *
-     * @param string $path a path string
-     *
-     * @return bool returns true if the path is relative or empty, false if
-     *              it is absolute
+     * @deprecated Deprecated since 2.0. Use `Path::isRelative()` instead. Will be removed in 3.0.
+     * @see Path::isRelative())
      */
-    public function isRelativePath(string $path): bool
-    {
-        return !$this->isAbsolutePath($path);
-    }
-
-    public function escapePath(string $path): string
-    {
-        return str_replace('/', DIRECTORY_SEPARATOR, $path);
-    }
-
-    public function dumpFile(string $filename, $content = ''): void
-    {
-        parent::dumpFile($filename, $content);
-    }
+    public function isRelativePath(string $path): bool;
 
     /**
-     * Gets the contents of a file.
+     * Replaces the path directory separator with the system one.
      *
-     * @param string $file File path
+     * For example, on Windows:
+     * 'C:/path/to/file' => 'C:\path\to\file',
+     */
+    public function escapePath(string $path): string;
+
+    /**
+     * Returns the absolute path, but the path will not be normalized.
+     *
+     * For example, `::realpath('C:\Users\Name\file.txt')` on Windows will
+     * return "C:\Users\Name\file.txt" (backslashes).
+     *
+     * @see https://php.net/manual/en/function.realpath.php
+     *
+     * @throws IOException When the file or symlink target does not exist.
+     */
+    public function realPath(string $file): string;
+
+    /**
+     * Returns the absolute normalized path.
+     *
+     * For example, `::realpath('C:\Users\Name\file.txt')` on Windows will
+     * return "C:/Users/Name/file.txt".
+     *
+     * @see https://php.net/manual/en/function.realpath.php
+     *
+     * @throws IOException When the file or symlink target does not exist.
+     */
+    public function normalizedRealPath(string $file): string;
+
+    /**
+     * @deprecated Use the `::readFile()` method. Deprecated since 2.0 and it will be removed in 3.0.
+     * @see SymfonyFileSystem::readFile()
      *
      * @throws IOException If the file cannot be read
-     *
-     * @return string File contents
      */
-    public function getFileContents(string $file): string
-    {
-        Assert::file($file);
-        Assert::readable($file);
-
-        if (false === ($contents = @file_get_contents($file))) {
-            throw new IOException(
-                sprintf(
-                    'Failed to read file "%s": %s.',
-                    $file,
-                    error_get_last()['message'],
-                ),
-                0,
-                null,
-                $file,
-            );
-        }
-
-        return $contents;
-    }
+    public function getFileContents(string $file): string;
 
     /**
+     * @deprecated Use the `::tmpDir()` method. Deprecated since 2.0 and it will be removed in 3.0.
+     * @see self::tmpDir()
+     *
      * Creates a temporary directory.
      *
      * @param string $namespace the directory path in the system's temporary directory
@@ -122,51 +109,85 @@ class FileSystem extends SymfonyFilesystem
      *
      * @return string the path to the created directory
      */
-    public function makeTmpDir(string $namespace, string $className): string
-    {
-        $shortClass = false !== ($pos = mb_strrpos($className, '\\'))
-            ? mb_substr($className, $pos + 1)
-            : $className;
-
-        $basePath = $this->getNamespacedTmpDir($namespace).'/'.$shortClass;
-
-        $result = false;
-        $attempts = 0;
-
-        do {
-            $tmpDir = $this->escapePath($basePath.random_int(10000, 99999));
-
-            if ($this->exists($tmpDir)) {
-                ++$attempts;
-
-                continue;
-            }
-
-            try {
-                $this->mkdir($tmpDir, 0o777);
-
-                $result = true;
-            } catch (IOException) {
-                ++$attempts;
-            }
-        } while (false === $result && $attempts <= 10);
-
-        return $tmpDir;
-    }
+    public function makeTmpDir(string $namespace, string $className): string;
 
     /**
+     * Creates a temporary file with support for custom stream wrappers. Same as tempnam(),
+     * but targets the system default temporary directory by default and has a more consistent
+     * name with tmpDir.
+     *
+     * For example:
+     *
+     *  ```php
+     *  tmpFile('build')
+     *
+     *  // on OSX
+     *  => '/var/folders/p3/lkw0cgjj2fq0656q_9rd0mk80000gn/T/build8d9e0f1a'
+     *  // on Windows
+     *  => C:\Windows\Temp\build8d9e0f1a.tmp
+     *  ```
+     *
+     * @param string $prefix          The prefix of the generated temporary file name.
+     * @param string $suffix          The suffix of the generated temporary file name.
+     * @param string $targetDirectory The directory where to create the temporary directory.
+     *                                Defaults to the system default temporary directory.
+     *
+     * @throws IOException
+     * @return string      The new temporary file pathname.
+     *
+     * @see tempnam()
+     * @see SymfonyFileSystem::tempnam()
+     * @see self::tmpDir()
+     */
+    public function tmpFile(string $prefix, string $suffix = '', ?string $targetDirectory = null): string;
+
+    /**
+     * Creates a temporary directory with support for custom stream wrappers. Similar to tempnam()
+     * but creates a directory instead of a file.
+     *
+     * For example:
+     *
+     * ```php
+     * tmpDir('build')
+     *
+     * // on OSX
+     * => '/var/folders/p3/lkw0cgjj2fq0656q_9rd0mk80000gn/T/build8d9e0f1a'
+     * // on Windows
+     * => C:\Windows\Temp\build8d9e0f1a.tmp
+     * ```
+     *
+     * @param string|null $prefix          The prefix of the generated temporary directory name.
+     * @param string      $targetDirectory The directory where to create the temporary directory.
+     *                                     Defaults to the system default temporary directory.
+     *
+     * @throws IOException
+     *
+     * @return string The new temporary directory pathname.
+     *
+     * @see tempnam()
+     */
+    public function tmpDir(string $prefix, ?string $targetDirectory = null): string;
+
+    /**
+     * @deprecated Deprecated since 2.0. Use `Path::isRelative()` instead. Will be removed in 3.0.
+     *             Using a namespaced dir is an antipattern with parallel testing.
+     *
      * Gets a namespaced temporary directory.
      *
      * @param string $namespace the directory path in the system's temporary directory
      */
-    public function getNamespacedTmpDir(string $namespace): string
-    {
-        // Usage of realpath() is important if the temporary directory is a
-        // symlink to another directory (e.g. /var => /private/var on some Macs)
-        // We want to know the real path to avoid comparison failures with
-        // code that uses real paths only
-        $systemTempDir = str_replace('\\', '/', realpath(sys_get_temp_dir()));
+    public function getNamespacedTmpDir(string $namespace): string;
 
-        return $systemTempDir.'/'.$namespace;
-    }
+    /**
+     * Tells whether a file exists and is readable.
+     *
+     * @throws IOException When Window's path is longer than 258 characters
+     */
+    public function isReadable(string $filename): bool;
+
+    public function isReadableFile(string $filename): bool;
+
+    public function isReadableDirectory(string $filename): bool;
+
+    public function createFinder(): Finder;
 }

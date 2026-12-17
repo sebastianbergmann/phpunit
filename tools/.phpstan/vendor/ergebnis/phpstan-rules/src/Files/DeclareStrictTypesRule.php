@@ -97,7 +97,7 @@ final class DeclareStrictTypesRule implements
         }
 
         return [
-            Rules\RuleErrorBuilder::message('File is missing a "declare(strict_types=1)" declaration.')
+            Rules\RuleErrorBuilder::message('File is missing a declare(strict_types=1) declaration.')
                 ->identifier(ErrorIdentifier::declareStrictTypes()->toString())
                 ->tip(Documentation\ErrorTip::for($this))
                 ->build(),
