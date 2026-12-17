@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa692861ffe410c8f043c09374aebf11",
+    "content-hash": "fc4b4955300d364ba783455d21dbfc59",
     "packages": [
         {
             "name": "fidry/cpu-core-counter",
@@ -1830,6 +1830,7 @@
         "ext-json": "*",
         "ext-libxml": "*",
         "ext-mbstring": "*",
+        "ext-sqlite3": "*",
         "ext-xmlwriter": "*"
     },
     "platform-dev": {},

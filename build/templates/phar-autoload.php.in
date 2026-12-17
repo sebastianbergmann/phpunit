@@ -45,7 +45,7 @@ if (PHP_INT_SIZE < 8) {
     die(1);
 }
 
-$requiredExtensions = ['ctype', 'dom', 'filter', 'json', 'libxml', 'mbstring', 'tokenizer', 'xmlwriter'];
+$requiredExtensions = ['ctype', 'dom', 'filter', 'json', 'libxml', 'mbstring', 'sqlite3', 'tokenizer', 'xmlwriter'];
 
 $unavailableExtensions = array_filter(
     $requiredExtensions,
