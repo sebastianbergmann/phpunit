@@ -2,6 +2,10 @@
 Test run history entries of retried tests are keyed without the attempt
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-test-run-history-attempts-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
@@ -16,11 +20,9 @@ $_SERVER['argv'][] = '--retry';
 $_SERVER['argv'][] = '2';
 $_SERVER['argv'][] = '--no-output';
 
-require __DIR__ . '/../../bootstrap.php';
-
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 
-$data = json_decode(file_get_contents($historyFile), true);
+$data = read_test_run_history($historyFile);
 
 $defects = array_keys($data['defects']);
 $times   = array_keys($data['times']);

@@ -2,24 +2,23 @@
 phpunit --parallel=2 checks the counterexample that was remembered in the test run history when a property was last falsified before any other example, although only the main process has the test run history
 --FILE--
 <?php declare(strict_types=1);
+require_once __DIR__ . '/../../../bootstrap.php';
+
+require __DIR__ . '/../../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-parallel-remembered-counterexample-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
 
 $historyFile = $cacheDirectory . '/test-run-history';
 
-file_put_contents(
+write_test_run_history(
     $historyFile,
-    json_encode(
-        [
-            'version'         => 2,
-            'defects'         => [],
-            'times'           => [],
-            'counterexamples' => [
-                'PHPUnit\TestFixture\ParallelProperty\RememberedCounterexampleTest::testValueIsNotMagic' => [[0, 12345]],
-            ],
+    [
+        'counterexamples' => [
+            'PHPUnit\TestFixture\ParallelProperty\RememberedCounterexampleTest::testValueIsNotMagic' => [[0, 12345]],
         ],
-    ),
+    ],
 );
 
 $_SERVER['argv'][] = '--no-configuration';
@@ -31,8 +30,6 @@ $_SERVER['argv'][] = '--parallel=2';
 $_SERVER['argv'][] = '--filter';
 $_SERVER['argv'][] = 'testValueIsNotMagic';
 $_SERVER['argv'][] = __DIR__ . '/_files/RememberedCounterexampleTest.php';
-
-require_once __DIR__ . '/../../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 
