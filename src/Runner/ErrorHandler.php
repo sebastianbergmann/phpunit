@@ -1176,13 +1176,10 @@ final class ErrorHandler
      */
     private function isOnStack(array $handlers): bool
     {
-        foreach ($handlers as $handler) {
-            if ($handler instanceof self) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $handlers,
+            static fn (mixed $handler): bool => $handler instanceof self,
+        );
     }
 
     private function deprecationIgnoredByTest(TestMethod $test, string $message): bool

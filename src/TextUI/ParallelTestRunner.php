@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\TextUI;
 
+use function array_any;
 use function assert;
 use function class_exists;
 use function count;
@@ -885,13 +886,10 @@ final class ParallelTestRunner
      */
     private function mustNotRunInParallel(array $testCases, Exclusivity $exclusivity): bool
     {
-        foreach ($testCases as $test) {
-            if ($exclusivity->isRequestedFor($test)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $testCases,
+            static fn (TestCase $test): bool => $exclusivity->isRequestedFor($test),
+        );
     }
 
     /**
@@ -906,13 +904,10 @@ final class ParallelTestRunner
     {
         $requirements = new Requirements(Event\Facade::emitter());
 
-        foreach ($testCases as $testCase) {
-            if ($requirements->requiresXdebug($unit->className(), $testCase->name())) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $testCases,
+            static fn (TestCase $testCase): bool => $requirements->requiresXdebug($unit->className(), $testCase->name()),
+        );
     }
 
     /**
@@ -1020,13 +1015,10 @@ final class ParallelTestRunner
      */
     private function requiresProcessIsolation(array $testCases, ProcessIsolation $processIsolation): bool
     {
-        foreach ($testCases as $testCase) {
-            if ($processIsolation->isRequestedFor($testCase)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $testCases,
+            static fn (TestCase $testCase): bool => $processIsolation->isRequestedFor($testCase),
+        );
     }
 
     /**

@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Filter;
 
+use function array_all;
 use function explode;
 use function in_array;
 use function str_contains;
@@ -137,13 +138,10 @@ final readonly class CompiledGroupFilter
      */
     private function matchesConjunction(array $conjunction, array $groups): bool
     {
-        foreach ($conjunction as $group) {
-            if (!in_array($group, $groups, true)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            $conjunction,
+            static fn (string $group): bool => in_array($group, $groups, true),
+        );
     }
 
     /**
