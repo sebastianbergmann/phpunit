@@ -956,9 +956,16 @@ final class PropertyTestSuite extends IterativeTestSuite
         return $definition->explicitExamples();
     }
 
+    /**
+     * The event for an exceeded time limit must not be emitted here: it is
+     * emitted when the events of the property have been dispatched, and not
+     * before them. This is why the deadline is only looked at once, and why
+     * TestResultFacade::shouldStop(), which looks at it again and emits the
+     * event when the deadline has passed in the meantime, is not used.
+     */
     private function shouldStop(): bool
     {
-        return TimeLimitHandler::deadlineReached() || TestResultFacade::shouldStop();
+        return TimeLimitHandler::deadlineReached() || TestResultFacade::shouldStopForWhatWasCollected();
     }
 
     private function generatorResolver(): GeneratorResolver
