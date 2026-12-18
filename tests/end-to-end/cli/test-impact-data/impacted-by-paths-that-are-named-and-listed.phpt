@@ -63,7 +63,7 @@ Runtime:       %s
 Configuration: %s
 Impact:        2 of 2 tests can be affected by what changed; 0 tests are not run
 Recorded:      %s
-Estimate:      less than a second
+Estimate:      %s
 
 Time: %s, Memory: %s
 
