@@ -73,7 +73,7 @@ final class DeprecationExpectation
 
             $expectedDeprecationTriggered = array_any(
                 DeprecationCollector::deprecations(),
-                static fn (string $deprecation) => @preg_match($expectedMessageRegularExpression, $deprecation) > 0,
+                static fn (string $deprecation): bool => @preg_match($expectedMessageRegularExpression, $deprecation) > 0,
             );
 
             if (!$expectedDeprecationTriggered) {

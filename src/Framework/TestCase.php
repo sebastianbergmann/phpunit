@@ -1887,7 +1887,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
     {
         return array_any(
             array_keys($this->failureTypes),
-            static fn (string $failureType) => $t instanceof $failureType,
+            static fn (string $failureType): bool => $t instanceof $failureType,
         );
     }
 
