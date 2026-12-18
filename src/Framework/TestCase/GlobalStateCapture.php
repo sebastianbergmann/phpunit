@@ -315,7 +315,7 @@ final class GlobalStateCapture
         $res = [];
 
         while (true) {
-            $previousHandler = set_exception_handler(static fn () => null);
+            $previousHandler = set_exception_handler(static fn (): null => null);
             restore_exception_handler();
 
             if ($previousHandler === null) {
