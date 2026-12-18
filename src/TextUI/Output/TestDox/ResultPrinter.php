@@ -424,7 +424,7 @@ final readonly class ResultPrinter
         return implode(
             PHP_EOL,
             array_map(
-                static fn (string $line) => '   ' . $prefix . ($line !== '' ? ' ' . $line : ''),
+                static fn (string $line): string => '   ' . $prefix . ($line !== '' ? ' ' . $line : ''),
                 $lines,
             ),
         );

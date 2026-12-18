@@ -177,7 +177,7 @@ final class Facade
         if ($configuration->hasSpecificDeprecationToStopOn()) {
             $deprecations = array_filter(
                 $deprecations,
-                static fn (string $deprecation) => str_contains(
+                static fn (string $deprecation): bool => str_contains(
                     $deprecation,
                     $configuration->specificDeprecationToStopOn(),
                 ),

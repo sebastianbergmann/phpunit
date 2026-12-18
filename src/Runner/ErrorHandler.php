@@ -890,7 +890,7 @@ final class ErrorHandler
             array_any(
                 $this->deprecationTriggers['functions'],
                 /** @param non-empty-string $function */
-                fn (string $function) => $this->frameIsFunction($frame, $function),
+                fn (string $function): bool => $this->frameIsFunction($frame, $function),
             )) {
             return true;
         }
@@ -898,7 +898,7 @@ final class ErrorHandler
         return array_any(
             $this->deprecationTriggers['methods'],
             /** @param DeprecationMethod $method */
-            fn (array $method) => $this->frameIsMethod($frame, $method),
+            fn (array $method): bool => $this->frameIsMethod($frame, $method),
         );
     }
 
@@ -1050,7 +1050,7 @@ final class ErrorHandler
         $activeErrorHandlers = [];
 
         while (true) {
-            $previousHandler = set_error_handler(static fn () => false);
+            $previousHandler = set_error_handler(static fn (): bool => false);
 
             restore_error_handler();
 

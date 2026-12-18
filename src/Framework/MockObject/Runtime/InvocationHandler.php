@@ -147,7 +147,7 @@ final class InvocationHandler
     {
         return array_any(
             $this->matchers,
-            static fn (Matcher $matcher) => $matcher->hasInvocationCountRule(),
+            static fn (Matcher $matcher): bool => $matcher->hasInvocationCountRule(),
         );
     }
 

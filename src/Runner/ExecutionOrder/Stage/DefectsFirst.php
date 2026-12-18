@@ -61,7 +61,7 @@ final class DefectsFirst implements ReorderStage
 
         usort(
             $tests,
-            fn (Test $left, Test $right) => $this->weightOf($right) <=> $this->weightOf($left),
+            fn (Test $left, Test $right): int => $this->weightOf($right) <=> $this->weightOf($left),
         );
 
         return $tests;

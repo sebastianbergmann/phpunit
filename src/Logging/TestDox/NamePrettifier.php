@@ -328,7 +328,7 @@ final class NamePrettifier
 
         if ($colorize) {
             $providedData = array_map(
-                static fn (string $value) => Color::colorize('fg-cyan', Color::visualizeWhitespace($value, true)),
+                static fn (string $value): string => Color::colorize('fg-cyan', Color::visualizeWhitespace($value, true)),
                 $providedData,
             );
         }

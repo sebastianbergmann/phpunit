@@ -69,7 +69,7 @@ final class OutputBuffer
     {
         return array_any(
             $this->expectedStrings,
-            static fn (string $alreadyExpectedString) => $alreadyExpectedString !== $expectedString,
+            static fn (string $alreadyExpectedString): bool => $alreadyExpectedString !== $expectedString,
         );
     }
 

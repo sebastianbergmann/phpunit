@@ -83,7 +83,7 @@ abstract class AbstractInvocationImplementation implements InvocationStubber
         if (is_string($constraint)) {
             $this->configurableMethodNames ??= array_flip(
                 array_map(
-                    static fn (ConfigurableMethod $configurable) => strtolower($configurable->name()),
+                    static fn (ConfigurableMethod $configurable): string => strtolower($configurable->name()),
                     $this->configurableMethods,
                 ),
             );

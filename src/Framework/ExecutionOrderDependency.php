@@ -126,7 +126,7 @@ final class ExecutionOrderDependency implements Stringable
 
         $diff         = [];
         $rightTargets = array_map(
-            static fn (ExecutionOrderDependency $dependency) => $dependency->getTarget(),
+            static fn (ExecutionOrderDependency $dependency): string => $dependency->getTarget(),
             $right,
         );
 

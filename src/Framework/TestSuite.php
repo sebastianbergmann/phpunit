@@ -823,7 +823,7 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
      */
     private function containsOnlyVirtualGroups(array $groups): bool
     {
-        return array_all($groups, static fn (string $group) => str_starts_with($group, '__phpunit_'));
+        return array_all($groups, static fn (string $group): bool => str_starts_with($group, '__phpunit_'));
     }
 
     /**
