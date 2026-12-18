@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
+use function array_any;
 use function array_merge;
 use function array_slice;
 use function assert;
@@ -558,13 +559,10 @@ final class PhptRunner
      */
     private function isAmong(array $units, int $position): bool
     {
-        foreach ($units as $unit) {
-            if ($unit['position'] === $position) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $units,
+            static fn (array $unit): bool => $unit['position'] === $position,
+        );
     }
 
     /**
