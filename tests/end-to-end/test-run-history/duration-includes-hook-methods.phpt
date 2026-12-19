@@ -2,6 +2,10 @@
 The time that is spent in before-test methods is recorded for the test, that in before-first-test and after-last-test methods for the test class
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $cacheDirectory = sys_get_temp_dir() . '/phpunit-duration-includes-hook-methods-' . uniqid();
 
 @mkdir($cacheDirectory, 0777, true);
@@ -14,11 +18,9 @@ $_SERVER['argv'][] = $cacheDirectory;
 $_SERVER['argv'][] = '--no-output';
 $_SERVER['argv'][] = __DIR__ . '/_files/test-class-hook-methods/TestClassHookMethodsTest.php';
 
-require __DIR__ . '/../../bootstrap.php';
-
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 
-$times = json_decode(file_get_contents($historyFile), true)['times'];
+$times = read_test_run_history($historyFile)['times'];
 
 ksort($times);
 

@@ -2,13 +2,17 @@
 Order by duration-ascending,defects (with test run history): Test methods with defects
 --FILE--
 <?php declare(strict_types=1);
+require __DIR__ . '/../../bootstrap.php';
+
+require __DIR__ . '/../_files/test-run-history.php';
+
 $testRunHistoryFile = sys_get_temp_dir() . '/test-run-history';
 
 if (file_exists($testRunHistoryFile)) {
     unlink($testRunHistoryFile);
 }
 
-copy(__DIR__ . '/fixture/test-methods-with-defects/test-run-history', $testRunHistoryFile);
+write_test_run_history($testRunHistoryFile, require __DIR__ . '/fixture/test-methods-with-defects/test-run-history.php');
 
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--cache-directory';
@@ -17,8 +21,6 @@ $_SERVER['argv'][] = '--order-by';
 $_SERVER['argv'][] = 'duration-ascending,defects';
 $_SERVER['argv'][] = '--debug';
 $_SERVER['argv'][] = __DIR__ . '/fixture/test-methods-with-defects';
-
-require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 
