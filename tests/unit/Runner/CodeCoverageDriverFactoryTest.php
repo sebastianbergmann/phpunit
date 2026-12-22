@@ -51,6 +51,8 @@ final class CodeCoverageDriverFactoryTest extends TestCase
         $driver = (new CodeCoverageDriverFactory)->create(new Filter, false, false, CustomDriverWithFilter::class);
 
         $this->assertInstanceOf(CustomDriverWithFilter::class, $driver);
+
+        /** @phpstan-ignore method.internalClass */
         $this->assertSame(Granularity::Line, $driver->granularity());
     }
 
@@ -58,6 +60,7 @@ final class CodeCoverageDriverFactoryTest extends TestCase
     {
         $driver = (new CodeCoverageDriverFactory)->create(new Filter, true, false, CustomDriverWithBranchCoverage::class);
 
+        /** @phpstan-ignore method.internalClass */
         $this->assertSame(Granularity::LineAndBranch, $driver->granularity());
     }
 
