@@ -424,6 +424,11 @@ services:
 		class: Ergebnis\PHPStan\Rules\Methods\PrivateInFinalClassRule
 
 	-
+		class: Ergebnis\PHPStan\Rules\ParentClassAccessAnalyzer
+		arguments:
+			parser: @currentPhpVersionSimpleDirectParser
+
+	-
 		class: Ergebnis\PHPStan\Rules\Properties\NoAccessToStaticPropertyViaInstanceRule
 
 	-
