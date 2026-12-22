@@ -58,6 +58,15 @@ If you used an LLM-based coding assistant to find, reproduce, or write up an iss
 
 Disclosing this does not disqualify a contribution. It changes how we triage and review it, in the same way that knowing whether a bug report comes from a minimized reproducer or from a production stack trace changes how we look at it. Do not hide it: a disclosure that surfaces later, when a contribution turns out to be wrong, costs the trust that this project runs on.
 
+Put this disclosure in the description of the issue or pull request, not in the metadata of your commits.
+
+
+### Do not attribute commits to a harness or a model
+
+Commits must not attribute a harness or a model through metadata. This includes `Co-Authored-By` lines and similar trailers in the commit message, as well as the author and committer fields.
+
+The metadata of a commit records who is accountable for the change, and only a human can be. Several harnesses add such lines by default. Please configure yours not to do that, and remove these lines from existing commits before you open a pull request.
+
 
 ### You remain responsible for the licensing of your contribution
 
