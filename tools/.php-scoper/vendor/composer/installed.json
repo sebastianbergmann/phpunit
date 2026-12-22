@@ -92,32 +92,33 @@
         },
         {
             "name": "fidry/filesystem",
-            "version": "1.3.0",
-            "version_normalized": "1.3.0.0",
+            "version": "2.0.1",
+            "version_normalized": "2.0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/theofidry/filesystem.git",
-                "reference": "d0d9e8dfa43f7663da153c306b0d5bc24846ad8e"
+                "reference": "7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/theofidry/filesystem/zipball/d0d9e8dfa43f7663da153c306b0d5bc24846ad8e",
-                "reference": "d0d9e8dfa43f7663da153c306b0d5bc24846ad8e",
+                "url": "https://api.github.com/repos/theofidry/filesystem/zipball/7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8",
+                "reference": "7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.3",
-                "symfony/filesystem": "^6.4 || ^7.0"
+                "ext-mbstring": "*",
+                "php": "^8.2",
+                "symfony/filesystem": "^6.4 || ^7.0 || ^8.0",
+                "symfony/finder": "^6.4 || ^7.0 || ^8.0"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.4",
                 "ergebnis/composer-normalize": "^2.28",
                 "infection/infection": ">=0.26",
-                "phpunit/phpunit": "^12",
-                "symfony/finder": "^6.4 || ^7.0"
+                "phpunit/phpunit": "^11 || ^12"
             },
-            "time": "2025-02-13T23:05:19+00:00",
-            "published-time": "2025-02-13T23:09:29+00:00",
+            "time": "2026-09-26T13:03:01+00:00",
+            "published-time": "2026-09-26T15:14:34+00:00",
             "type": "library",
             "extra": {
                 "bamarni-bin": {
@@ -150,7 +151,7 @@
             ],
             "support": {
                 "issues": "https://github.com/theofidry/filesystem/issues",
-                "source": "https://github.com/theofidry/filesystem/tree/1.3.0"
+                "source": "https://github.com/theofidry/filesystem/tree/2.0.1"
             },
             "funding": [
                 {
@@ -528,17 +529,17 @@
         },
         {
             "name": "symfony/console",
-            "version": "v7.4.26",
-            "version_normalized": "7.4.26.0",
+            "version": "v7.4.27",
+            "version_normalized": "7.4.27.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/console.git",
-                "reference": "5dc42b72c650e55d8f764be7883e45e94f82c6e9"
+                "reference": "a5f72697a935ddf0a5ed58ce61f457a8a5c796e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/console/zipball/5dc42b72c650e55d8f764be7883e45e94f82c6e9",
-                "reference": "5dc42b72c650e55d8f764be7883e45e94f82c6e9",
+                "url": "https://api.github.com/repos/symfony/console/zipball/a5f72697a935ddf0a5ed58ce61f457a8a5c796e6",
+                "reference": "a5f72697a935ddf0a5ed58ce61f457a8a5c796e6",
                 "shasum": ""
             },
             "require": {
@@ -571,8 +572,8 @@
                 "symfony/stopwatch": "^6.4|^7.0|^8.0",
                 "symfony/var-dumper": "^6.4|^7.0|^8.0"
             },
-            "time": "2026-12-10T10:27:32+00:00",
-            "published-time": "2026-12-10T12:09:20+00:00",
+            "time": "2026-12-15T12:39:00+00:00",
+            "published-time": "2026-12-16T08:29:45+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -606,7 +607,7 @@
                 "terminal"
             ],
             "support": {
-                "source": "https://github.com/symfony/console/tree/v7.4.26"
+                "source": "https://github.com/symfony/console/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -789,29 +790,30 @@
         },
         {
             "name": "symfony/filesystem",
-            "version": "v7.4.26",
-            "version_normalized": "7.4.26.0",
+            "version": "v8.2.2",
+            "version_normalized": "8.2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/filesystem.git",
-                "reference": "5c100e7e176fe077a8fe614751d86104a3c64da8"
+                "reference": "600ad97ef5c2c8eebc200f0e962b049b1a1df43a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/filesystem/zipball/5c100e7e176fe077a8fe614751d86104a3c64da8",
-                "reference": "5c100e7e176fe077a8fe614751d86104a3c64da8",
+                "url": "https://api.github.com/repos/symfony/filesystem/zipball/600ad97ef5c2c8eebc200f0e962b049b1a1df43a",
+                "reference": "600ad97ef5c2c8eebc200f0e962b049b1a1df43a",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.2",
+                "php": ">=8.4.1",
+                "symfony/deprecation-contracts": "^2.5|^3",
                 "symfony/polyfill-ctype": "~1.8",
                 "symfony/polyfill-mbstring": "~1.8"
             },
             "require-dev": {
-                "symfony/process": "^6.4|^7.0|^8.0"
+                "symfony/process": "^7.4|^8.0"
             },
-            "time": "2026-11-29T13:37:48+00:00",
-            "published-time": "2026-12-10T12:10:12+00:00",
+            "time": "2026-12-15T14:03:18+00:00",
+            "published-time": "2026-12-16T08:39:34+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -839,7 +841,7 @@
             "description": "Provides basic utilities for the filesystem",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/filesystem/tree/v7.4.26"
+                "source": "https://github.com/symfony/filesystem/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -863,27 +865,27 @@
         },
         {
             "name": "symfony/finder",
-            "version": "v7.4.26",
-            "version_normalized": "7.4.26.0",
+            "version": "v8.2.2",
+            "version_normalized": "8.2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/finder.git",
-                "reference": "5aa544ee6c13535dd24a681dcf2b6f2da67195a7"
+                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/finder/zipball/5aa544ee6c13535dd24a681dcf2b6f2da67195a7",
-                "reference": "5aa544ee6c13535dd24a681dcf2b6f2da67195a7",
+                "url": "https://api.github.com/repos/symfony/finder/zipball/56d63a0e663c8369e06d3a53db022426afc9246a",
+                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.2"
+                "php": ">=8.4.1"
             },
             "require-dev": {
-                "symfony/filesystem": "^6.4|^7.0|^8.0"
+                "symfony/filesystem": "^7.4|^8.0"
             },
-            "time": "2026-12-09T21:54:51+00:00",
-            "published-time": "2026-12-10T12:09:23+00:00",
+            "time": "2026-12-14T11:32:11+00:00",
+            "published-time": "2026-12-16T08:38:22+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -911,7 +913,7 @@
             "description": "Finds files and directories via an intuitive fluent interface",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/finder/tree/v7.4.26"
+                "source": "https://github.com/symfony/finder/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -1549,17 +1551,17 @@
         },
         {
             "name": "symfony/string",
-            "version": "v8.2.1",
-            "version_normalized": "8.2.1.0",
+            "version": "v8.2.2",
+            "version_normalized": "8.2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/string.git",
-                "reference": "ff35e30c29ec3bccb8acf58e8b31f196596f0475"
+                "reference": "ec5772c79eb8ed2d3467b88ba407f25bec5e1c43"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/string/zipball/ff35e30c29ec3bccb8acf58e8b31f196596f0475",
-                "reference": "ff35e30c29ec3bccb8acf58e8b31f196596f0475",
+                "url": "https://api.github.com/repos/symfony/string/zipball/ec5772c79eb8ed2d3467b88ba407f25bec5e1c43",
+                "reference": "ec5772c79eb8ed2d3467b88ba407f25bec5e1c43",
                 "shasum": ""
             },
             "require": {
@@ -1579,8 +1581,8 @@
                 "symfony/translation-contracts": "^2.5|^3.0",
                 "symfony/var-exporter": "^7.4|^8.0"
             },
-            "time": "2026-12-09T11:01:32+00:00",
-            "published-time": "2026-12-10T12:19:27+00:00",
+            "time": "2026-12-15T16:58:10+00:00",
+            "published-time": "2026-12-16T08:39:13+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -1619,7 +1621,7 @@
                 "utf8"
             ],
             "support": {
-                "source": "https://github.com/symfony/string/tree/v8.2.1"
+                "source": "https://github.com/symfony/string/tree/v8.2.2"
             },
             "funding": [
                 {

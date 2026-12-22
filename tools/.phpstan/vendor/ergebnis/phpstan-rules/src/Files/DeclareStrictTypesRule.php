@@ -79,7 +79,7 @@ final class DeclareStrictTypesRule implements
         if (
             $firstNode instanceof Node\Stmt\InlineHTML
             && 2 === $firstNode->getEndLine()
-            && 0 === \mb_strpos($firstNode->value, '#!')
+            && 0 === \strpos($firstNode->value, '#!')
         ) {
             $firstNode = \array_shift($nodes);
         }

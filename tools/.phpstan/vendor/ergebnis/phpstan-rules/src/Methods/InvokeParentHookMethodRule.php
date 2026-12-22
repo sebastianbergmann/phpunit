@@ -264,6 +264,9 @@ final class InvokeParentHookMethodRule implements
         throw new ShouldNotHappenException();
     }
 
+    /**
+     * @param non-empty-string $methodName
+     */
     private function findMatchingHookMethod(
         Analyser\Scope $scope,
         Reflection\ClassReflection $parentClassReflection,
@@ -275,7 +278,7 @@ final class InvokeParentHookMethodRule implements
                 continue;
             }
 
-            if (\mb_strtolower($hookMethod->methodName()->toString()) !== \mb_strtolower($methodName)) {
+            if (0 !== \strcasecmp($hookMethod->methodName()->toString(), $methodName)) {
                 continue;
             }
 
@@ -286,7 +289,7 @@ final class InvokeParentHookMethodRule implements
 
             $declaringClassReflection = $parentMethodReflection->getDeclaringClass();
 
-            if (\mb_strtolower($hookMethod->className()->toString()) !== \mb_strtolower($declaringClassReflection->getName())) {
+            if (0 !== \strcasecmp($hookMethod->className()->toString(), $declaringClassReflection->getName())) {
                 return HookMethod::create(
                     ClassName::fromString($declaringClassReflection->getName()),
                     MethodName::fromString($methodName),
@@ -383,7 +386,7 @@ final class InvokeParentHookMethodRule implements
 
         $className = (string) $statement->expr->class;
 
-        if (\mb_strtolower($className) !== 'parent') {
+        if (0 !== \strcasecmp($className, 'parent')) {
             return false;
         }
 
@@ -391,7 +394,7 @@ final class InvokeParentHookMethodRule implements
             return false;
         }
 
-        return \mb_strtolower($statement->expr->name->toString()) === \mb_strtolower($hookMethod->methodName()->toString());
+        return 0 === \strcasecmp($statement->expr->name->toString(), $hookMethod->methodName()->toString());
     }
 
     /**
@@ -414,7 +417,7 @@ final class InvokeParentHookMethodRule implements
         HookMethod ...$hookMethods
     ): array {
         \usort($hookMethods, static function (HookMethod $a, HookMethod $b) use ($reflectionProvider): int {
-            if (\mb_strtolower($a->className()->toString()) === \mb_strtolower($b->className()->toString())) {
+            if (0 === \strcasecmp($a->className()->toString(), $b->className()->toString())) {
                 return 0;
             }
 

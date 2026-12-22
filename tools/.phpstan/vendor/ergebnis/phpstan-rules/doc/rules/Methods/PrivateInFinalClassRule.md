@@ -4,7 +4,7 @@ This rule reports an error when a method in a `final` class is `protected` but c
 
 ## Rationale
 
-A `final` class cannot be extended, so a `protected` method in it can only be used like a `private` method. Declaring the method `private` makes that explicit.
+A `final` class cannot be extended, so a `protected` method in it can only be used like a `private` method, unless a parent class accesses it. Declaring the method `private` makes that explicit.
 
 ## Examples
 
@@ -40,6 +40,34 @@ final class Greeting
     private function salutation(): string
     {
         return 'Hello';
+    }
+}
+```
+
+### Not reported
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example;
+
+abstract class Greeter
+{
+    public static function create(string $salutation): self
+    {
+        return new Greeting($salutation);
+    }
+}
+
+final class Greeting extends Greeter
+{
+    private string $salutation;
+
+    protected function __construct(string $salutation)
+    {
+        $this->salutation = $salutation;
     }
 }
 ```

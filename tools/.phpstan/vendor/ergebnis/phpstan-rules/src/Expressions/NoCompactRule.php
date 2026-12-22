@@ -79,7 +79,7 @@ final class NoCompactRule implements
             return [];
         }
 
-        if ('compact' !== \mb_strtolower($scope->resolveName($node->name))) {
+        if (0 !== \strcasecmp($scope->resolveName($node->name), 'compact')) {
             return [];
         }
 
