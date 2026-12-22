@@ -94,6 +94,11 @@ function __phpunit_run_isolated_test()
     );
 }
 
+// The configuration is loaded before global state is restored: the bootstrap
+// script is one of the files that are included then, and what it runs, for
+// instance to prepare the collection of code coverage, may need it.
+{childProcessLoadConfiguration}
+
 function __phpunit_error_handler($errno, $errstr, $errfile, $errline)
 {
    return true;

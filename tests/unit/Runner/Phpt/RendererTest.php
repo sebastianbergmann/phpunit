@@ -61,11 +61,13 @@ final class RendererTest extends TestCase
             false,
             null,
             '',
+            '',
+            '',
             $files,
         );
 
         $this->assertStringEqualsFile($files['job'], '<?php echo 1;');
-        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, false, false)', $job);
+        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, false, false, $__phpunit_configuration)', $job);
         $this->assertStringContainsString($files['coverage'], $job);
     }
 
@@ -80,10 +82,12 @@ final class RendererTest extends TestCase
             false,
             null,
             '',
+            '',
+            '',
             $files,
         );
 
-        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, true, false)', $job);
+        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, true, false, $__phpunit_configuration)', $job);
     }
 
     public function testRenderForCoverageWithPathCoverage(): void
@@ -97,10 +101,12 @@ final class RendererTest extends TestCase
             true,
             null,
             '',
+            '',
+            '',
             $files,
         );
 
-        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, false, true)', $job);
+        $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, false, true, $__phpunit_configuration)', $job);
     }
 
     public function testRenderForCoverageWithCacheDirectory(): void
@@ -114,10 +120,12 @@ final class RendererTest extends TestCase
             false,
             '/tmp/cache',
             '',
+            '',
+            '',
             $files,
         );
 
-        $this->assertStringContainsString("CodeCoverageBootstrapper::bootstrap('/tmp/cache', false, false)", $job);
+        $this->assertStringContainsString("CodeCoverageBootstrapper::bootstrap('/tmp/cache', false, false, \$__phpunit_configuration)", $job);
     }
 
     public function testRenderForCoverageWithBootstrap(): void
@@ -131,10 +139,32 @@ final class RendererTest extends TestCase
             false,
             null,
             '/path/to/bootstrap.php',
+            '',
+            '',
             $files,
         );
 
         $this->assertStringContainsString("'/path/to/bootstrap.php'", $job);
+    }
+
+    public function testRenderForCoverageWithConfiguration(): void
+    {
+        $files = $this->createTempFiles();
+        $job   = '<?php echo 1;';
+
+        (new Renderer)->renderForCoverage(
+            $job,
+            false,
+            false,
+            null,
+            '',
+            "/path/with'quote/configuration",
+            '/path/to/source-map',
+            $files,
+        );
+
+        $this->assertStringContainsString("ConfigurationRegistry::loadFrom(''.'/path/with\\'quote/configuration'.'')", $job);
+        $this->assertStringContainsString("SourceMapper::loadFrom(''.'/path/to/source-map'.''", $job);
     }
 
     /**

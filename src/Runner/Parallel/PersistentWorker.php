@@ -1067,7 +1067,8 @@ final class PersistentWorker
         }
 
         try {
-            $configurationFragment = ChildProcessBootstrap::configurationFragment($beforeBootstrap);
+            $loadConfigurationFragment = ChildProcessBootstrap::loadConfigurationFragment();
+            $configurationFragment     = ChildProcessBootstrap::configurationFragment($beforeBootstrap);
             // @codeCoverageIgnoreStart
         } catch (ProcessIsolationException $e) {
             throw new WorkerException('Unable to write the worker configuration to a temporary file');
@@ -1079,6 +1080,7 @@ final class PersistentWorker
         $template->setVar(
             [
                 'childProcessHead'               => ChildProcessBootstrap::headFragment(''),
+                'childProcessLoadConfiguration'  => $loadConfigurationFragment,
                 'childProcessConfiguration'      => $configurationFragment,
                 'collectCodeCoverageInformation' => $coverage,
                 'testRunConsistsOfASingleTest'   => $testRunConsistsOfASingleTest,

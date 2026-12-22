@@ -1,3 +1,7 @@
+// Code that is run by a child process of the test runner, the bootstrap script or
+// a code coverage driver, for instance, can use this constant to find that out.
+define('PHPUNIT_CHILD_PROCESS', true);
+
 // php://stdout does not obey output buffering. Any output would break
 // unserialization of child process results in the parent process.
 if (!defined('STDOUT')) {

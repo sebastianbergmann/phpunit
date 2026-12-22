@@ -1,10 +1,4 @@
-ConfigurationRegistry::loadFrom('{serializedConfiguration}');
-
 DifferBuilder::configureComparatorFactory();
-
-if ('{sourceMapFile}' !== '') {
-    SourceMapper::loadFrom('{sourceMapFile}', ConfigurationRegistry::get()->source());
-}
 
 (new PhpHandler(Facade::emitter()))->handle(ConfigurationRegistry::get()->php());
 

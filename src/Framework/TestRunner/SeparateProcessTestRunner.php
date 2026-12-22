@@ -144,6 +144,7 @@ final class SeparateProcessTestRunner
         // break the code of the child process.
         $var = [
             'childProcessHead'               => ChildProcessBootstrap::headFragment($iniSettings),
+            'childProcessLoadConfiguration'  => ChildProcessBootstrap::loadConfigurationFragment(),
             'childProcessConfiguration'      => ChildProcessBootstrap::configurationFragment(),
             'filename'                       => ChildProcessBootstrap::stringLiteralFragment($file),
             'className'                      => $class->getName(),

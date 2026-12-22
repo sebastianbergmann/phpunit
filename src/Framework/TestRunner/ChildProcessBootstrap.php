@@ -30,10 +30,11 @@ use SebastianBergmann\Template\Template;
  * that requires process isolation, and the persistent worker process of a
  * parallel run.
  *
- * The boot code comes in two fragments that the child process templates embed:
+ * The boot code comes in three fragments that the child process templates embed:
  * the head, which captures output, adjusts the include path, and loads the
- * autoloader; and the configuration fragment, which loads the parent's
- * configuration and source map and runs the configured bootstrap scripts.
+ * autoloader; the fragment that loads the parent's configuration and source map;
+ * and the configuration fragment, which applies the configuration and runs the
+ * configured bootstrap scripts.
  *
  * The configuration and the source map are written to temporary files that the
  * child processes read; both are the same for every child of one test run, so
@@ -91,10 +92,27 @@ final class ChildProcessBootstrap
     }
 
     /**
-     * The code that is given is run once the configuration has been loaded
-     * and before the bootstrap scripts are run.
+     * Has to be embedded before the configuration fragment.
      *
      * @throws ProcessIsolationException
+     */
+    public static function loadConfigurationFragment(): string
+    {
+        $template = new Template(__DIR__ . '/templates/child-process-load-configuration.tpl');
+
+        $template->setVar(
+            [
+                'serializedConfiguration' => self::stringLiteralFragment(self::configurationFile()),
+                'sourceMapFile'           => self::stringLiteralFragment(self::sourceMapFile()),
+            ],
+        );
+
+        return $template->render();
+    }
+
+    /**
+     * The code that is given is run once the configuration has been applied
+     * and before the bootstrap scripts are run.
      */
     public static function configurationFragment(string $beforeBootstrap = ''): string
     {
@@ -111,10 +129,8 @@ final class ChildProcessBootstrap
 
         $template->setVar(
             [
-                'serializedConfiguration' => self::stringLiteralFragment(self::configurationFile()),
-                'sourceMapFile'           => self::stringLiteralFragment(self::sourceMapFile()),
-                'bootstrap'               => self::stringLiteralFragment($bootstrap),
-                'beforeBootstrap'         => $beforeBootstrap,
+                'bootstrap'       => self::stringLiteralFragment($bootstrap),
+                'beforeBootstrap' => $beforeBootstrap,
             ],
         );
 
@@ -135,7 +151,7 @@ final class ChildProcessBootstrap
     /**
      * @throws ProcessIsolationException
      */
-    private static function configurationFile(): string
+    public static function configurationFile(): string
     {
         if (self::$configurationFile !== null) {
             return self::$configurationFile;
@@ -160,7 +176,7 @@ final class ChildProcessBootstrap
         return self::$configurationFile;
     }
 
-    private static function sourceMapFile(): string
+    public static function sourceMapFile(): string
     {
         if (self::$sourceMapFile !== null) {
             return self::$sourceMapFile;

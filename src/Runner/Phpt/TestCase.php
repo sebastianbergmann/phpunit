@@ -63,6 +63,7 @@ use PHPUnit\Framework\PhptAssertionFailedError;
 use PHPUnit\Framework\Reorderable;
 use PHPUnit\Framework\SelfDescribing;
 use PHPUnit\Framework\Test;
+use PHPUnit\Framework\TestRunner\ChildProcessBootstrap;
 use PHPUnit\Framework\TestRunner\NestedTestRunGuard;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception;
@@ -488,6 +489,14 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                 $bootstrap = ConfigurationRegistry::get()->bootstrap();
             }
 
+            $configurationFile = '';
+            $sourceMapFile     = '';
+
+            if (ConfigurationRegistry::get()->hasCoverageDriver()) {
+                $configurationFile = ChildProcessBootstrap::configurationFile();
+                $sourceMapFile     = ChildProcessBootstrap::sourceMapFile();
+            }
+
             if (!@mkdir($this->coverageFilesDirectory, 0o700)) {
                 $emitter->testErrored(
                     $this->valueObjectForEvents(),
@@ -507,6 +516,8 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                 CodeCoverage::instance()->collectsPathCoverage(),
                 $codeCoverageCacheDirectory,
                 $bootstrap,
+                $configurationFile,
+                $sourceMapFile,
                 $this->coverageFiles,
             );
             // @codeCoverageIgnoreEnd

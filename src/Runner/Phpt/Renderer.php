@@ -15,6 +15,7 @@ use function dirname;
 use function file_put_contents;
 use function str_replace;
 use function var_export;
+use PHPUnit\Framework\TestRunner\ChildProcessBootstrap;
 use SebastianBergmann\Template\InvalidArgumentException;
 use SebastianBergmann\Template\Template;
 
@@ -58,7 +59,7 @@ final readonly class Renderer
      *
      * @throws InvalidArgumentException
      */
-    public function renderForCoverage(string &$job, bool $branchCoverage, bool $pathCoverage, ?string $codeCoverageCacheDirectory, string $bootstrap, array $files): void
+    public function renderForCoverage(string &$job, bool $branchCoverage, bool $pathCoverage, ?string $codeCoverageCacheDirectory, string $bootstrap, string $configurationFile, string $sourceMapFile, array $files): void
     {
         $template = new Template(
             __DIR__ . '/templates/phpt.tpl',
@@ -99,6 +100,8 @@ final readonly class Renderer
         $template->setVar(
             [
                 'bootstrap'                  => $bootstrap,
+                'configurationFile'          => ChildProcessBootstrap::stringLiteralFragment($configurationFile),
+                'sourceMapFile'              => ChildProcessBootstrap::stringLiteralFragment($sourceMapFile),
                 'composerAutoload'           => $composerAutoload,
                 'phar'                       => $phar,
                 'job'                        => $files['job'],

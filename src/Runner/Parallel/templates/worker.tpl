@@ -44,6 +44,8 @@ if ($__phpunit_displayErrors !== false) {
 // point, so that the tests it runs see the same code loaded.
 Preloader::preload();
 
+{childProcessLoadConfiguration}
+
 {childProcessConfiguration}
 
 $__phpunit_configuration = ConfigurationRegistry::get();

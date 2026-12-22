@@ -13,10 +13,8 @@ use const PHP_OS_FAMILY;
 use function array_unique;
 use function array_values;
 use function assert;
-use function class_exists;
 use function get_included_files;
 use function implode;
-use function is_subclass_of;
 use function sprintf;
 use function sys_get_temp_dir;
 use DateTimeImmutable;
@@ -38,8 +36,6 @@ use PHPUnit\Util\Filesystem;
 use ReflectionClass;
 use SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
-use SebastianBergmann\CodeCoverage\Driver\Granularity;
-use SebastianBergmann\CodeCoverage\Driver\Selector;
 use SebastianBergmann\CodeCoverage\Exception as CodeCoverageException;
 use SebastianBergmann\CodeCoverage\Filter;
 use SebastianBergmann\CodeCoverage\FilterProcessor;
@@ -322,7 +318,7 @@ final class CodeCoverage
         }
 
         try {
-            $this->driver = $this->createDriver($filter, $configuration->branchCoverage(), $configuration->pathCoverage(), $driverClass);
+            $this->driver = (new CodeCoverageDriverFactory)->create($filter, $configuration->branchCoverage(), $configuration->pathCoverage(), $driverClass);
         } catch (CodeCoverageDriverException|CodeCoverageException) {
             return;
         }
@@ -556,7 +552,7 @@ final class CodeCoverage
         }
 
         try {
-            $driver = $this->createDriver(
+            $driver = (new CodeCoverageDriverFactory)->create(
                 $filter,
                 $configuration->branchCoverage(),
                 $configuration->pathCoverage(),
@@ -1353,7 +1349,7 @@ final class CodeCoverage
              * time, and a second driver would not know about the first.
              */
             if ($this->driver === null) {
-                $this->driver = $this->createDriver($filter, $branchCoverage, $pathCoverage, $driverClass);
+                $this->driver = (new CodeCoverageDriverFactory)->create($filter, $branchCoverage, $pathCoverage, $driverClass);
             }
 
             $this->codeCoverage = new \SebastianBergmann\CodeCoverage\CodeCoverage(
@@ -1398,85 +1394,6 @@ final class CodeCoverage
 
             $this->emitter->testRunnerTriggeredPhpunitWarning($message);
         }
-    }
-
-    /**
-     * @throws CodeCoverageDriverException
-     * @throws CodeCoverageException
-     *
-     * @phpstan-ignore return.internalClass
-     */
-    private function createDriver(Filter $filter, bool $branchCoverage, bool $pathCoverage, ?string $driverClass): Driver
-    {
-        $granularity = Granularity::Line;
-
-        if ($branchCoverage) {
-            $granularity = Granularity::LineAndBranch;
-        }
-
-        if ($pathCoverage) {
-            $granularity = Granularity::LineBranchAndPath;
-        }
-
-        if ($driverClass !== null) {
-            return $this->instantiateDriver($driverClass, $filter, $granularity);
-        }
-
-        return (new Selector)->select($filter, $granularity);
-    }
-
-    /**
-     * @phpstan-ignore return.internalClass
-     */
-    private function instantiateDriver(string $driverClass, Filter $filter, Granularity $granularity): Driver
-    {
-        if (!class_exists($driverClass)) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" does not exist',
-                    $driverClass,
-                ),
-            );
-        }
-
-        /** @phpstan-ignore classConstant.internalClass */
-        if (!is_subclass_of($driverClass, Driver::class)) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" does not extend %s',
-                    $driverClass,
-                    /** @phpstan-ignore classConstant.internalClass */
-                    Driver::class,
-                ),
-            );
-        }
-
-        $reflection = new ReflectionClass($driverClass);
-
-        if (!$reflection->isInstantiable()) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" is not instantiable',
-                    $driverClass,
-                ),
-            );
-        }
-
-        $constructor = $reflection->getConstructor();
-
-        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
-            $driver = $reflection->newInstance($filter);
-        } else {
-            $driver = $reflection->newInstance();
-        }
-
-        /** @phpstan-ignore instanceof.internalClass */
-        assert($driver instanceof Driver);
-
-        /** @phpstan-ignore method.internalClass */
-        $driver->setGranularity($granularity);
-
-        return $driver;
     }
 
     /**
