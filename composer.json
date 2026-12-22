@@ -37,7 +37,7 @@
         "ext-xmlwriter": "*",
         "fidry/cpu-core-counter": "^1.5.0",
         "nikic/php-parser": "^5.10.0",
-        "phpunit/php-code-coverage": "^14.6.4",
+        "phpunit/php-code-coverage": "^14.7.0",
         "phpunit/php-file-iterator": "^7.0.2",
         "phpunit/php-invoker": "^7.0.0",
         "phpunit/php-text-template": "^6.0.1",

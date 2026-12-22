@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d044e556d855384fe597495bfa9a1b09",
+    "content-hash": "4fe284fe2d37e72be248a0d23ee6e3c7",
     "packages": [
         {
             "name": "fidry/cpu-core-counter",
@@ -129,16 +129,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.6.4",
+            "version": "14.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0"
+                "reference": "230cfdb723b368f9447e52d923ca5b87d5b8540e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
-                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/230cfdb723b368f9447e52d923ca5b87d5b8540e",
+                "reference": "230cfdb723b368f9447e52d923ca5b87d5b8540e",
                 "shasum": ""
             },
             "require": {
@@ -165,7 +165,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "14.6.x-dev"
+                    "dev-main": "14.7.x-dev"
                 }
             },
             "autoload": {
@@ -194,7 +194,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.4"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.7.0"
             },
             "funding": [
                 {
@@ -210,8 +210,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-17T15:01:45+00:00",
-            "published-time": "2026-12-17T15:02:40+00:00"
+            "time": "2026-12-22T12:25:22+00:00",
+            "published-time": "2026-12-22T12:28:51+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -516,12 +516,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/choice-sequence.git",
-                "reference": "6768e3ce34f62ceb801f75762f20309210325d76"
+                "reference": "c0153837274aaadfb606ede966675f3bc34a625d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/choice-sequence/zipball/6768e3ce34f62ceb801f75762f20309210325d76",
-                "reference": "6768e3ce34f62ceb801f75762f20309210325d76",
+                "url": "https://api.github.com/repos/sebastianbergmann/choice-sequence/zipball/c0153837274aaadfb606ede966675f3bc34a625d",
+                "reference": "c0153837274aaadfb606ede966675f3bc34a625d",
                 "shasum": ""
             },
             "require": {
@@ -575,8 +575,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-17T05:58:25+00:00",
-            "published-time": "2026-12-17T05:58:29+00:00"
+            "time": "2026-12-18T06:07:21+00:00",
+            "published-time": "2026-12-18T06:07:26+00:00"
         },
         {
             "name": "sebastian/cli-parser",
