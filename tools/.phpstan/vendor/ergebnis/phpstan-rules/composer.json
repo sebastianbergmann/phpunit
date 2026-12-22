@@ -22,7 +22,6 @@
   },
   "require": {
     "php": "~7.4.0 || ~8.0.0 || ~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0 || ~8.7.0",
-    "ext-mbstring": "*",
     "composer-runtime-api": "^2.0.0",
     "ergebnis/version": "^1.4.0",
     "phpstan/phpstan": "^2.1.35"
@@ -34,7 +33,7 @@
     "ergebnis/license": "^2.11.0",
     "ergebnis/php-cs-fixer-config": "^6.69.1",
     "ergebnis/phpunit-slow-test-detector": "^2.29.0",
-    "ergebnis/rector-config": "~0.6.0",
+    "ergebnis/rector-config": "~0.6.1",
     "fakerphp/faker": "^1.24.1",
     "phpstan/extension-installer": "^1.4.4",
     "phpstan/phpstan-deprecation-rules": "^2.0.7",
@@ -72,7 +71,7 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-main": "2.20-dev"
+      "dev-main": "2.21-dev"
     },
     "phpstan": {
       "includes": [

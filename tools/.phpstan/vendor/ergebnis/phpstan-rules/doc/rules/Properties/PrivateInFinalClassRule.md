@@ -4,7 +4,7 @@ This rule reports an error when a property in a `final` class is `protected` but
 
 ## Rationale
 
-A `final` class cannot be extended, so a `protected` property in it can only be used like a `private` property. Declaring the property `private` makes that explicit.
+A `final` class cannot be extended, so a `protected` property in it can only be used like a `private` property, unless a parent class accesses it. Declaring the property `private` makes that explicit.
 
 ## Examples
 
@@ -35,6 +35,29 @@ namespace Example;
 final class Greeting
 {
     private string $salutation = 'Hello';
+}
+```
+
+### Not reported
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example;
+
+abstract class Greeter
+{
+    public static function greet(): string
+    {
+        return static::$salutation;
+    }
+}
+
+final class Greeting extends Greeter
+{
+    protected static string $salutation = 'Hello';
 }
 ```
 
