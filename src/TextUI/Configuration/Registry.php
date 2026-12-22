@@ -100,6 +100,19 @@ final class Registry
         self::$instance = $configuration;
     }
 
+    /**
+     * This method is used by the template for running a PHPT test with code
+     * coverage.
+     *
+     * @noinspection PhpUnused
+     *
+     * @codeCoverageIgnore
+     */
+    public static function reset(): void
+    {
+        self::$instance = null;
+    }
+
     public static function get(): Configuration
     {
         assert(self::$instance instanceof Configuration);

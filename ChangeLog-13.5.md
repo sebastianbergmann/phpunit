@@ -2,6 +2,17 @@
 
 All notable changes of the PHPUnit 13.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [13.5.5] - 2026-MM-DD
+
+### Added
+
+* The `PHPUNIT_CHILD_PROCESS` constant is defined in the child process of a test that is run in a separate process, and in the process that runs a PHPT test when code coverage is collected, before the bootstrap script is loaded. It is not defined when a PHPT test is run without collecting code coverage
+
+### Fixed
+
+* The configuration is not available to the bootstrap script in the child process of a test for which global state is preserved (`#[PreserveGlobalState(true)]`): it was loaded only after the files that the test runner's process has included, the bootstrap script among them, were included
+* The configured code coverage driver (`<coverage driver="...">`) is not used for PHPT tests
+
 ## [13.5.4] - 2026-12-16
 
 ### Fixed
@@ -132,6 +143,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 * A test run history that cannot be written, for instance because the directory of the XML configuration file is read-only and no cache directory is configured, leads to a PHP warning that is printed as it is (`fopen(): Failed to open stream: Permission denied`) instead of a test runner warning
 * The test runner crashes (`An error occurred inside PHPUnit.`) when code coverage is collected and the directory in which the result of the static analysis is cached cannot be created: a test runner warning is now triggered and the result of the static analysis is not cached, and `--warm-coverage-cache` reports the directory it cannot use
 
+[13.5.5]: https://github.com/sebastianbergmann/phpunit/compare/13.5.4...13.5
 [13.5.4]: https://github.com/sebastianbergmann/phpunit/compare/13.5.3...13.5.4
 [13.5.3]: https://github.com/sebastianbergmann/phpunit/compare/13.5.2...13.5.3
 [13.5.2]: https://github.com/sebastianbergmann/phpunit/compare/13.5.1...13.5.2

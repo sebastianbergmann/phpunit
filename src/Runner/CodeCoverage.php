@@ -11,9 +11,7 @@ namespace PHPUnit\Runner;
 
 use const PHP_OS_FAMILY;
 use function assert;
-use function class_exists;
 use function implode;
-use function is_subclass_of;
 use function sprintf;
 use function sys_get_temp_dir;
 use DateTimeImmutable;
@@ -24,10 +22,7 @@ use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
 use PHPUnit\TextUI\Configuration\Configuration;
 use PHPUnit\TextUI\Output\Printer;
 use PHPUnit\Util\Filesystem;
-use ReflectionClass;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
-use SebastianBergmann\CodeCoverage\Driver\Granularity;
-use SebastianBergmann\CodeCoverage\Driver\Selector;
 use SebastianBergmann\CodeCoverage\Exception as CodeCoverageException;
 use SebastianBergmann\CodeCoverage\Filter;
 use SebastianBergmann\CodeCoverage\Report\Facade as ReportFacade;
@@ -211,9 +206,10 @@ final class CodeCoverage
         }
 
         try {
-            $driver = $this->createDriver(
+            $driver = (new CodeCoverageDriverFactory)->create(
                 $filter,
-                $this->granularity($configuration->branchCoverage(), $configuration->pathCoverage()),
+                $configuration->branchCoverage(),
+                $configuration->pathCoverage(),
                 $driverClass,
             );
 
@@ -656,9 +652,10 @@ final class CodeCoverage
                 $branchCoverage = true;
             }
 
-            $this->driver = $this->createDriver(
+            $this->driver = (new CodeCoverageDriverFactory)->create(
                 $filter,
-                $this->granularity($branchCoverage, $pathCoverage),
+                $branchCoverage,
+                $pathCoverage,
                 $driverClass,
             );
 
@@ -681,88 +678,6 @@ final class CodeCoverage
 
             $this->emitter->testRunnerTriggeredPhpunitWarning($message);
         }
-    }
-
-    private function granularity(bool $branchCoverage, bool $pathCoverage): Granularity
-    {
-        if ($pathCoverage) {
-            return Granularity::LineBranchAndPath;
-        }
-
-        if ($branchCoverage) {
-            return Granularity::LineAndBranch;
-        }
-
-        return Granularity::Line;
-    }
-
-    /**
-     * @throws CodeCoverageDriverException
-     * @throws CodeCoverageException
-     *
-     * @phpstan-ignore return.internalClass
-     */
-    private function createDriver(Filter $filter, Granularity $granularity, ?string $driverClass): Driver
-    {
-        if ($driverClass !== null) {
-            return $this->instantiateDriver($driverClass, $filter, $granularity);
-        }
-
-        return (new Selector)->select($filter, $granularity);
-    }
-
-    /**
-     * @phpstan-ignore return.internalClass
-     */
-    private function instantiateDriver(string $driverClass, Filter $filter, Granularity $granularity): Driver
-    {
-        if (!class_exists($driverClass)) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" does not exist',
-                    $driverClass,
-                ),
-            );
-        }
-
-        /** @phpstan-ignore classConstant.internalClass */
-        if (!is_subclass_of($driverClass, Driver::class)) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" does not extend %s',
-                    $driverClass,
-                    /** @phpstan-ignore classConstant.internalClass */
-                    Driver::class,
-                ),
-            );
-        }
-
-        $reflection = new ReflectionClass($driverClass);
-
-        if (!$reflection->isInstantiable()) {
-            throw new CodeCoverageDriverException(
-                sprintf(
-                    'Configured code coverage driver class "%s" is not instantiable',
-                    $driverClass,
-                ),
-            );
-        }
-
-        $constructor = $reflection->getConstructor();
-
-        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
-            $driver = $reflection->newInstance($filter);
-        } else {
-            $driver = $reflection->newInstance();
-        }
-
-        /** @phpstan-ignore instanceof.internalClass */
-        assert($driver instanceof Driver);
-
-        /** @phpstan-ignore method.internalClass */
-        $driver->setGranularity($granularity);
-
-        return $driver;
     }
 
     /**

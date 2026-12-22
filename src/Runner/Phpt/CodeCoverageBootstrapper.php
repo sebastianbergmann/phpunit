@@ -9,9 +9,12 @@
  */
 namespace PHPUnit\Runner\Phpt;
 
+use function array_keys;
+use PHPUnit\Runner\CodeCoverageDriverException;
+use PHPUnit\Runner\CodeCoverageDriverFactory;
+use PHPUnit\TextUI\Configuration\Configuration;
+use PHPUnit\TextUI\Configuration\SourceMapper;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
-use SebastianBergmann\CodeCoverage\Driver\Granularity;
-use SebastianBergmann\CodeCoverage\Driver\Selector;
 use SebastianBergmann\CodeCoverage\Exception;
 use SebastianBergmann\CodeCoverage\Filter;
 
@@ -28,25 +31,29 @@ final readonly class CodeCoverageBootstrapper
      * Returns null when no code coverage driver is available. The main process
      * then emits a warning because no code coverage data has been collected.
      *
+     * The configuration is only available when a code coverage driver is
+     * configured. That driver is then used, and it is passed the files that are
+     * subject to code coverage analysis. Otherwise, the main process filters
+     * the data that is collected.
+     *
      * @param ?non-empty-string $codeCoverageCacheDirectory
      */
-    public static function bootstrap(?string $codeCoverageCacheDirectory, bool $branchCoverage, bool $pathCoverage): ?CodeCoverage
+    public static function bootstrap(?string $codeCoverageCacheDirectory, bool $branchCoverage, bool $pathCoverage, ?Configuration $configuration): ?CodeCoverage
     {
-        $filter = new Filter;
+        $filter      = new Filter;
+        $driverClass = null;
 
-        $granularity = Granularity::Line;
+        if ($configuration !== null) {
+            $filter->includeFiles(array_keys((new SourceMapper)->mapForCodeCoverage($configuration->source())));
 
-        if ($branchCoverage) {
-            $granularity = Granularity::LineAndBranch;
-        }
-
-        if ($pathCoverage) {
-            $granularity = Granularity::LineBranchAndPath;
+            if ($configuration->hasCoverageDriver()) {
+                $driverClass = $configuration->coverageDriver();
+            }
         }
 
         try {
-            $driver = (new Selector)->select($filter, $granularity);
-        } catch (Exception) {
+            $driver = (new CodeCoverageDriverFactory)->create($filter, $branchCoverage, $pathCoverage, $driverClass);
+        } catch (CodeCoverageDriverException|Exception) {
             return null;
         }
 

@@ -13,6 +13,10 @@ use PHPUnit\TextUI\Configuration\SourceMapper;
 use PHPUnit\TestRunner\TestResult\PassedTests;
 use PHPUnit\Util\DifferBuilder;
 
+// Code that is run by a child process of the test runner, the bootstrap script or
+// a code coverage driver, for instance, can use this constant to find that out.
+define('PHPUNIT_CHILD_PROCESS', true);
+
 // php://stdout does not obey output buffering. Any output would break
 // unserialization of child process results in the parent process.
 if (!defined('STDOUT')) {
@@ -118,6 +122,15 @@ function __phpunit_run_isolated_test()
     );
 }
 
+// The configuration is loaded before global state is restored: the bootstrap
+// script is one of the files that are included then, and what it runs, for
+// instance to prepare the collection of code coverage, may need it.
+ConfigurationRegistry::loadFrom('{serializedConfiguration}');
+
+if ('{sourceMapFile}' !== '') {
+    SourceMapper::loadFrom('{sourceMapFile}', ConfigurationRegistry::get()->source());
+}
+
 function __phpunit_error_handler($errno, $errstr, $errfile, $errline)
 {
    return true;
@@ -131,13 +144,7 @@ set_error_handler('__phpunit_error_handler');
 
 restore_error_handler();
 
-ConfigurationRegistry::loadFrom('{serializedConfiguration}');
-
 DifferBuilder::configureComparatorFactory();
-
-if ('{sourceMapFile}' !== '') {
-    SourceMapper::loadFrom('{sourceMapFile}', ConfigurationRegistry::get()->source());
-}
 
 (new PhpHandler(Facade::emitter()))->handle(ConfigurationRegistry::get()->php());
 
