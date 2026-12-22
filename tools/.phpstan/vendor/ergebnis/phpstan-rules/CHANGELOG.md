@@ -6,7 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
-For a full diff see [`2.20.0...main`][2.20.0...main].
+For a full diff see [`2.21.0...main`][2.21.0...main].
+
+## [`2.21.0`][2.21.0]
+
+For a full diff see [`2.20.0...2.21.0`][2.20.0...2.21.0].
+
+### Changed
+
+- Stopped requiring `ext-mbstring` ([#1249]), by [@localheinz]
+
+### Fixed
+
+- Adjusted `Constants\PrivateInFinalClassRule`, `Methods\PrivateInFinalClassRule`, and `Properties\PrivateInFinalClassRule` to ignore `protected` constants, methods, and properties in a `final` class that a parent class accesses ([#1246]), by [@sebastianbergmann]
 
 ## [`2.20.0`][2.20.0]
 
@@ -810,7 +822,9 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [2.19.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.19.0
 [2.19.0...2.20.0]: https://github.com/ergebnis/phpstan-rules/compare/2.19.0...2.20.0
 [2.20.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.20.0
-[2.20.0...main]: https://github.com/ergebnis/phpstan-rules/compare/2.20.0...main
+[2.20.0...2.21.0]: https://github.com/ergebnis/phpstan-rules/compare/2.20.0...2.21.0
+[2.21.0]: https://github.com/ergebnis/phpstan-rules/releases/tag/2.21.0
+[2.21.0...main]: https://github.com/ergebnis/phpstan-rules/compare/2.21.0...main
 
 [#1]: https://github.com/ergebnis/phpstan-rules/pull/1
 [#4]: https://github.com/ergebnis/phpstan-rules/pull/4
@@ -958,6 +972,8 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [#1240]: https://github.com/ergebnis/phpstan-rules/pull/1240
 [#1241]: https://github.com/ergebnis/phpstan-rules/pull/1241
 [#1243]: https://github.com/ergebnis/phpstan-rules/pull/1243
+[#1246]: https://github.com/ergebnis/phpstan-rules/pull/1246
+[#1249]: https://github.com/ergebnis/phpstan-rules/pull/1249
 
 [@alfredbez]: https://github.com/alfredbez
 [@cosmastech]: https://github.com/cosmastech
@@ -971,4 +987,5 @@ For a full diff see [`362c7ea...0.1.0`][362c7ea...0.1.0].
 [@manuelkiessling]: https://github.com/manuelkiessling
 [@nunomaduro]: https://github.com/nunomaduro
 [@rpkamp]: https://github.com/rpkamp
+[@sebastianbergmann]: https://github.com/sebastianbergmann
 [@Slamdunk]: https://github.com/Slamdunk

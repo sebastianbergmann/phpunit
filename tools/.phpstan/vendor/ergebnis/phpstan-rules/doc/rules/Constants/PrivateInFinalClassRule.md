@@ -4,7 +4,7 @@ This rule reports an error when a constant in a `final` class is `protected` but
 
 ## Rationale
 
-A `final` class cannot be extended, so a `protected` constant in it can only be used like a `private` constant. Declaring the constant `private` makes that explicit.
+A `final` class cannot be extended, so a `protected` constant in it can only be used like a `private` constant, unless a parent class accesses it. Declaring the constant `private` makes that explicit.
 
 ## Examples
 
@@ -35,6 +35,29 @@ namespace Example;
 final class Greeting
 {
     private const SALUTATION = 'Hello';
+}
+```
+
+### Not reported
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example;
+
+abstract class Greeter
+{
+    public function greet(): string
+    {
+        return static::SALUTATION;
+    }
+}
+
+final class Greeting extends Greeter
+{
+    protected const SALUTATION = 'Hello';
 }
 ```
 
