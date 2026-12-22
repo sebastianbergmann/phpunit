@@ -9,6 +9,10 @@ parameters:
     bootstrapFiles:
         - tests/bootstrap.php
 
+    scanDirectories:
+        # Fixtures of end-to-end tests that are also used by unit tests and are not autoloadable.
+        - tests/end-to-end/code-coverage/_files/code-coverage-driver/src
+
     excludePaths:
         analyse:
             # Keep source available for type discovery without analysing it.
