@@ -15,6 +15,7 @@ namespace Ergebnis\PHPStan\Rules\Methods;
 
 use Ergebnis\PHPStan\Rules\Documentation;
 use Ergebnis\PHPStan\Rules\ErrorIdentifier;
+use Ergebnis\PHPStan\Rules\ParentClassAccessAnalyzer;
 use PhpParser\Comment;
 use PhpParser\Node;
 use PHPStan\Analyser;
@@ -50,16 +51,20 @@ final class PrivateInFinalClassRule implements
         Framework\Attributes\PreCondition::class,
     ];
     private Type\FileTypeMapper $fileTypeMapper;
+    private ParentClassAccessAnalyzer $parentClassAccessAnalyzer;
     private Documentation\RuleDefinition $ruleDefinition;
 
-    public function __construct(Type\FileTypeMapper $fileTypeMapper)
-    {
+    public function __construct(
+        Type\FileTypeMapper $fileTypeMapper,
+        ParentClassAccessAnalyzer $parentClassAccessAnalyzer
+    ) {
         $this->fileTypeMapper = $fileTypeMapper;
+        $this->parentClassAccessAnalyzer = $parentClassAccessAnalyzer;
 
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('privateInFinalClass'),
             Documentation\Description::fromString('This rule reports an error when a method in a `final` class is `protected` but could be `private`.'),
-            Documentation\Rationale::fromString('A `final` class cannot be extended, so a `protected` method in it can only be used like a `private` method. Declaring the method `private` makes that explicit.'),
+            Documentation\Rationale::fromString('A `final` class cannot be extended, so a `protected` method in it can only be used like a `private` method, unless a parent class accesses it. Declaring the method `private` makes that explicit.'),
             Documentation\Tip::fromString('Declare the method `private` instead.'),
             Documentation\ParameterList::create(),
             Documentation\CodeSampleList::create(
@@ -90,6 +95,31 @@ final class PrivateInFinalClassRule implements
                         private function salutation(): string
                         {
                             return 'Hello';
+                        }
+                    }
+                    PHP),
+                Documentation\CodeSample::notReported(<<<'PHP'
+                    <?php
+
+                    declare(strict_types=1);
+
+                    namespace Example;
+
+                    abstract class Greeter
+                    {
+                        public static function create(string $salutation): self
+                        {
+                            return new Greeting($salutation);
+                        }
+                    }
+
+                    final class Greeting extends Greeter
+                    {
+                        private string $salutation;
+
+                        protected function __construct(string $salutation)
+                        {
+                            $this->salutation = $salutation;
                         }
                     }
                     PHP),
@@ -141,6 +171,10 @@ final class PrivateInFinalClassRule implements
         }
 
         if (self::isDeclaredByTrait($containingClass, $methodName)) {
+            return [];
+        }
+
+        if ($this->parentClassAccessAnalyzer->isMethodAccessedByParentClass($containingClass, $methodName)) {
             return [];
         }
 

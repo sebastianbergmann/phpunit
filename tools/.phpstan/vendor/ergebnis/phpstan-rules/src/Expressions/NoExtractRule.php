@@ -85,7 +85,7 @@ final class NoExtractRule implements
             return [];
         }
 
-        if ('extract' !== \mb_strtolower($scope->resolveName($node->name))) {
+        if (0 !== \strcasecmp($scope->resolveName($node->name), 'extract')) {
             return [];
         }
 

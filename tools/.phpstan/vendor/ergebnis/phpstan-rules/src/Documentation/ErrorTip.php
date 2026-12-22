@@ -39,9 +39,9 @@ final class ErrorTip
             \str_replace(
                 '\\',
                 '/',
-                \mb_substr(
+                \substr(
                     \get_class($rule),
-                    \mb_strlen(self::NAMESPACE_PREFIX),
+                    \strlen(self::NAMESPACE_PREFIX),
                 ),
             ),
         );
