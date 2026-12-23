@@ -124,6 +124,13 @@ final class TestRunHistoryHandler
 
     public function beforeFirstTestMethodCalled(BeforeFirstTestMethodCalled $event): void
     {
+        // the tests of the test class are run again in this test run when the
+        // before-first-test methods of the test class that were called before
+        // have already finished
+        if ($this->timeOfHookMethods === null) {
+            $this->testClass = null;
+        }
+
         $this->hookMethodCalled($event->testClassName(), $event);
     }
 

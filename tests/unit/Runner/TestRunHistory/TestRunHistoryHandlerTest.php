@@ -604,6 +604,21 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
         $this->assertSame(2.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
     }
 
+    public function testDoesNotAddUpTimeSpentInMethodsBeforeFirstTestOfTestClassWithoutMethodsAfterLastTestThatIsRunMoreThanOnce(): void
+    {
+        $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
+        $handler = new TestRunHistoryHandler($cache, new Facade, $this->createStub(Emitter::class), false);
+
+        $method = new ClassMethod(self::class, 'method');
+
+        $handler->beforeFirstTestMethodCalled(new BeforeFirstTestMethodCalled($this->telemetryInfoAt(10), self::class, $method));
+        $handler->beforeFirstTestMethodFinished(new BeforeFirstTestMethodFinished($this->telemetryInfoAt(13), self::class, $method));
+        $handler->beforeFirstTestMethodCalled(new BeforeFirstTestMethodCalled($this->telemetryInfoAt(20), self::class, $method));
+        $handler->beforeFirstTestMethodFinished(new BeforeFirstTestMethodFinished($this->telemetryInfoAt(22), self::class, $method));
+
+        $this->assertSame(2.0, $cache->time(TestRunHistoryId::fromTestClass(self::class)));
+    }
+
     public function testDoesNotAttributeTimeSpentInMethodsBeforeFirstTestToAnotherTestClass(): void
     {
         $cache   = new DefaultTestRunHistory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-handler-test.cache');
