@@ -47,7 +47,7 @@ final class Issue
     /**
      * @var ?non-empty-string
      */
-    private ?string $stackTrace;
+    private readonly ?string $stackTrace;
 
     /**
      * @var array{self: non-negative-int, direct: non-negative-int, indirect: non-negative-int}

@@ -70,7 +70,7 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
     /**
      * @var non-empty-string
      */
-    private string $name;
+    private readonly string $name;
 
     /**
      * The name of a group that is a number is an integer key.

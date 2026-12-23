@@ -81,7 +81,7 @@ final class EventAggregator
      * The issues, the Test\ConsideredRisky events, and the
      * TestRunner\GarbageCollectionTriggered events of the examples.
      */
-    private EventCollection $eventsOfExamples;
+    private readonly EventCollection $eventsOfExamples;
 
     /**
      * The output that the examples printed.

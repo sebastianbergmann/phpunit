@@ -122,7 +122,7 @@ final class RunningJob
      * @var ?resource
      */
     private $errorFile;
-    private ?string $temporaryFile;
+    private readonly ?string $temporaryFile;
     private string $stdoutBuffer       = '';
     private string $stderrBuffer       = '';
     private bool $terminatedAtDeadline = false;

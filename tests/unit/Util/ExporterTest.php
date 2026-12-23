@@ -87,7 +87,7 @@ final class ExporterTest extends TestCase
     {
         return new class($representation) implements ObjectExporter
         {
-            private string $representation;
+            private readonly string $representation;
 
             public function __construct(string $representation)
             {

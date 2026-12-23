@@ -88,7 +88,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
     /**
      * @var non-empty-string
      */
-    private string $methodName;
+    private readonly string $methodName;
     private DataSet $dataSet;
 
     /**
@@ -136,14 +136,14 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
      * @var positive-int
      */
     private int $maxAttempts = 1;
-    private ExceptionExpectation $exceptionExpectation;
-    private DeprecationExpectation $deprecationExpectation;
+    private readonly ExceptionExpectation $exceptionExpectation;
+    private readonly DeprecationExpectation $deprecationExpectation;
     private OutputBuffer $outputBuffer;
-    private ErrorLogCapture $errorLogCapture;
+    private readonly ErrorLogCapture $errorLogCapture;
     private GlobalStateCapture $globalStateCapture;
-    private EnvironmentVariables $environmentVariables;
+    private readonly EnvironmentVariables $environmentVariables;
     private MockObjectRegistry $mockObjectRegistry;
-    private CustomRegistrations $customRegistrations;
+    private readonly CustomRegistrations $customRegistrations;
 
     /**
      * @var array<class-string, true>

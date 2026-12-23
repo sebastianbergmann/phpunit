@@ -35,7 +35,7 @@ final class PartiallyOrderedParameterSets implements ParametersRule
     private array $applied                     = [];
     private ?OrderedParameterSets $ordered     = null;
     private ?UnorderedParameterSets $unordered = null;
-    private int $numberOfConfiguredParameterSets;
+    private readonly int $numberOfConfiguredParameterSets;
     private int $numberOfInvocations = 0;
 
     /**
