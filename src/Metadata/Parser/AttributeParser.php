@@ -90,6 +90,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpunitExtension;
 use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\Attributes\Retry;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\RunTestsInParallel;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\StateMachineInvariant;
@@ -488,6 +489,11 @@ final class AttributeParser implements Parser
                         $attributeInstance->setting(),
                         $attributeInstance->value(),
                     );
+
+                    break;
+
+                case RunTestsInParallel::class:
+                    $result[] = Metadata::runTestsInParallel();
 
                     break;
 

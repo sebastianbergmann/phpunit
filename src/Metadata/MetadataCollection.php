@@ -569,6 +569,16 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    public function isRunTestsInParallel(): self
+    {
+        return new self(
+            ...array_filter(
+                $this->metadata,
+                static fn (Metadata $metadata): bool => $metadata->isRunTestsInParallel(),
+            ),
+        );
+    }
+
     public function isRunTestsInSeparateProcesses(): self
     {
         return new self(

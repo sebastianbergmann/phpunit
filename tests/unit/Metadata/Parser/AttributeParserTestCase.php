@@ -105,6 +105,7 @@ use PHPUnit\TestFixture\Metadata\Attribute\RequiresPhpunitExtensionTest;
 use PHPUnit\TestFixture\Metadata\Attribute\RequiresPhpunitTest;
 use PHPUnit\TestFixture\Metadata\Attribute\RequiresSettingTest;
 use PHPUnit\TestFixture\Metadata\Attribute\RetryTest;
+use PHPUnit\TestFixture\Metadata\Attribute\RunTestsInParallelTest;
 use PHPUnit\TestFixture\Metadata\Attribute\SecondExtendsParentWithSmallAndMediumTest;
 use PHPUnit\TestFixture\Metadata\Attribute\SizeAsGroupNameTest;
 use PHPUnit\TestFixture\Metadata\Attribute\SmallAndMediumTest;
@@ -576,6 +577,15 @@ abstract class AttributeParserTestCase extends TestCase
 
         $this->assertSame('setting', $requirement->setting());
         $this->assertSame('value', $requirement->value());
+    }
+
+    #[TestDox('Parses #[RunTestsInParallel] attribute on class')]
+    public function test_parses_RunTestsInParallel_attribute_on_class(): void
+    {
+        $metadata = $this->parser()->forClass(RunTestsInParallelTest::class)->isRunTestsInParallel();
+
+        $this->assertCount(1, $metadata);
+        $this->assertTrue($metadata->asArray()[0]->isRunTestsInParallel());
     }
 
     #[TestDox('Parses #[RunTestsInSeparateProcesses] attribute on class')]

@@ -54,6 +54,7 @@ use stdClass;
 #[UsesClass(RequiresEnvironmentVariable::class)]
 #[UsesClass(RequiresSetting::class)]
 #[UsesClass(RunInSeparateProcess::class)]
+#[UsesClass(RunTestsInParallel::class)]
 #[UsesClass(RunTestsInSeparateProcesses::class)]
 #[UsesClass(Test::class)]
 #[UsesClass(TestDox::class)]
@@ -525,6 +526,14 @@ final class MetadataCollectionTest extends TestCase
         $this->assertTrue($collection->asArray()[0]->isRunInSeparateProcess());
     }
 
+    public function test_Can_be_filtered_for_RunTestsInParallel(): void
+    {
+        $collection = $this->collectionWithOneOfEach()->isRunTestsInParallel();
+
+        $this->assertCount(1, $collection);
+        $this->assertTrue($collection->asArray()[0]->isRunTestsInParallel());
+    }
+
     public function test_Can_be_filtered_for_RunTestsInSeparateProcesses(): void
     {
         $collection = $this->collectionWithOneOfEach()->isRunTestsInSeparateProcesses();
@@ -814,6 +823,7 @@ final class MetadataCollectionTest extends TestCase
                 Metadata::requiresEnvironmentVariableOnClass('foo', 'bar'),
                 Metadata::requiresSettingOnClass('foo', 'bar'),
                 Metadata::runInSeparateProcess(),
+                Metadata::runTestsInParallel(),
                 Metadata::runTestsInSeparateProcesses(),
                 Metadata::testDoxOnClass(''),
                 Metadata::testDoxFormatter('', ''),
