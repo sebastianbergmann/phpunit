@@ -21,8 +21,8 @@ final class CollectingDispatcher implements Dispatcher
 {
     use CollectionWindow;
     private EventCollection $events;
-    private DirectDispatcher $isolatedDirectDispatcher;
-    private DirectDispatcher $collectedEventsDispatcher;
+    private readonly DirectDispatcher $isolatedDirectDispatcher;
+    private readonly DirectDispatcher $collectedEventsDispatcher;
 
     public function __construct(DirectDispatcher $directDispatcher, DirectDispatcher $collectedEventsDispatcher)
     {

@@ -72,7 +72,7 @@ final class ErrorHandler
     private const int INSUPPRESSIBLE_LEVELS = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR;
     private static ?self $instance          = null;
     private ?Baseline $baseline             = null;
-    private ExcludeList $excludeList;
+    private readonly ExcludeList $excludeList;
     private bool $enabled                          = false;
     private ?int $originalErrorReportingLevel      = null;
     private ?int $deferredIssueErrorReportingLevel = null;

@@ -33,7 +33,7 @@ final class OrderedParameterSets implements ParametersRule
      * @var list<IndexedParameters|Parameters>
      */
     private array $applied = [];
-    private int $numberOfConfiguredParameterSets;
+    private readonly int $numberOfConfiguredParameterSets;
 
     /**
      * @param list<mixed> $stack

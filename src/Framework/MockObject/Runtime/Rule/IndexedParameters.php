@@ -20,9 +20,9 @@ use PHPUnit\Framework\MockObject\Invocation as BaseInvocation;
  */
 final class IndexedParameters implements ParametersRule
 {
-    private int $index;
-    private bool $strict;
-    private Parameters $parameters;
+    private readonly int $index;
+    private readonly bool $strict;
+    private readonly Parameters $parameters;
 
     /**
      * @param array<int|string, mixed> $parameters

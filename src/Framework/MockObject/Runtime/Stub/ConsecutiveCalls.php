@@ -25,7 +25,7 @@ final class ConsecutiveCalls implements Stub
      * @var array<mixed>
      */
     private array $stack;
-    private int $numberOfConfiguredReturnValues;
+    private readonly int $numberOfConfiguredReturnValues;
 
     /**
      * @param array<mixed> $stack

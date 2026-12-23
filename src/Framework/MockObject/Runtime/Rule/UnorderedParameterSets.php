@@ -39,7 +39,7 @@ final class UnorderedParameterSets implements ParametersRule
      * @var list<IndexedParameters>
      */
     private array $applied = [];
-    private int $numberOfConfiguredParameterSets;
+    private readonly int $numberOfConfiguredParameterSets;
 
     /**
      * @param list<mixed> $stack
