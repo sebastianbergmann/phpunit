@@ -10,7 +10,7 @@ print 'ok';
 --CLEAN--
 <?php declare(strict_types=1);
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-halt-clean.marker',
+    getenv('PHPUNIT_TEST_PHPT_MARKER'),
     'the CLEAN section ran',
 );
 --EXPECT--

@@ -14,7 +14,9 @@ use function file_get_contents;
 use function hrtime;
 use function is_file;
 use function ksort;
+use function putenv;
 use function sys_get_temp_dir;
+use function uniqid;
 use function unlink;
 use function usleep;
 use PHPUnit\Event\Code\Phpt;
@@ -45,6 +47,29 @@ use PHPUnit\Util\PHP\JobRunner;
 #[Large]
 final class PhptRunnerTest extends TestCase
 {
+    /**
+     * The file that a PHPT fixture writes to. Its name is unique, so that test
+     * runs that are performed at the same time do not share it, and is made
+     * available to the fixture through an environment variable.
+     */
+    private string $marker;
+
+    protected function setUp(): void
+    {
+        $this->marker = sys_get_temp_dir() . '/' . uniqid('phpunit-parallel-phpt-marker-', true);
+
+        putenv('PHPUNIT_TEST_PHPT_MARKER=' . $this->marker);
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('PHPUNIT_TEST_PHPT_MARKER');
+
+        if (is_file($this->marker)) {
+            unlink($this->marker);
+        }
+    }
+
     public function testRunsPhptTestsConcurrentlyAndReportsEachWithItsCollectedEvents(): void
     {
         $file = __DIR__ . '/../../../_files/parallel-worker/worker.phpt';
@@ -179,8 +204,6 @@ final class PhptRunnerTest extends TestCase
 
     public function testRunsAFurtherAttemptOfARetriedPhptTestThatFailed(): void
     {
-        @unlink(sys_get_temp_dir() . '/phpunit-parallel-phpt-retry.marker');
-
         $units = [
             new PhptWorkUnit(0, __DIR__ . '/../../../_files/parallel-worker/worker-flaky.phpt', [], 1, 2),
         ];
@@ -503,10 +526,6 @@ final class PhptRunnerTest extends TestCase
 
     public function testHaltLetsTheRunningSectionOfATestFinishAndRunsItsCleanSectionWithoutReportingTheTest(): void
     {
-        $marker = sys_get_temp_dir() . '/phpunit-parallel-halted-phpt.marker';
-
-        @unlink($marker);
-
         $budget = new ProcessBudget(1);
 
         $runner = $this->runner(1, $budget);
@@ -542,11 +561,9 @@ final class PhptRunnerTest extends TestCase
         // The queued test was dropped, the --FILE-- section of the halted
         // test finished and its --CLEAN-- section ran, nothing was reported
         // for it, and the slot it held has been given back to the budget.
-        $this->assertSame("FILE\nCLEAN\n", file_get_contents($marker));
+        $this->assertSame("FILE\nCLEAN\n", file_get_contents($this->marker));
         $this->assertSame([], $collected);
         $this->assertTrue($budget->acquire());
-
-        @unlink($marker);
     }
 
     /**
@@ -559,10 +576,6 @@ final class PhptRunnerTest extends TestCase
     #[RequiresOperatingSystem('Linux|Darwin')]
     public function testHaltLetsTheRunningCleanSectionOfATestFinish(): void
     {
-        $marker = sys_get_temp_dir() . '/phpunit-parallel-halted-during-clean.marker';
-
-        @unlink($marker);
-
         $budget = new ProcessBudget(1);
 
         $runner = $this->runner(1, $budget);
@@ -579,7 +592,7 @@ final class PhptRunnerTest extends TestCase
             },
         );
 
-        while (!is_file($marker)) {
+        while (!is_file($this->marker)) {
             $runner->tick();
 
             usleep(1000);
@@ -593,18 +606,12 @@ final class PhptRunnerTest extends TestCase
             }
         }
 
-        $this->assertSame("started\nfinished\n", file_get_contents($marker));
+        $this->assertSame("started\nfinished\n", file_get_contents($this->marker));
         $this->assertSame([], $collected);
-
-        @unlink($marker);
     }
 
     public function testHaltLetsTheRunningRepetitionOfARepeatedTestFinishAndDoesNotRunTheRemainingOnes(): void
     {
-        $marker = sys_get_temp_dir() . '/phpunit-parallel-halted-phpt.marker';
-
-        @unlink($marker);
-
         $budget = new ProcessBudget(1);
 
         $runner = $this->runner(1, $budget);
@@ -631,18 +638,12 @@ final class PhptRunnerTest extends TestCase
             }
         }
 
-        $this->assertSame("FILE\nCLEAN\n", file_get_contents($marker));
+        $this->assertSame("FILE\nCLEAN\n", file_get_contents($this->marker));
         $this->assertSame([], $collected);
-
-        @unlink($marker);
     }
 
     public function testRunsTheCleanSectionOfATerminatedTestWhenKilling(): void
     {
-        $marker = sys_get_temp_dir() . '/phpunit-parallel-halt-clean.marker';
-
-        @unlink($marker);
-
         $budget = new ProcessBudget(1);
 
         $runner = $this->runner(1, $budget);
@@ -665,10 +666,8 @@ final class PhptRunnerTest extends TestCase
 
         // The terminated test's --CLEAN-- section ran even though the test
         // itself was abandoned mid-sleep and nothing was reported for it.
-        $this->assertFileExists($marker);
+        $this->assertFileExists($this->marker);
         $this->assertSame([], $collected);
-
-        @unlink($marker);
     }
 
     public function testWaitsForASlotOfTheSharedProcessBudgetBeforeStartingATest(): void
