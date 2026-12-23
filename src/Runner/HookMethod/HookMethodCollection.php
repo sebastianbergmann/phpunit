@@ -91,10 +91,10 @@ final class HookMethodCollection
     {
         $hookMethods = $this->hookMethods;
 
-        usort($hookMethods, static fn (HookMethod $a, HookMethod $b) => $b->priority() <=> $a->priority());
+        usort($hookMethods, static fn (HookMethod $a, HookMethod $b): int => $b->priority() <=> $a->priority());
 
         return array_map(
-            static fn (HookMethod $hookMethod) => $hookMethod->methodName(),
+            static fn (HookMethod $hookMethod): string => $hookMethod->methodName(),
             $hookMethods,
         );
     }

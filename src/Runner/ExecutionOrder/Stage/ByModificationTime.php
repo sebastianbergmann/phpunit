@@ -80,7 +80,7 @@ final class ByModificationTime implements ReorderStage
         if ($this->direction === Direction::Ascending) {
             usort(
                 $tests,
-                fn (Test $left, Test $right) => $this->weight($left) <=> $this->weight($right),
+                fn (Test $left, Test $right): int => $this->weight($left) <=> $this->weight($right),
             );
 
             return $tests;
@@ -88,7 +88,7 @@ final class ByModificationTime implements ReorderStage
 
         usort(
             $tests,
-            fn (Test $left, Test $right) => $this->weight($right) <=> $this->weight($left),
+            fn (Test $left, Test $right): int => $this->weight($right) <=> $this->weight($left),
         );
 
         return $tests;

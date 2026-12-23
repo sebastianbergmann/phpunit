@@ -61,9 +61,9 @@ final class ByDuration implements ReorderStage
         }
 
         if ($this->direction === Direction::Ascending) {
-            usort($weighted, static fn (array $left, array $right) => $left[0] <=> $right[0]);
+            usort($weighted, static fn (array $left, array $right): int => $left[0] <=> $right[0]);
         } else {
-            usort($weighted, static fn (array $left, array $right) => $right[0] <=> $left[0]);
+            usort($weighted, static fn (array $left, array $right): int => $right[0] <=> $left[0]);
         }
 
         return array_column($weighted, 1);
