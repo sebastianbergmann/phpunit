@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestStatus\TestStatus;
 use PHPUnit\Logging\TestDox\TestResult as TestDoxTestResult;
@@ -130,7 +131,7 @@ final class ResultPrinterTest extends TestCase
                         $this->testMethod(),
                         TestStatus::failure(),
                         new Throwable(
-                            'PHPUnit\Framework\ExpectationFailedException',
+                            ExpectationFailedException::class,
                             '',
                             '',
                             '/path/to/FooTest.php:1' . PHP_EOL . '/path/to/BarTest.php:2',
