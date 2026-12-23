@@ -10,6 +10,7 @@
 namespace PHPUnit\TextUI;
 
 use function array_any;
+use function array_map;
 use function assert;
 use function class_exists;
 use function count;
@@ -35,6 +36,7 @@ use PHPUnit\Metadata\Api\Requirements;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception as PhptException;
 use PHPUnit\Runner\Parallel\CompletedWorkUnit;
+use PHPUnit\Runner\Parallel\Divisibility;
 use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\Parallel\PersistentWorker;
 use PHPUnit\Runner\Parallel\PhptRunner;
@@ -42,6 +44,7 @@ use PHPUnit\Runner\Parallel\PhptWorkUnit;
 use PHPUnit\Runner\Parallel\ProcessBudget;
 use PHPUnit\Runner\Parallel\ResultAggregator;
 use PHPUnit\Runner\Parallel\Scheduler;
+use PHPUnit\Runner\Parallel\TestClassDivider;
 use PHPUnit\Runner\Parallel\TestClassWorkUnit;
 use PHPUnit\Runner\Parallel\WorkerException;
 use PHPUnit\Runner\Parallel\WorkerPool;
@@ -64,7 +67,9 @@ use Throwable;
  *
  * The distribution unit is one test class: all of the selected tests of a class
  * are run together by a single worker, which preserves the class' shared
- * fixtures (#[BeforeClass] / #[AfterClass]) and its intra-class ordering.
+ * fixtures (#[BeforeClass] / #[AfterClass]) and its intra-class ordering. The
+ * tests of a class that is attributed with #[RunTestsInParallel] are divided
+ * among the workers.
  *
  * The top-level <testsuite> elements of an XML configuration are run one after
  * another, just as they are in sequential mode: only tests that belong to the
@@ -152,7 +157,10 @@ final class ParallelTestRunner
      *
      * Units whose tests may run in a worker process — those that do not need
      * process isolation and do not depend on another class — are distributed
-     * across the worker pool. The data of a data-provided test does not travel
+     * across the worker pool. The tests of a unit whose class is attributed with
+     * #[RunTestsInParallel] are divided into several units before that, unless
+     * the unit has to run alone or in the main process (see
+     * divideTestClasses()). The data of a data-provided test does not travel
      * to the worker: the worker invokes the data provider again and selects the
      * data set by name (see WorkerDataProvider), so what a data provider
      * provides never decides where a unit runs.
@@ -237,7 +245,19 @@ final class ParallelTestRunner
 
         $classesDependedUponFromOtherClasses = $this->classesDependedUponFromOtherClasses($chunks);
 
-        foreach ($chunks as $chunk) {
+        // Whether a chunk's suite envelope is emitted by the chunk's one unit is
+        // decided before that unit is divided into several units.
+        $suiteEnvelopeIsEmittedByUnit = array_map($this->suiteEnvelopeIsEmittedByUnit(...), $chunks);
+
+        $chunks = $this->divideTestClasses(
+            $chunks,
+            new TestClassDivider($testRunHistory, Event\Facade::emitter(), $configuration->numberOfParallelWorkers()),
+            $exclusivity,
+            $processIsolation,
+            $classesDependedUponFromOtherClasses,
+        );
+
+        foreach ($chunks as $position => $chunk) {
             $parallel  = [];
             $exclusive = [];
             $inProcess = [];
@@ -313,6 +333,10 @@ final class ParallelTestRunner
                     $parallel[] = $unit;
                 }
 
+                if ($unit instanceof TestClassWorkUnit && $unit->part() !== null) {
+                    $aggregator->registerPart($unit->index(), $unit->part());
+                }
+
                 if ($unit instanceof TestClassWorkUnit && $this->requiresXdebug($unit, $testCases)) {
                     $requiresXdebug = true;
                 }
@@ -341,13 +365,15 @@ final class ParallelTestRunner
                 $phptIsNeeded = true;
             }
 
+            assert(isset($suiteEnvelopeIsEmittedByUnit[$position]));
+
             $runs[] = [
                 'suite'                        => Event\TestSuite\TestSuiteBuilder::from($chunk['suite']),
                 'parallel'                     => $scheduler->schedule($parallel),
                 'exclusive'                    => $exclusive,
                 'phpt'                         => $scheduler->schedule($chunk['phpt']),
                 'inProcess'                    => $inProcess,
-                'suiteEnvelopeIsEmittedByUnit' => $this->suiteEnvelopeIsEmittedByUnit($chunk),
+                'suiteEnvelopeIsEmittedByUnit' => $suiteEnvelopeIsEmittedByUnit[$position],
             ];
         }
 
@@ -652,8 +678,12 @@ final class ParallelTestRunner
 
         // The chunk's very last releases may have tripped the stop condition
         // after the loop's final check; the remaining chunks are then
-        // abandoned just the same.
+        // abandoned just the same. The results of the parts of a test class
+        // that follow the one after which the run stops are not released, so
+        // the test suites that these parts would have finished are still open.
         if (!$aborted && TestResultFacade::shouldStopForWhatWasCollected()) {
+            $aggregator->closeOpenEnvelopes();
+
             $aborted = true;
         }
 
@@ -874,6 +904,120 @@ final class ParallelTestRunner
         }
 
         return $suite;
+    }
+
+    /**
+     * Divide the tests of the test classes that are attributed with
+     * #[RunTestsInParallel] into units that are run by different workers (see
+     * TestClassDivider).
+     *
+     * A test class that is not run in the worker pool alongside other units is
+     * not divided: one that is also attributed with #[DoNotRunInParallel] has
+     * to run alone, and one that is run in the main process, because of process
+     * isolation or because of a dependency between its tests and those of
+     * another test class, is run there as a whole.
+     *
+     * The parts of a test class take the position of the test class in suite
+     * order. The units that follow it are moved back to make room for them, as
+     * the aggregator releases the results of the units index by index.
+     *
+     * @param non-empty-list<array{suite: TestSuite, units: list<WorkUnit>, phpt: list<PhptWorkUnit>, standalone: list<array{index: non-negative-int, test: Test}>}> $chunks
+     * @param array<string, non-empty-string>                                                                                                                        $classesDependedUponFromOtherClasses
+     *
+     * @return non-empty-list<array{suite: TestSuite, units: list<WorkUnit>, phpt: list<PhptWorkUnit>, standalone: list<array{index: non-negative-int, test: Test}>}>
+     */
+    private function divideTestClasses(array $chunks, TestClassDivider $divider, Exclusivity $exclusivity, ProcessIsolation $processIsolation, array $classesDependedUponFromOtherClasses): array
+    {
+        $divisibility  = new Divisibility;
+        $parts         = [];
+        $numberOfUnits = 0;
+
+        foreach ($chunks as $chunk) {
+            $numberOfUnits += count($chunk['units']) + count($chunk['phpt']) + count($chunk['standalone']);
+
+            foreach ($chunk['units'] as $unit) {
+                if (!$unit instanceof TestClassWorkUnit || !$divisibility->isRequestedFor($unit->className())) {
+                    continue;
+                }
+
+                $testCases = $this->testCasesOf($unit);
+
+                if (isset($classesDependedUponFromOtherClasses[$unit->className()]) ||
+                    $this->mustNotRunInParallel($testCases, $exclusivity) ||
+                    $this->requiresProcessIsolation($testCases, $processIsolation) ||
+                    $this->crossClassDependencyOf($unit, $testCases) !== null) {
+                    continue;
+                }
+
+                $parts[$unit->index()] = $divider->divide($unit);
+            }
+        }
+
+        if ($parts === []) {
+            return $chunks;
+        }
+
+        $offsets = [];
+        $offset  = 0;
+
+        for ($index = 0; $index < $numberOfUnits; $index++) {
+            $offsets[$index] = $offset;
+
+            if (isset($parts[$index])) {
+                $offset += count($parts[$index]) - 1;
+            }
+        }
+
+        foreach ($chunks as $position => $chunk) {
+            $units = [];
+
+            foreach ($chunk['units'] as $unit) {
+                assert($unit instanceof TestClassWorkUnit);
+                assert(isset($offsets[$unit->index()]));
+
+                $offset = $offsets[$unit->index()];
+
+                if (!isset($parts[$unit->index()])) {
+                    $units[] = $unit->withIndex($unit->index() + $offset);
+
+                    continue;
+                }
+
+                foreach ($parts[$unit->index()] as $part) {
+                    $units[] = $part->withIndex($part->index() + $offset);
+                }
+            }
+
+            $phpt = [];
+
+            foreach ($chunk['phpt'] as $unit) {
+                assert(isset($offsets[$unit->index()]));
+
+                $phpt[] = $unit->withIndex($unit->index() + $offsets[$unit->index()]);
+            }
+
+            $standalone = [];
+
+            // @codeCoverageIgnoreStart
+            foreach ($chunk['standalone'] as $item) {
+                assert(isset($offsets[$item['index']]));
+
+                $standalone[] = [
+                    'index' => $item['index'] + $offsets[$item['index']],
+                    'test'  => $item['test'],
+                ];
+            }
+            // @codeCoverageIgnoreEnd
+
+            $chunks[$position] = [
+                'suite'      => $chunk['suite'],
+                'units'      => $units,
+                'phpt'       => $phpt,
+                'standalone' => $standalone,
+            ];
+        }
+
+        return $chunks;
     }
 
     /**

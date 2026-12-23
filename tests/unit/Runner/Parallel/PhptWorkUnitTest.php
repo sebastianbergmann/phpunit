@@ -28,6 +28,18 @@ final class PhptWorkUnitTest extends TestCase
         $this->assertSame(5, $this->unit()->index());
     }
 
+    public function testCanBeMovedToAnotherIndex(): void
+    {
+        $unit = new PhptWorkUnit(5, '/path/to/test.phpt', ['all'], 3, 2, [1, 3])->withIndex(7);
+
+        $this->assertSame(7, $unit->index());
+        $this->assertSame('/path/to/test.phpt', $unit->file());
+        $this->assertSame(['all'], $unit->conflicts());
+        $this->assertSame(3, $unit->numberOfRuns());
+        $this->assertSame(2, $unit->maxAttempts());
+        $this->assertSame([1, 3], $unit->repetitions());
+    }
+
     public function testHasFile(): void
     {
         $this->assertSame('/path/to/test.phpt', $this->unit()->file());

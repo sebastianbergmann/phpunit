@@ -83,6 +83,24 @@ final readonly class PhptWorkUnit implements WorkUnit
     }
 
     /**
+     * The same unit at another position in suite order (see
+     * TestClassWorkUnit::withIndex()).
+     *
+     * @param non-negative-int $index
+     */
+    public function withIndex(int $index): self
+    {
+        return new self(
+            $index,
+            $this->file,
+            $this->conflicts,
+            $this->numberOfRuns,
+            $this->maxAttempts,
+            $this->repetitions,
+        );
+    }
+
+    /**
      * How often the test is run in a row, each run reported on its own; more
      * than once when --repeat was used.
      *

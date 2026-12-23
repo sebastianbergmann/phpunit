@@ -12,8 +12,9 @@ namespace PHPUnit\Runner\Parallel;
 use function array_key_last;
 use function array_pop;
 use function array_reverse;
-use function array_slice;
 use function assert;
+use function count;
+use function in_array;
 use function is_array;
 use function is_string;
 use function sprintf;
@@ -24,13 +25,18 @@ use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\EventCollection;
 use PHPUnit\Event\Facade;
+use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
+use PHPUnit\Event\Test\BeforeFirstTestMethodFailed;
 use PHPUnit\Event\Test\Finished as TestFinished;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
 use PHPUnit\Event\TestSuite\Finished as TestSuiteFinished;
+use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
 use PHPUnit\Event\TestSuite\Started as TestSuiteStarted;
 use PHPUnit\Event\TestSuite\TestSuite as TestSuiteValue;
 use PHPUnit\Event\TestSuite\TestSuiteBuilder;
 use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\DataProviderTestSuite;
+use PHPUnit\Framework\IterativeTestSuite;
 use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestRunner\ChildProcessResultEnvelope;
@@ -84,6 +90,15 @@ use stdClass;
  * while the pool or the PHPT runner is in the middle of a polling round, and
  * neither can be advanced until the unit is done. Run by the runner, between
  * two polling rounds, the unit runs while both can be advanced.
+ *
+ * The tests of a test class that is attributed with #[RunTestsInParallel] are
+ * divided into several units, the parts of the test class (see
+ * TestClassDivider). Their indexes follow each other, so their results are
+ * released one after the other, in the order in which a sequential run reports
+ * the tests. The test suite of the test class, and those of its data provider
+ * methods, are reported once, however, and not once for each of the parts that
+ * have tests of them (see eventsOfPart()): a test suite that has tests in more
+ * than one part stays open from one part to the next.
  *
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
@@ -174,6 +189,31 @@ final class ResultAggregator
     private array $forwardedOpenSuites = [];
 
     /**
+     * The units that are a part of a test class whose tests are divided among
+     * workers, until they have been forwarded.
+     *
+     * @var array<non-negative-int, TestClassPart>
+     */
+    private array $parts = [];
+
+    /**
+     * Whether the first part of the test class whose parts are being forwarded
+     * reported the test class as a whole, because a method that is called
+     * before its first test failed or skipped the test class. There is nothing
+     * left to be reported for the other parts then.
+     */
+    private bool $testClassWasReportedAsAWhole = false;
+
+    /**
+     * The event that tells why none of the tests of a part other than the first
+     * were run: a method that is called before the first test of the test class
+     * failed, or skipped the test class, when it was called for that part.
+     *
+     * @var array<non-negative-int, BeforeFirstTestMethodErrored|BeforeFirstTestMethodFailed|TestSuiteSkipped>
+     */
+    private array $testsOfPartWereNotRunBecauseOf = [];
+
+    /**
      * @var non-negative-int
      */
     private int $nextIndex = 0;
@@ -212,6 +252,18 @@ final class ResultAggregator
         if ($exclusive) {
             $this->exclusiveUnits[$index] = true;
         }
+    }
+
+    /**
+     * Register a unit that is a part of a test class whose tests are divided
+     * among workers. The parts that follow it have the indexes that follow its
+     * index.
+     *
+     * @param non-negative-int $index
+     */
+    public function registerPart(int $index, TestClassPart $part): void
+    {
+        $this->parts[$index] = $part;
     }
 
     /**
@@ -368,16 +420,25 @@ final class ResultAggregator
      * those units are halted: their remaining events, which would have closed
      * the envelopes, are discarded, and the consumers that reconstruct the
      * suite hierarchy from paired Started/Finished events need a balanced
-     * stream.
+     * stream. The envelopes that a part of a test class left open for the next
+     * part, whose results are not released anymore, are closed as well.
      */
     public function closeOpenEnvelopes(): void
     {
         foreach ($this->forwardedOpenSuites as $index => $openSuites) {
-            foreach (array_reverse($openSuites) as $openSuite) {
-                $this->emitter->testSuiteFinished($openSuite);
-            }
+            $this->closeEnvelopes($openSuites);
 
             unset($this->forwardedReportedTests[$index], $this->forwardedOpenSuites[$index]);
+        }
+    }
+
+    /**
+     * @param list<TestSuiteValue> $openSuites outermost first
+     */
+    private function closeEnvelopes(array $openSuites): void
+    {
+        foreach (array_reverse($openSuites) as $openSuite) {
+            $this->emitter->testSuiteFinished($openSuite);
         }
     }
 
@@ -508,6 +569,10 @@ final class ResultAggregator
      */
     private function forwardFrame(int $index, EventCollection $events, string $output, string $errorOutput): void
     {
+        if ($this->isCoveredByFirstPart($index)) {
+            return;
+        }
+
         // What the worker wrote before it emitted these events is printed the
         // way a sequential run prints it: as it is, to the standard output
         // what was written to the standard output, and to the standard error
@@ -536,6 +601,10 @@ final class ResultAggregator
         // whether it should go on, the events are forwarded test by test, and
         // the remaining tests are not shown once the run is to stop.
         foreach (self::groupedByTest($events) as $group) {
+            if (isset($this->parts[$index])) {
+                $group = $this->eventsOfPart($index, $this->parts[$index], $group);
+            }
+
             if (($this->shouldStop)()) {
                 $this->forwardEnvelopeClosingsOf($index, $group);
 
@@ -560,7 +629,161 @@ final class ResultAggregator
                 }
             }
 
-            $this->eventFacade->forward($group);
+            if ($group->isNotEmpty()) {
+                $this->eventFacade->forward($group);
+            }
+        }
+    }
+
+    /**
+     * The events that are forwarded for the given events of a part of a test
+     * class.
+     *
+     * The worker that runs the part knows nothing of the other parts: it emits
+     * the events that start and finish the test suite of the test class, and
+     * those of its data provider methods, and these test suites have only the
+     * tests of the part. Such a test suite is reported once, with all of its
+     * tests: it is started by the first part that has tests of it, and
+     * finished by the last.
+     *
+     * The methods that are called before the first test of the test class are
+     * called for each part. When one of them fails, or skips the test class,
+     * for the first part, then this is reported the way it is reported in a
+     * sequential run: once, for all tests of the test class. When this happens
+     * for another part, the tests of the parts before it have already been
+     * reported, and only the tests of that part are affected. It is then
+     * reported for each of these tests (see reportTestsOfPart()), as the event
+     * stands for all tests of the test class.
+     *
+     * @param non-negative-int $index
+     */
+    private function eventsOfPart(int $index, TestClassPart $part, EventCollection $events): EventCollection
+    {
+        $openSuites = [];
+
+        if (isset($this->forwardedOpenSuites[$index])) {
+            foreach ($this->forwardedOpenSuites[$index] as $openSuite) {
+                $openSuites[] = $openSuite->name();
+            }
+        }
+
+        $result = new EventCollection;
+
+        foreach ($events as $event) {
+            if ($event instanceof TestSuiteStarted && $part->hasTestSuite($event->testSuite()->name())) {
+                $name = $event->testSuite()->name();
+
+                if (!in_array($name, $openSuites, true)) {
+                    $openSuites[] = $name;
+
+                    $result->add(new TestSuiteStarted($event->telemetryInfo(), $part->testSuite($name)));
+                }
+
+                continue;
+            }
+
+            if ($event instanceof TestSuiteFinished && $part->hasTestSuite($event->testSuite()->name())) {
+                $name = $event->testSuite()->name();
+
+                // The tests of the part are yet to be reported, and the test
+                // suites are finished after that
+                if (isset($this->testsOfPartWereNotRunBecauseOf[$index])) {
+                    continue;
+                }
+
+                if (!$part->isContinuedByNextPart($name)) {
+                    array_pop($openSuites);
+
+                    $result->add(new TestSuiteFinished($event->telemetryInfo(), $part->testSuite($name)));
+                }
+
+                continue;
+            }
+
+            if ($event instanceof BeforeFirstTestMethodErrored ||
+                $event instanceof BeforeFirstTestMethodFailed ||
+                $event instanceof TestSuiteSkipped) {
+                if (!$part->isFirst()) {
+                    $this->testsOfPartWereNotRunBecauseOf[$index] = $event;
+
+                    continue;
+                }
+
+                $this->testClassWasReportedAsAWhole = true;
+
+                if ($event instanceof TestSuiteSkipped) {
+                    $event = new TestSuiteSkipped(
+                        $event->telemetryInfo(),
+                        $part->testSuite($event->testSuite()->name()),
+                        $event->message(),
+                    );
+                }
+            }
+
+            $result->add($event);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Whether the unit is a part of a test class for which the first part of
+     * that test class has already reported everything there is to report.
+     *
+     * @param non-negative-int $index
+     */
+    private function isCoveredByFirstPart(int $index): bool
+    {
+        if (!$this->testClassWasReportedAsAWhole) {
+            return false;
+        }
+
+        return isset($this->parts[$index]) && !$this->parts[$index]->isFirst();
+    }
+
+    /**
+     * Conclude a part of a test class once everything there is to report for
+     * it has been forwarded: the test suites that the next part continues are
+     * handed over to it, and the others are finished, unless the events of the
+     * part have already done that.
+     *
+     * @param non-negative-int $index
+     */
+    private function finishPart(int $index, TestClassPart $part): void
+    {
+        $openSuites = [];
+
+        if (isset($this->forwardedOpenSuites[$index])) {
+            $openSuites = $this->forwardedOpenSuites[$index];
+        }
+
+        unset(
+            $this->parts[$index],
+            $this->testsOfPartWereNotRunBecauseOf[$index],
+            $this->forwardedReportedTests[$index],
+            $this->forwardedOpenSuites[$index],
+        );
+
+        if (!$this->testClassWasReportedAsAWhole) {
+            while ($openSuites !== [] && !$part->isContinuedByNextPart($openSuites[array_key_last($openSuites)]->name())) {
+                $this->emitter->testSuiteFinished(array_pop($openSuites));
+            }
+        } else {
+            $this->closeEnvelopes($openSuites);
+
+            $openSuites = [];
+        }
+
+        if ($part->isLast()) {
+            assert($openSuites === []);
+
+            $this->testClassWasReportedAsAWhole = false;
+
+            return;
+        }
+
+        if ($openSuites !== []) {
+            $this->forwardedOpenSuites[$index + 1] = $openSuites;
         }
     }
 
@@ -605,6 +828,30 @@ final class ResultAggregator
     }
 
     private function forward(CompletedWorkUnit $completed): void
+    {
+        $index = $completed->unit()->index();
+        $part  = null;
+
+        if (isset($this->parts[$index])) {
+            $part = $this->parts[$index];
+        }
+
+        if (!$this->isCoveredByFirstPart($index)) {
+            $this->forwardResult($completed, $part);
+        } else {
+            $this->streamedEvents->discard($index);
+        }
+
+        if ($part !== null) {
+            $this->finishPart($index, $part);
+
+            return;
+        }
+
+        unset($this->forwardedReportedTests[$index], $this->forwardedOpenSuites[$index]);
+    }
+
+    private function forwardResult(CompletedWorkUnit $completed, ?TestClassPart $part): void
     {
         // Whatever the outcome of the unit, the events it streamed while it
         // was running precede that outcome in suite order — for a crashed
@@ -688,13 +935,26 @@ final class ResultAggregator
         // once the last test of the unit had finished.
         $this->forwardFrame($completed->unit()->index(), $childResult->events, $completed->output(), $completed->errorOutput());
 
-        $this->passedTests->import($childResult->passedTests);
+        // A worker that ran a part of a test class knows the outcome of only some
+        // of the data sets of a data provider, so what it recorded as passed
+        // does not hold for the test class as a whole. It is not needed either:
+        // the tests that depend on a test of the test class were run by the
+        // same worker, and that the test class has passed is recorded when the
+        // event that finishes its test suite is forwarded.
+        if ($part === null) {
+            $this->passedTests->import($childResult->passedTests);
+        }
 
         ChildProcessResultEnvelope::mergeCodeCoverage($childResult, $this->codeCoverage);
 
         $this->recordTestImpactData($childResult);
 
-        unset($this->forwardedReportedTests[$completed->unit()->index()], $this->forwardedOpenSuites[$completed->unit()->index()]);
+        if (isset($this->testsOfPartWereNotRunBecauseOf[$completed->unit()->index()])) {
+            $this->reportTestsOfPart(
+                $completed->unit(),
+                $this->testsOfPartWereNotRunBecauseOf[$completed->unit()->index()],
+            );
+        }
     }
 
     /**
@@ -796,47 +1056,19 @@ final class ResultAggregator
             // @codeCoverageIgnoreEnd
         }
 
-        $reported = [];
-
-        if (isset($this->forwardedReportedTests[$index])) {
-            $reported = $this->forwardedReportedTests[$index];
-        }
-
-        $openSuites = [];
-
-        if (isset($this->forwardedOpenSuites[$index])) {
-            $openSuites = $this->forwardedOpenSuites[$index];
-        }
-
         // The run is to stop: the tests of the unit whose results did not arrive
         // would not have been run by the sequential test runner, and are not
         // reported. Only the envelopes that the forwarded events left open are
         // closed.
         if (($this->shouldStop)()) {
-            foreach (array_reverse($openSuites) as $openSuite) {
-                $this->emitter->testSuiteFinished($openSuite);
-            }
+            if (isset($this->forwardedOpenSuites[$index])) {
+                $this->closeEnvelopes($this->forwardedOpenSuites[$index]);
 
-            unset($this->forwardedReportedTests[$index], $this->forwardedOpenSuites[$index]);
+                $this->forwardedOpenSuites[$index] = [];
+            }
 
             return;
         }
-
-        if ($openSuites === []) {
-            $suite = FrameworkTestSuite::forTestClass($unit->className(), Facade::emitter());
-
-            foreach ($unit->tests() as $test) {
-                $suite->addTest($test);
-            }
-
-            $classSuite = TestSuiteBuilder::from($suite);
-
-            $this->emitter->testSuiteStarted($classSuite);
-        } else {
-            $classSuite = $openSuites[0];
-        }
-
-        $innerOpenSuites = array_slice($openSuites, 1);
 
         if ($abortedByTimeLimit) {
             $throwable = ThrowableBuilder::from(new TimeLimitExceededException($message));
@@ -844,18 +1076,16 @@ final class ResultAggregator
             $throwable = ThrowableBuilder::from(new AssertionFailedError($message));
         }
 
-        $members  = [];
+        $this->openTestClassEnvelopeOf($unit);
+
+        $members  = $this->membersWithUnreportedTestsOf($unit);
         $anyStubs = false;
 
-        foreach ($unit->tests() as $test) {
-            $stubs = [];
-
-            $this->collectUnreportedLeavesOf($test, $reported, $stubs);
-
-            $members[] = ['test' => $test, 'stubs' => $stubs];
-
-            if ($stubs !== []) {
+        foreach ($members as $member) {
+            if ($member['stubs'] !== []) {
                 $anyStubs = true;
+
+                break;
             }
         }
 
@@ -878,21 +1108,25 @@ final class ResultAggregator
         $abortedTestIsReported = false;
 
         foreach ($members as $member) {
-            $test = $member['test'];
+            $stubs = $member['stubs'];
+
+            if ($abortedByTimeLimit && $stubs !== []) {
+                if ($abortedTestIsReported) {
+                    $stubs = [];
+                } else {
+                    $stubs = [$stubs[0]];
+
+                    $abortedTestIsReported = true;
+                }
+            }
+
+            $this->openEnvelopeOfMember($unit, $member['test'], $stubs);
 
             // A test whose result never arrived is reported with the same
             // events that the sequential runner emits for a test whose child
             // process ended unexpectedly: the test is started, reported as
             // errored, and finished.
-            foreach ($member['stubs'] as $testMethod) {
-                if ($abortedByTimeLimit) {
-                    if ($abortedTestIsReported) {
-                        break;
-                    }
-
-                    $abortedTestIsReported = true;
-                }
-
+            foreach ($stubs as $testMethod) {
                 $this->emitter->testPreparationStarted($testMethod);
 
                 if (!$abortedByTimeLimit) {
@@ -903,29 +1137,188 @@ final class ResultAggregator
                 $this->emitter->testFinished($testMethod, 0);
             }
 
-            // The member whose envelopes the streamed frames left open is the
-            // one that was executing when the results stopped coming. Its
-            // envelopes are closed right after its remaining tests have been
-            // reported, so that the tests of the members that follow it are
-            // not nested inside them.
-            if ($innerOpenSuites !== [] && !$test instanceof TestCase && $test->name() === $innerOpenSuites[0]->name()) {
-                foreach (array_reverse($innerOpenSuites) as $innerSuite) {
-                    $this->emitter->testSuiteFinished($innerSuite);
+            $this->closeEnvelopesOfMember($unit, $member['test']);
+        }
+
+        $this->closeEnvelopesOf($unit);
+    }
+
+    /**
+     * Report every test of a part of a test class for which a method that is
+     * called before the first test of the test class failed, or skipped the
+     * test class. The part of the test class that precedes it has already
+     * reported its tests, so this cannot be reported for the test class as a
+     * whole (see eventsOfPart()).
+     */
+    private function reportTestsOfPart(WorkUnit $unit, BeforeFirstTestMethodErrored|BeforeFirstTestMethodFailed|TestSuiteSkipped $reason): void
+    {
+        assert($unit instanceof TestClassWorkUnit);
+
+        if (($this->shouldStop)()) {
+            return;
+        }
+
+        foreach ($this->membersWithUnreportedTestsOf($unit) as $member) {
+            $this->openEnvelopeOfMember($unit, $member['test'], $member['stubs']);
+
+            foreach ($member['stubs'] as $testMethod) {
+                $this->emitter->testPreparationStarted($testMethod);
+
+                if ($reason instanceof TestSuiteSkipped) {
+                    /** @var non-empty-string $skipMessage */
+                    $skipMessage = $reason->message();
+
+                    $this->emitter->testSkipped($testMethod, $skipMessage);
+                } elseif ($reason instanceof BeforeFirstTestMethodFailed) {
+                    $this->emitter->testFailed($testMethod, $reason->throwable(), null);
+                } else {
+                    $this->emitter->testErrored($testMethod, $reason->throwable());
                 }
 
-                $innerOpenSuites = [];
+                $this->emitter->testFinished($testMethod, 0);
             }
+
+            $this->closeEnvelopesOfMember($unit, $member['test']);
+        }
+    }
+
+    /**
+     * The members of the unit, each with those of its tests that were not
+     * already reported through the unit's forwarded streamed frames.
+     *
+     * @return list<array{test: DataProviderTestSuite|IterativeTestSuite|TestCase, stubs: list<TestMethod>}>
+     */
+    private function membersWithUnreportedTestsOf(TestClassWorkUnit $unit): array
+    {
+        $reported = [];
+
+        if (isset($this->forwardedReportedTests[$unit->index()])) {
+            $reported = $this->forwardedReportedTests[$unit->index()];
         }
 
-        foreach (array_reverse($innerOpenSuites) as $innerSuite) {
-            // @codeCoverageIgnoreStart
-            $this->emitter->testSuiteFinished($innerSuite);
-            // @codeCoverageIgnoreEnd
+        $members = [];
+
+        foreach ($unit->tests() as $test) {
+            $stubs = [];
+
+            $this->collectUnreportedLeavesOf($test, $reported, $stubs);
+
+            $members[] = ['test' => $test, 'stubs' => $stubs];
         }
 
-        $this->emitter->testSuiteFinished($classSuite);
+        return $members;
+    }
 
-        unset($this->forwardedReportedTests[$index], $this->forwardedOpenSuites[$index]);
+    /**
+     * Open the envelope of the unit's test class, unless the forwarded frames
+     * of the unit, or the part of the test class that precedes it, have
+     * already done that.
+     */
+    private function openTestClassEnvelopeOf(TestClassWorkUnit $unit): void
+    {
+        if (isset($this->forwardedOpenSuites[$unit->index()]) && $this->forwardedOpenSuites[$unit->index()] !== []) {
+            return;
+        }
+
+        if ($unit->part() !== null) {
+            $classSuite = $unit->part()->testSuite($unit->className());
+        } else {
+            $suite = FrameworkTestSuite::forTestClass($unit->className(), Facade::emitter());
+
+            foreach ($unit->tests() as $test) {
+                $suite->addTest($test);
+            }
+
+            $classSuite = TestSuiteBuilder::from($suite);
+        }
+
+        $this->emitter->testSuiteStarted($classSuite);
+
+        $this->forwardedOpenSuites[$unit->index()] = [$classSuite];
+    }
+
+    /**
+     * Open the envelope of a data provider method before those of its tests
+     * are reported that are in the given part of a test class, unless it is
+     * already open. The parts that follow may have tests of the same data
+     * provider method.
+     *
+     * The tests of a unit that is the whole of a test class are reported
+     * without this envelope when their worker did not get to run any of them.
+     *
+     * @param list<TestMethod> $stubs
+     */
+    private function openEnvelopeOfMember(TestClassWorkUnit $unit, DataProviderTestSuite|IterativeTestSuite|TestCase $member, array $stubs): void
+    {
+        if ($unit->part() === null || !$member instanceof DataProviderTestSuite || $stubs === []) {
+            return;
+        }
+
+        assert(isset($this->forwardedOpenSuites[$unit->index()]));
+
+        if (count($this->forwardedOpenSuites[$unit->index()]) > 1) {
+            return;
+        }
+
+        $testSuite = $unit->part()->testSuite($member->name());
+
+        $this->emitter->testSuiteStarted($testSuite);
+
+        $this->forwardedOpenSuites[$unit->index()][] = $testSuite;
+    }
+
+    /**
+     * Close the envelopes of a member of the unit once the last of its tests
+     * has been reported.
+     *
+     * The member whose envelopes the streamed frames left open is the one that
+     * was executing when the results stopped coming. Its envelopes are closed
+     * right after its remaining tests have been reported, so that the tests of
+     * the members that follow it are not nested inside them. The envelope of a
+     * data provider method that has tests in the next part of the test class
+     * is left open.
+     */
+    private function closeEnvelopesOfMember(TestClassWorkUnit $unit, DataProviderTestSuite|IterativeTestSuite|TestCase $member): void
+    {
+        assert(isset($this->forwardedOpenSuites[$unit->index()]));
+
+        $openSuites = $this->forwardedOpenSuites[$unit->index()];
+
+        if (count($openSuites) < 2 || $member instanceof TestCase || $member->name() !== $openSuites[1]->name()) {
+            return;
+        }
+
+        while (count($openSuites) > 1) {
+            $openSuite = $openSuites[array_key_last($openSuites)];
+
+            if ($unit->part() !== null && $unit->part()->isContinuedByNextPart($openSuite->name())) {
+                break;
+            }
+
+            $this->emitter->testSuiteFinished($openSuite);
+
+            array_pop($openSuites);
+        }
+
+        $this->forwardedOpenSuites[$unit->index()] = $openSuites;
+    }
+
+    /**
+     * Close the envelopes of the unit that are still open, unless the unit is a
+     * part of a test class: which envelopes are closed then depends on the
+     * parts that follow (see finishPart()).
+     */
+    private function closeEnvelopesOf(TestClassWorkUnit $unit): void
+    {
+        if ($unit->part() !== null) {
+            return;
+        }
+
+        assert(isset($this->forwardedOpenSuites[$unit->index()]));
+
+        $this->closeEnvelopes($this->forwardedOpenSuites[$unit->index()]);
+
+        $this->forwardedOpenSuites[$unit->index()] = [];
     }
 
     /**

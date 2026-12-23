@@ -41,6 +41,13 @@ use Throwable;
  * sequential run. The events the invocation emits are discarded by the
  * worker: the parent process emitted them when it built the suite.
  *
+ * When the tests of a test class are divided among workers, one worker may run
+ * more than one unit with tests of that test class. What its data providers
+ * provided for the first of these units is then used for the others as well: a
+ * sequential run invokes a data provider once per process, and invoking it
+ * again would repeat its side effects, defining a constant for instance, and
+ * defer the issues it triggers to its tests a second time.
+ *
  * What this asks of a data provider is that it provides the same data set
  * names in every process: a provider that keys its data sets by something
  * that differs between invocations — a random value, an object id, the time
@@ -65,6 +72,19 @@ final class WorkerDataProvider
     public function __construct(Emitter $emitter)
     {
         $this->emitter = $emitter;
+    }
+
+    /**
+     * What the data providers provided so far, for a unit whose events are
+     * emitted through the given emitter.
+     */
+    public function forUnitWithEmitter(Emitter $emitter): self
+    {
+        $dataProvider = new self($emitter);
+
+        $dataProvider->providedData = $this->providedData;
+
+        return $dataProvider;
     }
 
     /**

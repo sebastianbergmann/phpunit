@@ -24,6 +24,10 @@ use PHPUnit\Runner\TestRunHistory\TestRunHistoryId;
  * #[AfterClass]) and intra-class ordering are preserved when the unit is run by
  * a single worker.
  *
+ * The tests of a test class that is attributed with #[RunTestsInParallel] do
+ * not have to be kept together. They are divided into several units, each of
+ * which is a part of the test class (see TestClassDivider).
+ *
  * A member of the unit is either a single test case or a suite that must
  * travel as one atomic member: an IterativeTestSuite, which aggregates the
  * repetitions of a repeated test method or the attempts of a retried test
@@ -51,17 +55,32 @@ final readonly class TestClassWorkUnit implements WorkUnit
      * @var list<DataProviderTestSuite|IterativeTestSuite|TestCase>
      */
     private array $tests;
+    private ?TestClassPart $part;
 
     /**
      * @param non-negative-int                                        $index
      * @param class-string<TestCase>                                  $className
      * @param list<DataProviderTestSuite|IterativeTestSuite|TestCase> $tests
+     * @param ?TestClassPart                                          $part      null when the unit is the whole of the test class
      */
-    public function __construct(int $index, string $className, array $tests)
+    public function __construct(int $index, string $className, array $tests, ?TestClassPart $part = null)
     {
         $this->index     = $index;
         $this->className = $className;
         $this->tests     = $tests;
+        $this->part      = $part;
+    }
+
+    /**
+     * The same unit at another position in suite order: a test class that is
+     * divided takes up as many positions as it has parts, and the units that
+     * follow it have to make room for them.
+     *
+     * @param non-negative-int $index
+     */
+    public function withIndex(int $index): self
+    {
+        return new self($index, $this->className, $this->tests, $this->part);
     }
 
     /**
@@ -86,6 +105,15 @@ final readonly class TestClassWorkUnit implements WorkUnit
     public function tests(): array
     {
         return $this->tests;
+    }
+
+    /**
+     * What makes this unit a part of a test class whose tests are divided
+     * among workers, null when the unit is the whole of the test class.
+     */
+    public function part(): ?TestClassPart
+    {
+        return $this->part;
     }
 
     public function name(): string
