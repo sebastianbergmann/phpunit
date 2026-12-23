@@ -76,7 +76,7 @@ final class ExecutionOrderDependency implements Stringable
         return array_values(
             array_filter(
                 $dependencies,
-                static fn (self $d) => $d->isValid(),
+                static fn (self $d): bool => $d->isValid(),
             ),
         );
     }
@@ -90,7 +90,7 @@ final class ExecutionOrderDependency implements Stringable
     public static function mergeUnique(array $existing, array $additional): array
     {
         $existingTargets = array_map(
-            static fn (ExecutionOrderDependency $dependency) => $dependency->getTarget(),
+            static fn (ExecutionOrderDependency $dependency): string => $dependency->getTarget(),
             $existing,
         );
 

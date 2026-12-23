@@ -155,7 +155,7 @@ final class InvocationHandler
     {
         return array_any(
             $this->matchers,
-            static fn (Matcher $matcher) => $matcher->hasParametersRule(),
+            static fn (Matcher $matcher): bool => $matcher->hasParametersRule(),
         );
     }
 
