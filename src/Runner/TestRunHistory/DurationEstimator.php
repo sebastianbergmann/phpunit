@@ -10,6 +10,7 @@
 namespace PHPUnit\Runner\TestRunHistory;
 
 use function assert;
+use function class_exists;
 use function max;
 use PHPUnit\Framework\IterativeTestSuite;
 use PHPUnit\Framework\Reorderable;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\TestRunner\ProcessIsolation;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Framework\TestSuiteIterator;
 use PHPUnit\Runner\Filter\Factory;
+use PHPUnit\Runner\Parallel\Divisibility;
 use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\Parallel\WorkUnit;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
@@ -42,6 +44,7 @@ final class DurationEstimator
     private readonly ?Factory $filter;
     private readonly ProcessIsolation $processIsolation;
     private readonly Exclusivity $exclusivity;
+    private readonly Divisibility $divisibility;
 
     /**
      * @var positive-int
@@ -60,9 +63,17 @@ final class DurationEstimator
 
     /**
      * The duration of the unit of work that takes the longest: the tests of a
-     * test class, or a PHPT test, are run by a single worker.
+     * test class, or a PHPT test, are run by a single worker. The tests of a
+     * test class that is attributed with #[RunTestsInParallel] are divided
+     * among the workers: only its longest test has to be run by a single one.
      */
     private float $durationOfLongestUnit = 0.0;
+
+    /**
+     * The duration of the longest test of the current test class, with all of
+     * its repetitions or attempts.
+     */
+    private float $durationOfLongestTest = 0.0;
 
     /**
      * Tests that are run in a separate process are not run by a worker when
@@ -94,12 +105,13 @@ final class DurationEstimator
     /**
      * @param positive-int $numberOfWorkers
      */
-    public function __construct(TestRunHistory $testRunHistory, ?Factory $filter, ProcessIsolation $processIsolation, Exclusivity $exclusivity, int $numberOfWorkers)
+    public function __construct(TestRunHistory $testRunHistory, ?Factory $filter, ProcessIsolation $processIsolation, Exclusivity $exclusivity, Divisibility $divisibility, int $numberOfWorkers)
     {
         $this->testRunHistory   = $testRunHistory;
         $this->filter           = $filter;
         $this->processIsolation = $processIsolation;
         $this->exclusivity      = $exclusivity;
+        $this->divisibility     = $divisibility;
         $this->numberOfWorkers  = $numberOfWorkers;
     }
 
@@ -112,6 +124,7 @@ final class DurationEstimator
         $this->numberOfKnownTests               = 0;
         $this->numberOfTestsNotRunBefore        = 0;
         $this->durationOfLongestUnit            = 0.0;
+        $this->durationOfLongestTest            = 0.0;
         $this->numberOfTestsInSeparateProcesses = 0;
         $this->durationInMainProcess            = 0.0;
         $this->numberOfExclusiveTests           = 0;
@@ -149,7 +162,12 @@ final class DurationEstimator
             $iterator = $this->filter->factory($iterator, $testSuite);
         }
 
+        if ($testSuite->isForTestClass()) {
+            $this->durationOfLongestTest = 0.0;
+        }
+
         $duration                               = 0.0;
+        $durationOfHookMethods                  = 0.0;
         $numberOfKnownTestsBefore               = $this->numberOfKnownTests;
         $numberOfTestsInSeparateProcessesBefore = $this->numberOfTestsInSeparateProcesses;
         $numberOfExclusiveTestsBefore           = $this->numberOfExclusiveTests;
@@ -168,7 +186,9 @@ final class DurationEstimator
         // what is recorded for a test class is only spent when at least one
         // of its tests is run
         if ($testSuite->isForTestClass() && $this->numberOfKnownTests > $numberOfKnownTestsBefore) {
-            $duration += $this->testRunHistory->time(TestRunHistoryId::fromTestClass($testSuite->name()));
+            $durationOfHookMethods = $this->testRunHistory->time(TestRunHistoryId::fromTestClass($testSuite->name()));
+
+            $duration += $durationOfHookMethods;
         }
 
         // a test class that is run alone is not one of the units that the
@@ -183,6 +203,13 @@ final class DurationEstimator
 
         if ($testSuite->isForTestClass() && $this->numberOfTestsInSeparateProcesses > $numberOfTestsInSeparateProcessesBefore) {
             $this->durationInMainProcess += $duration;
+        } elseif ($testSuite->isForTestClass() && $this->isDivided($testSuite)) {
+            // the tests of the test class are divided among the workers, each
+            // of which calls the methods that are called before the first test
+            // and after the last test
+            $this->durationOfLongestUnit = max($durationOfLongestUnitBefore, $this->durationOfLongestTest + $durationOfHookMethods);
+
+            return $duration;
         }
 
         // the repetitions and the attempts of a PHPT test are run one after
@@ -191,7 +218,24 @@ final class DurationEstimator
             $this->durationOfLongestUnit = max($this->durationOfLongestUnit, $duration);
         }
 
+        if ($testSuite instanceof IterativeTestSuite) {
+            $this->durationOfLongestTest = max($this->durationOfLongestTest, $duration);
+        }
+
         return $duration;
+    }
+
+    private function isDivided(TestSuite $testSuite): bool
+    {
+        if ($this->numberOfWorkers === 1) {
+            return false;
+        }
+
+        $className = $testSuite->name();
+
+        assert(class_exists($className));
+
+        return $this->divisibility->isRequestedFor($className);
     }
 
     private function durationOfTest(Test $test): float
@@ -213,6 +257,8 @@ final class DurationEstimator
         if ($test instanceof PhptTestCase) {
             $this->durationOfLongestUnit = max($this->durationOfLongestUnit, $duration);
         }
+
+        $this->durationOfLongestTest = max($this->durationOfLongestTest, $duration);
 
         return $duration;
     }

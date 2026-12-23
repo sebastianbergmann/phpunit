@@ -78,6 +78,7 @@ use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Extension\ExtensionFacade;
 use PHPUnit\Runner\Filter\Factory;
 use PHPUnit\Runner\GarbageCollection\GarbageCollectionHandler;
+use PHPUnit\Runner\Parallel\Divisibility;
 use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\PhpConfiguration\PhpConfigurationChecker;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
@@ -1167,6 +1168,7 @@ final readonly class Application
             new TestSuiteFilterProcessor($this->emitter)->filter($configuration, $selectedTests),
             new ProcessIsolation($this->emitter),
             new Exclusivity,
+            new Divisibility,
             $configuration->numberOfParallelWorkers(),
         )->estimate($testSuite);
 
