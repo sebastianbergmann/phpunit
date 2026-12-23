@@ -26,9 +26,9 @@ use PHPUnit\Runner\TestRunHistory\TestRunHistory;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class TestSuiteSorter
+final readonly class TestSuiteSorter
 {
-    private readonly TestRunHistory $testRunHistory;
+    private TestRunHistory $testRunHistory;
 
     public function __construct(TestRunHistory $testRunHistory = new NullTestRunHistory)
     {

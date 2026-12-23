@@ -58,11 +58,11 @@ use Throwable;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class TestRunner
+final readonly class TestRunner
 {
-    private readonly Configuration $configuration;
-    private readonly Emitter $emitter;
-    private readonly RiskyTestChecks $riskyTestChecks;
+    private Configuration $configuration;
+    private Emitter $emitter;
+    private RiskyTestChecks $riskyTestChecks;
 
     /**
      * Whether PHPUnit's error handler handles the issues that are triggered

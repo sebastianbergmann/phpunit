@@ -38,12 +38,12 @@ use PHPUnit\Util\Sanitizer;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class Selector
+final readonly class Selector
 {
-    private readonly TestImpactDataFile $testImpactDataFile;
-    private readonly Provenance $provenance;
-    private readonly TestRunHistory $testRunHistory;
-    private readonly PathHasher $hasher;
+    private TestImpactDataFile $testImpactDataFile;
+    private Provenance $provenance;
+    private TestRunHistory $testRunHistory;
+    private PathHasher $hasher;
 
     /**
      * @param Provenance $provenance where what this test run records comes from
