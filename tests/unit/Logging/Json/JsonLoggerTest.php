@@ -65,6 +65,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\Invocation;
@@ -784,7 +785,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 $info,
                 $test,
                 new Throwable(
-                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    ExpectationFailedException::class,
                     'message that is long',
                     'message that is long',
                     "FooTest.php:1\nFoo.php:2\nBar.php:3\n",
@@ -879,7 +880,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                 $this->telemetryInfo(),
                 $this->testValueObject(),
                 new Throwable(
-                    'PHPUnit\\Framework\\ExpectationFailedException',
+                    ExpectationFailedException::class,
                     'message',
                     'message',
                     "FooTest.php:1\nFoo.php:2\n",
@@ -1028,7 +1029,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     'FooTest::testOne#name',
                 ],
                 'throwable' => [
-                    'class' => 'PHPUnit\Framework\ExpectationFailedException',
+                    'class' => ExpectationFailedException::class,
                     'type'  => 'assertion',
                 ],
                 'message' => 'message',
@@ -1127,7 +1128,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     $this->telemetryInfo(),
                     $this->testValueObject(),
                     new Throwable(
-                        'PHPUnit\Framework\ExpectationFailedException',
+                        ExpectationFailedException::class,
                         'message',
                         'message',
                         $frame . "\n",
@@ -1751,7 +1752,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
                     TestDataCollection::fromArray([]),
                 ),
                 new Throwable(
-                    'PHPUnit\Framework\ExpectationFailedException',
+                    ExpectationFailedException::class,
                     'message',
                     'message',
                     "/path/to/project/src/Foo.php:20\n/path/to/project-two/src/Bar.php:30\n/path/to/project/tests/FooTest.php:10\n",
@@ -1881,7 +1882,7 @@ final class JsonLoggerTest extends AbstractEventTestCase
             $this->telemetryInfo(),
             $test,
             new Throwable(
-                'PHPUnit\Framework\ExpectationFailedException',
+                ExpectationFailedException::class,
                 $message,
                 $message,
                 "FooTest.php:1\n",
