@@ -45,14 +45,14 @@ use SebastianBergmann\CodeCoverage\Test\Target\TargetCollection;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class TestImpactDataFromCoverageTargets
+final readonly class TestImpactDataFromCoverageTargets
 {
     /**
      * @phpstan-ignore property.internalClass
      */
-    private readonly Mapper $mapper;
-    private readonly CodeCoverageMetadataApi $metadata;
-    private readonly Fixtures $fixtures;
+    private Mapper $mapper;
+    private CodeCoverageMetadataApi $metadata;
+    private Fixtures $fixtures;
 
     /**
      * @param ?non-empty-string $staticAnalysisCacheDirectory

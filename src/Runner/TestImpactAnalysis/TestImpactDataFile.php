@@ -80,14 +80,14 @@ use PHPUnit\Util\Sanitizer;
  *
  * @phpstan-type VersionType array{0: int, 1: non-empty-string}
  */
-final class TestImpactDataFile
+final readonly class TestImpactDataFile
 {
     private const int VERSION             = 10;
     private const string DEFAULT_FILENAME = 'test-impact-data';
-    private readonly string $filename;
-    private readonly BaseDirectory $baseDirectory;
-    private readonly Assumptions $assumptions;
-    private readonly PathHasher $hasher;
+    private string $filename;
+    private BaseDirectory $baseDirectory;
+    private Assumptions $assumptions;
+    private PathHasher $hasher;
 
     public function __construct(string $filepath, BaseDirectory $baseDirectory, Assumptions $assumptions, ?PathHasher $hasher = null)
     {

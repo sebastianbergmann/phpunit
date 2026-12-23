@@ -20,9 +20,9 @@ use PHPUnit\TextUI\Configuration\Configuration;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class TestRunner
+final readonly class TestRunner
 {
-    private readonly Event\Emitter $emitter;
+    private Event\Emitter $emitter;
 
     public function __construct(Event\Emitter $emitter)
     {

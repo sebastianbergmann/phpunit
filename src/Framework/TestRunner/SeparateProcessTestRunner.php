@@ -41,9 +41,9 @@ use Throwable;
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
  */
-final class SeparateProcessTestRunner
+final readonly class SeparateProcessTestRunner
 {
-    private readonly Emitter $emitter;
+    private Emitter $emitter;
 
     public function __construct(Emitter $emitter)
     {
