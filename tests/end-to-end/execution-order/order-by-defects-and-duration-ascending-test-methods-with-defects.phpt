@@ -1,20 +1,16 @@
 --TEST--
 Order by defects,duration-ascending (with test run history): the duration sort discards the defect hoist that precedes it
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
-$testRunHistoryFile = sys_get_temp_dir() . '/test-run-history';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-if (file_exists($testRunHistoryFile)) {
-    unlink($testRunHistoryFile);
-}
+$cacheDirectory = create_temporary_directory();
 
-copy(__DIR__ . '/fixture/test-methods-with-defects/test-run-history', $testRunHistoryFile);
+copy(__DIR__ . '/fixture/test-methods-with-defects/test-run-history', $cacheDirectory . '/test-run-history');
 
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--cache-directory';
-$_SERVER['argv'][] = sys_get_temp_dir();
+$_SERVER['argv'][] = $cacheDirectory;
 $_SERVER['argv'][] = '--order-by';
 $_SERVER['argv'][] = 'defects,duration-ascending';
 $_SERVER['argv'][] = '--debug';
@@ -23,8 +19,6 @@ $_SERVER['argv'][] = __DIR__ . '/fixture/test-methods-with-defects';
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
-
-unlink($testRunHistoryFile);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

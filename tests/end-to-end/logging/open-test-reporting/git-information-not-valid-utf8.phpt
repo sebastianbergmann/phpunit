@@ -12,7 +12,7 @@ use function PHPUnit\TestFixture\validate_and_print;
 require __DIR__ . '/../../../bootstrap.php';
 require __DIR__ . '/validate_and_print.php';
 
-$repository = sys_get_temp_dir() . '/phpunit-otr-git-information-not-valid-utf8';
+$repository = sys_get_temp_dir() . '/phpunit-otr-git-information-not-valid-utf8-' . getmypid();
 
 exec('rm -rf ' . escapeshellarg($repository));
 mkdir($repository);

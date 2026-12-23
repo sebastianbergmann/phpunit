@@ -1,28 +1,22 @@
 --TEST--
 executionOrder="duration-ascending,defects" in phpunit.xml (with test run history): Test methods with dependencies and defects
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
-$testRunHistoryFile = sys_get_temp_dir() . '/test-run-history';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-if (file_exists($testRunHistoryFile)) {
-    unlink($testRunHistoryFile);
-}
+$cacheDirectory = create_temporary_directory();
 
-copy(__DIR__ . '/fixture/xml-duration-ascending-defects/test-run-history', $testRunHistoryFile);
+copy(__DIR__ . '/fixture/xml-duration-ascending-defects/test-run-history', $cacheDirectory . '/test-run-history');
 
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/fixture/xml-duration-ascending-defects/phpunit.xml';
 $_SERVER['argv'][] = '--cache-directory';
-$_SERVER['argv'][] = sys_get_temp_dir();
+$_SERVER['argv'][] = $cacheDirectory;
 $_SERVER['argv'][] = '--debug';
 
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
-
-unlink($testRunHistoryFile);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

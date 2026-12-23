@@ -2,9 +2,9 @@
 Order by test size ascending: PHPT test, which has no size, and test class that has a size
 --FILE--
 <?php declare(strict_types=1);
-$sandbox = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-@mkdir($sandbox);
+$sandbox = create_temporary_directory();
 
 /*
  * The PHPT test is written to a directory of its own so that it is not
@@ -34,12 +34,6 @@ $_SERVER['argv'][] = __DIR__ . '/fixture/test-classes-with-different-sizes/UnitT
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
---CLEAN--
-<?php declare(strict_types=1);
-$sandbox = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
-
-unlink($sandbox . '/test.phpt');
-rmdir($sandbox);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

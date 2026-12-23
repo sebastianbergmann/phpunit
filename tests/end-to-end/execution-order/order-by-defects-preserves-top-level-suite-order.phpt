@@ -1,28 +1,22 @@
 --TEST--
 Order by defects (with test run history): Top-level testsuite order is preserved when child suites contain equally-weighted defects
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
-$testRunHistoryFile = sys_get_temp_dir() . '/test-run-history';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-if (file_exists($testRunHistoryFile)) {
-    unlink($testRunHistoryFile);
-}
+$cacheDirectory = create_temporary_directory();
 
-copy(__DIR__ . '/fixture/two-suites-with-defects/test-run-history', $testRunHistoryFile);
+copy(__DIR__ . '/fixture/two-suites-with-defects/test-run-history', $cacheDirectory . '/test-run-history');
 
 $_SERVER['argv'][] = '--configuration';
 $_SERVER['argv'][] = __DIR__ . '/fixture/two-suites-with-defects/phpunit.xml';
 $_SERVER['argv'][] = '--cache-directory';
-$_SERVER['argv'][] = sys_get_temp_dir();
+$_SERVER['argv'][] = $cacheDirectory;
 $_SERVER['argv'][] = '--debug';
 
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
-
-unlink($testRunHistoryFile);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

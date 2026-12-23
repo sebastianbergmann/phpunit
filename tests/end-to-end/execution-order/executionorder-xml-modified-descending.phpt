@@ -2,10 +2,10 @@
 executionOrder="modified-descending" in phpunit.xml: Suite with test classes whose files were modified at different times
 --FILE--
 <?php declare(strict_types=1);
-$fixtures = __DIR__ . '/fixture/test-classes-with-different-modification-times';
-$sandbox  = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-@mkdir($sandbox);
+$fixtures = __DIR__ . '/fixture/test-classes-with-different-modification-times';
+$sandbox  = create_temporary_directory();
 
 /*
  * The modification time of a file in a working copy is the time it was checked
@@ -45,15 +45,6 @@ $_SERVER['argv'][] = '--debug';
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
---CLEAN--
-<?php declare(strict_types=1);
-$sandbox = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
-
-foreach (glob($sandbox . '/*') as $file) {
-    unlink($file);
-}
-
-rmdir($sandbox);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

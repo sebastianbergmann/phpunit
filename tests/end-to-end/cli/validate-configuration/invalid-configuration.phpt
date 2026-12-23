@@ -1,13 +1,13 @@
 --TEST--
 phpunit --validate-configuration with invalid configuration file
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
+require_once __DIR__ . '/../../../_files/create_temporary_directory.php';
+
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--validate-configuration';
 
-chdir(sys_get_temp_dir());
+chdir(create_temporary_directory());
 copy(__DIR__ . '/_files/invalid/phpunit.xml', 'phpunit.xml');
 
 require_once __DIR__ . '/../../../bootstrap.php';
@@ -23,6 +23,3 @@ XML configuration file %sphpunit.xml does not validate against the PHPUnit %s sc
 
   Line %d:
   - %s
---CLEAN--
-<?php declare(strict_types=1);
-unlink(sys_get_temp_dir() . '/phpunit.xml');

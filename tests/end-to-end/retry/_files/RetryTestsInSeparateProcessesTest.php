@@ -11,8 +11,8 @@ namespace PHPUnit\TestFixture\Retry;
 
 use function file_get_contents;
 use function file_put_contents;
+use function getenv;
 use function is_file;
-use function sys_get_temp_dir;
 use PHPUnit\Framework\Attributes\Retry;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +23,7 @@ final class RetryTestsInSeparateProcessesTest extends TestCase
     #[Retry(2)]
     public function testOne(): void
     {
-        $file  = sys_get_temp_dir() . '/phpunit-retry-tests-in-separate-processes-test.counter';
+        $file  = getenv('PHPUNIT_TEST_COUNTER');
         $count = 0;
 
         if (is_file($file)) {

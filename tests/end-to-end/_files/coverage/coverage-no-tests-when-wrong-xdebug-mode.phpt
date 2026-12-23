@@ -9,9 +9,9 @@ if (!extension_loaded('xdebug')) {
 XDEBUG_MODE=debug
 --FILE--
 <?php declare(strict_types=1);
-$cacheDirectory = sys_get_temp_dir() . '/phpunit-coverage-wrong-xdebug-mode';
+require_once __DIR__ . '/../../../_files/create_temporary_directory.php';
 
-@mkdir($cacheDirectory, 0777, true);
+$cacheDirectory = create_temporary_directory();
 
 $_SERVER['argv'][] = '--cache-directory';
 $_SERVER['argv'][] = $cacheDirectory;

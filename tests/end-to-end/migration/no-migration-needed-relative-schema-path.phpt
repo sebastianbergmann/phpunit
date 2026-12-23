@@ -1,13 +1,13 @@
 --TEST--
 Configuration migration is not possible when the configuration file uses a relative schema path and validates against the current schema
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
+
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--migrate-configuration';
 
-chdir(sys_get_temp_dir());
+chdir(create_temporary_directory());
 copy(__DIR__ . '/_files/no-migration-needed-relative-schema-path/phpunit.xml', 'phpunit.xml');
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -18,7 +18,3 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Migration of %s failed:
 The file does not need to be migrated
---CLEAN--
-<?php declare(strict_types=1);
-unlink(sys_get_temp_dir() . '/phpunit.xml');
-unlink(sys_get_temp_dir() . '/phpunit.xml.bak');

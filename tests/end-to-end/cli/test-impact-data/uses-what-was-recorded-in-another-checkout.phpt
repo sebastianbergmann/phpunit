@@ -4,9 +4,9 @@ What was recorded in one checkout of a project is used in another checkout of it
 test-impact-data
 --FILE--
 <?php declare(strict_types=1);
-require __DIR__ . '/../../../_files/delete_directory.php';
+require __DIR__ . '/../../../_files/create_temporary_directory.php';
 
-$checkouts       = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-uses-what-was-recorded-in-another-checkout';
+$checkouts       = create_temporary_directory();
 $checkout        = $checkouts . DIRECTORY_SEPARATOR . 'runner-a' . DIRECTORY_SEPARATOR . 'project';
 $anotherCheckout = $checkouts . DIRECTORY_SEPARATOR . 'runner-b' . DIRECTORY_SEPARATOR . 'project';
 
@@ -59,8 +59,6 @@ function run(string $checkout, array $additionalArguments = []): void
     }
 }
 
-delete_directory($checkouts);
-
 mkdir($checkout, 0777, true);
 
 foreach (['phpunit-fixture-directory.xml', 'fixture-directory', 'src', 'tests-that-use-a-fixture-directory', 'vendor'] as $entry) {
@@ -86,11 +84,6 @@ file_put_contents($anotherCheckout . DIRECTORY_SEPARATOR . 'fixture-directory' .
 print PHP_EOL . 'A file in the fixture directory changed:' . PHP_EOL;
 
 run($anotherCheckout, ['--only-impacted']);
---CLEAN--
-<?php declare(strict_types=1);
-require __DIR__ . '/../../../_files/delete_directory.php';
-
-delete_directory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-uses-what-was-recorded-in-another-checkout');
 --EXPECT--
 OK (2 tests, 2 assertions)
 

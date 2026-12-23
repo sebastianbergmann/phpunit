@@ -2,11 +2,11 @@
 Code units in the PHPUnit\ or SebastianBergmann\ namespace that do not belong to PHPUnit or one of its dependencies, or whose source file does not exist, are not preloaded
 --FILE--
 <?php declare(strict_types=1);
-$vendorDirectory = sys_get_temp_dir() . '/phpunit-preload-fixture/vendor';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-if (!is_dir($vendorDirectory . '/composer')) {
-    mkdir($vendorDirectory . '/composer', 0777, true);
-}
+$vendorDirectory = create_temporary_directory() . '/vendor';
+
+mkdir($vendorDirectory . '/composer', 0777, true);
 
 file_put_contents(
     $vendorDirectory . '/autoload.php',
@@ -52,16 +52,6 @@ print stream_get_contents($pipes[2]);
 fclose($pipes[2]);
 
 proc_close($process);
---CLEAN--
-<?php declare(strict_types=1);
-$directory = sys_get_temp_dir() . '/phpunit-preload-fixture';
-
-@unlink($directory . '/vendor/composer/autoload_classmap.php');
-@unlink($directory . '/vendor/autoload.php');
-@unlink($directory . '/vendor/Foo.php');
-@rmdir($directory . '/vendor/composer');
-@rmdir($directory . '/vendor');
-@rmdir($directory);
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 

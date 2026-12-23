@@ -2,9 +2,9 @@
 Order by modification time descending: Suite with PHPT tests whose files were modified at different times
 --FILE--
 <?php declare(strict_types=1);
-$sandbox = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-@mkdir($sandbox);
+$sandbox = create_temporary_directory();
 
 /*
  * A PHPT test is its file, so the fixtures are written to a directory of their
@@ -43,15 +43,6 @@ $_SERVER['argv'][] = $sandbox;
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
---CLEAN--
-<?php declare(strict_types=1);
-$sandbox = sys_get_temp_dir() . '/' . basename(__FILE__, '.phpt');
-
-foreach (glob($sandbox . '/*.phpt') as $file) {
-    unlink($file);
-}
-
-rmdir($sandbox);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

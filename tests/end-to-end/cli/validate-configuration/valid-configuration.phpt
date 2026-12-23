@@ -1,13 +1,13 @@
 --TEST--
 phpunit --validate-configuration with valid configuration file
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
+require_once __DIR__ . '/../../../_files/create_temporary_directory.php';
+
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--validate-configuration';
 
-chdir(sys_get_temp_dir());
+chdir(create_temporary_directory());
 copy(__DIR__ . '/_files/valid/phpunit.xml', 'phpunit.xml');
 
 require_once __DIR__ . '/../../../bootstrap.php';
@@ -17,6 +17,3 @@ require_once __DIR__ . '/../../../bootstrap.php';
 PHPUnit %s by Sebastian Bergmann and contributors.
 
 XML configuration file %sphpunit.xml is valid
---CLEAN--
-<?php declare(strict_types=1);
-unlink(sys_get_temp_dir() . '/phpunit.xml');

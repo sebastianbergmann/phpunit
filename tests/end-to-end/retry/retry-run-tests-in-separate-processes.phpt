@@ -2,7 +2,9 @@
 #[Retry] in combination with #[RunTestsInSeparateProcesses] retries the test in a new process
 --FILE--
 <?php declare(strict_types=1);
-@unlink(sys_get_temp_dir() . '/phpunit-retry-tests-in-separate-processes-test.counter');
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
+
+putenv('PHPUNIT_TEST_COUNTER=' . create_temporary_directory() . '/counter');
 
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
@@ -12,9 +14,6 @@ $_SERVER['argv'][] = __DIR__ . '/_files/RetryTestsInSeparateProcessesTest.php';
 require __DIR__ . '/../../bootstrap.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
---CLEAN--
-<?php declare(strict_types=1);
-@unlink(sys_get_temp_dir() . '/phpunit-retry-tests-in-separate-processes-test.counter');
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
 Test Runner Configured

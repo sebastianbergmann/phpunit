@@ -2,9 +2,9 @@
 --repeat works with --order-by=defects
 --FILE--
 <?php declare(strict_types=1);
-$cacheDirectory = sys_get_temp_dir() . '/phpunit-repeat-order-by-defects';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-@mkdir($cacheDirectory, 0777, true);
+$cacheDirectory = create_temporary_directory();
 
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--cache-directory';

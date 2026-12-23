@@ -7,9 +7,11 @@ phpunit --generate-configuration uses the XSD of PHPUnit installed with Composer
 
 --FILE--
 <?php declare(strict_types=1);
-$directory = sys_get_temp_dir() . '/phpunit-generate-configuration-with-composer-install';
+require_once __DIR__ . '/../../../_files/create_temporary_directory.php';
 
-@mkdir($directory . '/vendor/phpunit/phpunit', 0777, true);
+$directory = create_temporary_directory();
+
+mkdir($directory . '/vendor/phpunit/phpunit', 0777, true);
 touch($directory . '/vendor/phpunit/phpunit/phpunit.xsd');
 
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
@@ -39,13 +41,3 @@ Generated phpunit.xml in %s.
 Make sure to exclude the .phpunit.cache directory from version control.
 
 Schema location: vendor/phpunit/phpunit/phpunit.xsd
---CLEAN--
-<?php declare(strict_types=1);
-$directory = sys_get_temp_dir() . '/phpunit-generate-configuration-with-composer-install';
-
-@unlink($directory . '/phpunit.xml');
-@unlink($directory . '/vendor/phpunit/phpunit/phpunit.xsd');
-@rmdir($directory . '/vendor/phpunit/phpunit');
-@rmdir($directory . '/vendor/phpunit');
-@rmdir($directory . '/vendor');
-@rmdir($directory);

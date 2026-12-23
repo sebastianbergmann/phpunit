@@ -1,13 +1,13 @@
 --TEST--
 Configuration migration from PHPUnit 10.0 format works
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
+
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--migrate-configuration';
 
-chdir(sys_get_temp_dir());
+chdir(create_temporary_directory());
 copy(__DIR__ . '/_files/migration-from-100/phpunit-10.0.xml', 'phpunit.xml');
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -18,7 +18,3 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Created backup:         %sphpunit.xml.bak
 Migrated configuration: %sphpunit.xml
---CLEAN--
-<?php declare(strict_types=1);
-unlink(sys_get_temp_dir() . '/phpunit.xml');
-unlink(sys_get_temp_dir() . '/phpunit.xml.bak');

@@ -5,7 +5,7 @@
 require __DIR__ . '/../../bootstrap.php';
 require __DIR__ . '/_files/git-repository.php';
 
-$directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-random-seed-from-git-commit-without-commit';
+$directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-random-seed-from-git-commit-without-commit-' . getmypid();
 
 removeDirectory($directory);
 mkdir($directory);
@@ -23,11 +23,9 @@ $_SERVER['argv'][] = '--random-seed-from-git-commit';
 $_SERVER['argv'][] = __DIR__ . '/_files/RandomNumberTest.php';
 
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
---CLEAN--
-<?php declare(strict_types=1);
-require __DIR__ . '/_files/git-repository.php';
 
-removeDirectory(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit-random-seed-from-git-commit-without-commit');
+chdir(__DIR__);
+removeDirectory($directory);
 --EXPECTF--
 PHPUnit %s by Sebastian Bergmann and contributors.
 

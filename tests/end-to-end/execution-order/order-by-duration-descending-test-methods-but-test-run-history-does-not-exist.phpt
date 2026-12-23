@@ -1,18 +1,14 @@
 --TEST--
 Order by duration descending (without test run history, test methods)
---CONFLICTS--
-all
 --FILE--
 <?php declare(strict_types=1);
-$testRunHistoryFile = sys_get_temp_dir() . '/test-run-history';
+require_once __DIR__ . '/../../_files/create_temporary_directory.php';
 
-if (file_exists($testRunHistoryFile)) {
-    unlink($testRunHistoryFile);
-}
+$cacheDirectory = create_temporary_directory();
 
 $_SERVER['argv'][] = '--no-configuration';
 $_SERVER['argv'][] = '--cache-directory';
-$_SERVER['argv'][] = sys_get_temp_dir();
+$_SERVER['argv'][] = $cacheDirectory;
 $_SERVER['argv'][] = '--order-by';
 $_SERVER['argv'][] = 'duration-descending';
 $_SERVER['argv'][] = '--debug';
