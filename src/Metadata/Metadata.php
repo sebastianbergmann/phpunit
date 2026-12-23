@@ -807,6 +807,14 @@ abstract readonly class Metadata
     /**
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
+    public static function runTestsInParallel(): RunTestsInParallel
+    {
+        return new RunTestsInParallel(Level::CLASS_LEVEL);
+    }
+
+    /**
+     * @internal This method is not covered by the backward compatibility promise for PHPUnit
+     */
     public static function runTestsInSeparateProcesses(): RunTestsInSeparateProcesses
     {
         return new RunTestsInSeparateProcesses(Level::CLASS_LEVEL);
@@ -1329,6 +1337,14 @@ abstract readonly class Metadata
      * @phpstan-assert-if-true RunInSeparateProcess $this
      */
     public function isRunInSeparateProcess(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @phpstan-assert-if-true RunTestsInParallel $this
+     */
+    public function isRunTestsInParallel(): bool
     {
         return false;
     }
