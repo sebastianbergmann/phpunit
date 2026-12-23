@@ -272,12 +272,14 @@ final readonly class Application
              * worthwhile once it is known that tests are going to be run.
              *
              * The code of PHPUnit is preloaded after the code coverage driver
-             * that records what is executed outside of the tests was started:
-             * the driver only leaves out code that was compiled after it was
-             * told which code is first-party code, and the code of PHPUnit is
-             * executed between the tests, where it would otherwise be collected
-             * only to be discarded.
+             * was created, and, when what is executed outside of the tests is
+             * recorded, started: the driver only leaves out code that was
+             * compiled after it was told which code is first-party code, and
+             * the code of PHPUnit is executed during and between the tests,
+             * where it would otherwise be collected only to be discarded.
              */
+            CodeCoverage::instance()->createDriverForCodeCoverageReport($configuration, CodeCoverageFilterRegistry::instance());
+
             Preloader::preload();
 
             $this->reportTestRunThatDoesNotReachItsEndUsing(

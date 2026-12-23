@@ -277,6 +277,46 @@ final class CodeCoverage
     }
 
     /**
+     * The code coverage driver only leaves out code that was compiled after it
+     * was told which code is first-party code. This is why the driver that is
+     * used when a code coverage report is requested is created before the code
+     * of PHPUnit is preloaded.
+     *
+     * Nothing is said about a code coverage driver that is not available or
+     * about a source filter that matches no files: init() does that. It also
+     * creates the code coverage driver when that is not possible yet, because
+     * it is configured by the name of a class that can only be loaded once the
+     * bootstrap script has registered an autoloader, or when it is not known
+     * yet that it is needed, because an extension requires it.
+     */
+    public function createDriverForCodeCoverageReport(Configuration $configuration, CodeCoverageFilterRegistry $codeCoverageFilterRegistry): void
+    {
+        if ($this->driver !== null || !$configuration->hasCoverageReport()) {
+            return;
+        }
+
+        $codeCoverageFilterRegistry->init($configuration);
+
+        $filter = $codeCoverageFilterRegistry->get();
+
+        if ($filter->isEmpty()) {
+            return;
+        }
+
+        $driverClass = null;
+
+        if ($configuration->hasCoverageDriver()) {
+            $driverClass = $configuration->coverageDriver();
+        }
+
+        try {
+            $this->driver = (new CodeCoverageDriverFactory)->create($filter, $configuration->branchCoverage(), $configuration->pathCoverage(), $driverClass);
+        } catch (CodeCoverageDriverException|CodeCoverageException) {
+            return;
+        }
+    }
+
+    /**
      * What is executed outside of the tests is recorded from as early as
      * possible: before the bootstrap script is loaded, when the code coverage
      * driver is available then. A code coverage driver that is configured
@@ -655,21 +695,31 @@ final class CodeCoverage
 
         assert($this->codeCoverage !== null);
 
+        $this->collecting = true;
+
+        $this->timer()->start();
+
+        /*
+         * Starting the code coverage driver must be the last thing that is done
+         * here: this class is loaded before the code coverage driver can be told
+         * which code is first-party code. What is executed here after the code
+         * coverage driver was started is therefore not left out by it, and
+         * Xdebug 3.6.0alpha1 crashes when a branch is reached in a function that
+         * was called before the collection of path coverage was started again.
+         */
         if ($this->collectForTestImpactDataOnly) {
             assert($this->driver !== null);
 
             /** @phpstan-ignore method.internalClass */
             $this->driver->start();
-        } else {
-            $this->codeCoverage->start(
-                $test->valueObjectForEvents()->id(),
-                $this->sizeOf($test),
-            );
+
+            return;
         }
 
-        $this->collecting = true;
-
-        $this->timer()->start();
+        $this->codeCoverage->start(
+            $test->valueObjectForEvents()->id(),
+            $this->sizeOf($test),
+        );
     }
 
     /**

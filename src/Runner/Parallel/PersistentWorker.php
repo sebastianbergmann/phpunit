@@ -11,6 +11,7 @@ namespace PHPUnit\Runner\Parallel;
 
 use const LOCK_EX;
 use const LOCK_UN;
+use const PHP_EOL;
 use function array_is_list;
 use function assert;
 use function bin2hex;
@@ -45,6 +46,7 @@ use PHPUnit\Framework\ProcessIsolationException;
 use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestRunner\ChildProcessBootstrap;
 use PHPUnit\Runner\CodeCoverage;
+use PHPUnit\Runner\Preloader;
 use PHPUnit\Runner\TestSuiteLoader;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
 use PHPUnit\Util\PHP\CommandLineIniSettings;
@@ -1057,8 +1059,18 @@ final class PersistentWorker
         $beforeBootstrap = '';
 
         if (CodeCoverage::instance()->isRecordingTestImpactData()) {
-            $beforeBootstrap = '\\' . CodeCoverage::class . '::instance()->startRecordingWhatIsExecutedOutsideOfTests(ConfigurationRegistry::get(), \\' . CodeCoverageFilterRegistry::class . '::instance());';
+            $beforeBootstrap = '\\' . CodeCoverage::class . '::instance()->startRecordingWhatIsExecutedOutsideOfTests(ConfigurationRegistry::get(), \\' . CodeCoverageFilterRegistry::class . '::instance());' . PHP_EOL;
         }
+
+        // The code of PHPUnit is preloaded after the code coverage driver was
+        // created, as it is in the main process: the driver only leaves out
+        // code that was compiled after it was told which code is first-party
+        // code.
+        if (CodeCoverage::instance()->isActive()) {
+            $beforeBootstrap .= '\\' . CodeCoverage::class . '::instance()->createDriverForCodeCoverageReport(ConfigurationRegistry::get(), \\' . CodeCoverageFilterRegistry::class . '::instance());' . PHP_EOL;
+        }
+
+        $beforeBootstrap .= '\\' . Preloader::class . '::preload();';
 
         if (CodeCoverage::instance()->testRunConsistsOfASingleTest()) {
             $testRunConsistsOfASingleTest = 'true';
