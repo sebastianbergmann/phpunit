@@ -14,6 +14,7 @@ use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\DataProviderTestSuite;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\Filter\Factory;
@@ -26,6 +27,7 @@ use PHPUnit\TestFixture\ParallelWorker\WorkerSecondTest;
 use PHPUnit\TestFixture\ParallelWorker\WorkerSmallTest;
 
 #[CoversClass(TestClassWorkUnit::class)]
+#[UsesClass(TestClassPart::class)]
 #[Small]
 final class TestClassWorkUnitTest extends TestCase
 {
@@ -44,6 +46,32 @@ final class TestClassWorkUnitTest extends TestCase
     public function testHasIndex(): void
     {
         $this->assertSame(3, $this->unit()->index());
+    }
+
+    public function testCanBeMovedToAnotherIndex(): void
+    {
+        $part = new TestClassPart([], [], true, false);
+        $unit = new TestClassWorkUnit(3, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')], $part);
+
+        $moved = $unit->withIndex(5);
+
+        $this->assertSame(5, $moved->index());
+        $this->assertSame($unit->className(), $moved->className());
+        $this->assertSame($unit->tests(), $moved->tests());
+        $this->assertSame($part, $moved->part());
+        $this->assertSame(3, $unit->index());
+    }
+
+    public function testIsTheWholeOfItsTestClassByDefault(): void
+    {
+        $this->assertNull($this->unit()->part());
+    }
+
+    public function testCanBePartOfItsTestClass(): void
+    {
+        $part = new TestClassPart([], [], true, false);
+
+        $this->assertSame($part, new TestClassWorkUnit(3, WorkerFirstTest::class, [], $part)->part());
     }
 
     public function testHasClassName(): void

@@ -52,6 +52,22 @@ final class WorkerDataProviderTest extends TestCase
         $this->assertSame($invocations + 1, WorkerDataProvidedTest::$namedProviderInvocations);
     }
 
+    public function testDoesNotInvokeTheDataProviderOfATestMethodAgainForAnotherUnit(): void
+    {
+        $dataProvider = $this->dataProvider();
+
+        $invocations = WorkerDataProvidedTest::$namedProviderInvocations;
+
+        $dataProvider->dataSet(WorkerDataProvidedTest::class, 'testWithNamedDataSets', 'first data set');
+
+        $this->assertSame(
+            [2],
+            $dataProvider->forUnitWithEmitter($this->createStub(Emitter::class))->dataSet(WorkerDataProvidedTest::class, 'testWithNamedDataSets', 'second data set'),
+        );
+
+        $this->assertSame($invocations + 1, WorkerDataProvidedTest::$namedProviderInvocations);
+    }
+
     public function testCannotProvideADataSetThatTheDataProviderDoesNotProvide(): void
     {
         $this->expectException(WorkerException::class);

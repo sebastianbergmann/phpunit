@@ -707,6 +707,7 @@ final class PersistentWorker
             'file'              => $file,
             'className'         => $unit->className(),
             'tests'             => $tests,
+            'isPart'            => $unit->part() !== null,
             'offsetSeconds'     => $offset[0],
             'offsetNanoseconds' => $offset[1],
             'resultFile'        => $resultFile,

@@ -184,6 +184,28 @@ function __phpunit_worker_unit_is_to_be_halted(string $haltFile, string $lockFil
     return __phpunit_worker_parent_process_is_gone($lockFile);
 }
 
+// The data providers of a unit are invoked once per unit. The tests of a test
+// class that is attributed with #[RunTestsInParallel] are divided into several
+// units, however, and a worker may run more than one of them. What the data
+// providers of such a test class provided is therefore kept for as long as the
+// worker lives (see WorkerDataProvider).
+function __phpunit_worker_data_provider(string $className, bool $isPart): WorkerDataProvider
+{
+    static $dataProviders = [];
+
+    if (!$isPart) {
+        return new WorkerDataProvider(Facade::emitter());
+    }
+
+    if (isset($dataProviders[$className])) {
+        $dataProviders[$className] = $dataProviders[$className]->forUnitWithEmitter(Facade::emitter());
+    } else {
+        $dataProviders[$className] = new WorkerDataProvider(Facade::emitter());
+    }
+
+    return $dataProviders[$className];
+}
+
 function __phpunit_worker_run_unit(array $command, array $extensionSubscribers, string $lockFile): string
 {
     $dispatcher = Facade::instance()->initForIsolation(
@@ -311,7 +333,7 @@ function __phpunit_worker_run_unit(array $command, array $extensionSubscribers, 
     require_once $command['file'];
 
     $suite        = TestSuite::forTestClass($command['className'], Facade::emitter());
-    $dataProvider = new WorkerDataProvider(Facade::emitter());
+    $dataProvider = __phpunit_worker_data_provider($command['className'], $command['isPart']);
     $failure      = null;
 
     // Each member of the unit arrived as the descriptor that
