@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
+use PHPUnit\Framework\Attributes\Ticket;
 
 #[CoversClass(SourceMapper::class)]
 #[Small]
@@ -524,6 +525,17 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function providerForWildcardBelowHiddenDirectory(): array
+    {
+        return [
+            'wildcard' => ['packages/*/src'],
+            'globstar' => ['packages/**/src'],
+        ];
+    }
+
     #[DataProvider('provider')]
     public function testDeterminesWhetherFileIsIncluded(array $expected, Source $source): void
     {
@@ -549,6 +561,26 @@ final class SourceMapperTest extends AbstractSourceFilterTestCase
         $this->assertSame(
             [
                 str_replace('/', DIRECTORY_SEPARATOR, $path . '/Visible.php') => true,
+            ],
+            (new SourceMapper)->map($source),
+        );
+    }
+
+    #[DataProvider('providerForWildcardBelowHiddenDirectory')]
+    #[Ticket('https://github.com/sebastianbergmann/phpunit/issues/7277')]
+    public function testMapsFilesInDirectoryConfiguredUsingWildcardBelowHiddenDirectory(string $pattern): void
+    {
+        $path = realpath(__DIR__ . '/../..') . '/_files/source-mapper-wildcard-below-hidden-directory/.hidden/';
+
+        $source = self::createSource(
+            includeDirectories: FilterDirectoryCollection::fromArray([
+                new FilterDirectory($path . $pattern, '', '.php'),
+            ]),
+        );
+
+        $this->assertSame(
+            [
+                str_replace('/', DIRECTORY_SEPARATOR, $path . 'packages/foo/src/Foo.php') => true,
             ],
             (new SourceMapper)->map($source),
         );

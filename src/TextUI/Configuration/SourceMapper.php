@@ -9,16 +9,13 @@
  */
 namespace PHPUnit\TextUI\Configuration;
 
-use const DIRECTORY_SEPARATOR;
 use function array_values;
 use function file_get_contents;
 use function file_put_contents;
 use function is_array;
 use function is_string;
-use function preg_match;
 use function realpath;
 use function serialize;
-use function str_replace;
 use function unserialize;
 use SebastianBergmann\FileIterator\Facade as FileIteratorFacade;
 use SplObjectStorage;
@@ -94,19 +91,11 @@ final class SourceMapper
         $directories = $this->aggregateDirectories($source->includeDirectories());
 
         foreach ($directories as ['path' => $path, 'prefixes' => $prefixes, 'suffixes' => $suffixes]) {
-            $basePath = realpath($path);
-
             foreach ((new FileIteratorFacade)->getFilesAsArray($path, $suffixes, $prefixes) as $file) {
                 $file = realpath($file);
 
                 // @codeCoverageIgnoreStart
                 if ($file === false) {
-                    continue;
-                }
-                // @codeCoverageIgnoreEnd
-
-                // @codeCoverageIgnoreStart
-                if ($this->isInHiddenDirectory($file, $basePath)) {
                     continue;
                 }
                 // @codeCoverageIgnoreEnd
@@ -204,15 +193,6 @@ final class SourceMapper
         }
 
         return $files;
-    }
-
-    private function isInHiddenDirectory(string $path, false|string $basePath): bool
-    {
-        $relativePath = str_replace((string) $basePath, '', $path);
-
-        $separator = DIRECTORY_SEPARATOR === '\\' ? '\\\\' : '/';
-
-        return preg_match('=' . $separator . '\.[^' . $separator . ']*' . $separator . '=', $relativePath) === 1;
     }
 
     /**
