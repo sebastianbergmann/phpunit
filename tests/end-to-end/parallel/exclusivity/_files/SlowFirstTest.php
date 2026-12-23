@@ -10,8 +10,8 @@
 namespace PHPUnit\TestFixture\ParallelExclusivity;
 
 use function file_put_contents;
+use function getenv;
 use function microtime;
-use function sys_get_temp_dir;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ final class SlowFirstTest extends TestCase
         usleep(200000);
 
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-exclusivity-first.interval',
+            getenv('PHPUNIT_TEST_INTERVALS') . '.first',
             $start . ' ' . microtime(true),
         );
 

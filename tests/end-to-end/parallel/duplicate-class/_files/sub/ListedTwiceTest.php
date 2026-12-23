@@ -12,7 +12,7 @@ namespace PHPUnit\TestFixture\ParallelDuplicateClass;
 use const FILE_APPEND;
 use const LOCK_EX;
 use function file_put_contents;
-use function sys_get_temp_dir;
+use function getenv;
 use PHPUnit\Framework\TestCase;
 
 final class ListedTwiceTest extends TestCase
@@ -20,7 +20,7 @@ final class ListedTwiceTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-duplicate-class.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             "setUpBeforeClass\n",
             FILE_APPEND | LOCK_EX,
         );

@@ -10,8 +10,8 @@
 namespace PHPUnit\TestFixture\ParallelExclusivity;
 
 use function file_put_contents;
+use function getenv;
 use function microtime;
-use function sys_get_temp_dir;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ final class SlowThirdTest extends TestCase
         usleep(400000);
 
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-exclusivity-third.interval',
+            getenv('PHPUNIT_TEST_INTERVALS') . '.third',
             $start . ' ' . microtime(true),
         );
 

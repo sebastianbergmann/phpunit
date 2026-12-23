@@ -11,7 +11,7 @@ namespace PHPUnit\TestFixture\ParallelStopOn;
 
 use const FILE_APPEND;
 use function file_put_contents;
-use function sys_get_temp_dir;
+use function getenv;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +46,7 @@ final class BCleansUpTest extends TestCase
     private static function mark(string $what): void
     {
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-cleanup.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             $what . "\n",
             FILE_APPEND,
         );

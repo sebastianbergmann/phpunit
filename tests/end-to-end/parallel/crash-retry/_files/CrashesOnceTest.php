@@ -10,15 +10,15 @@
 namespace PHPUnit\TestFixture\ParallelCrashRetry;
 
 use function file_put_contents;
+use function getenv;
 use function is_file;
-use function sys_get_temp_dir;
 use PHPUnit\Framework\TestCase;
 
 final class CrashesOnceTest extends TestCase
 {
     public function testThatCrashesOnTheFirstAttempt(): void
     {
-        $marker = sys_get_temp_dir() . '/phpunit-parallel-crash-retry.marker';
+        $marker = getenv('PHPUNIT_TEST_MARKER');
 
         // The marker file survives across the attempts: it is absent on the
         // first attempt, which kills the worker before it can report, and

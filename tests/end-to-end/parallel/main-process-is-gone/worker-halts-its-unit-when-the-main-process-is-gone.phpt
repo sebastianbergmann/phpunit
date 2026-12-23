@@ -5,7 +5,7 @@ The workers of phpunit --parallel=2 whose main process is gone let the test that
 // The main process and its workers use a directory for temporary files of
 // their own, so that the files that the main process holds a lock on are the
 // only ones there besides those of the tests
-$directory = sys_get_temp_dir() . '/phpunit-parallel-main-process-is-gone';
+$directory = sys_get_temp_dir() . '/phpunit-parallel-main-process-is-gone-' . getmypid();
 
 $clean = static function () use ($directory): void
 {

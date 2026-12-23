@@ -10,7 +10,7 @@
 namespace PHPUnit\TestFixture\ParallelStopOn;
 
 use function file_put_contents;
-use function sys_get_temp_dir;
+use function getenv;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +25,7 @@ final class SlowTest extends TestCase
         usleep(3000000);
 
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             'the run was not stopped early',
         );
 

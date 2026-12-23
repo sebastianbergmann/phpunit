@@ -8,7 +8,7 @@ sleep(3);
 --FILE--
 <?php declare(strict_types=1);
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.file-ran',
+    getenv('PHPUNIT_TEST_MARKER') . '.file-ran',
     'the FILE section ran',
 );
 

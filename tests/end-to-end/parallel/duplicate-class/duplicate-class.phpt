@@ -2,7 +2,9 @@
 phpunit --parallel=2 runs a test class that overlapping paths select twice twice, as a sequential run does, and not once with the tests of both appearances
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-duplicate-class.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-duplicate-class-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 

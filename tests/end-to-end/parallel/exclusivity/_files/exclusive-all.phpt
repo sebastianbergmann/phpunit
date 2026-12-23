@@ -9,7 +9,7 @@ $start = microtime(true);
 usleep(100000);
 
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-exclusivity-phpt.interval',
+    getenv('PHPUNIT_TEST_INTERVALS') . '.phpt',
     $start . ' ' . microtime(true),
 );
 

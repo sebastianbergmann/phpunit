@@ -2,7 +2,9 @@
 phpunit --parallel=2 retries a unit whose worker died once, on a fresh worker, so that a transient crash does not fail the run
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-crash-retry.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-crash-retry-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 

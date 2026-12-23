@@ -10,8 +10,8 @@
 namespace PHPUnit\TestFixture\ParallelExclusivity;
 
 use function file_put_contents;
+use function getenv;
 use function microtime;
-use function sys_get_temp_dir;
 use function usleep;
 use PHPUnit\Framework\Attributes\DoNotRunInParallel;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +26,7 @@ final class ExclusiveTest extends TestCase
         usleep(100000);
 
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-exclusivity-exclusive.interval',
+            getenv('PHPUNIT_TEST_INTERVALS') . '.exclusive',
             $start . ' ' . microtime(true),
         );
 

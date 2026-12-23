@@ -2,7 +2,11 @@
 phpunit --retry 3 --parallel=2 attempts a PHPT test again after a failed attempt, reporting only the attempt that decided its result
 --FILE--
 <?php declare(strict_types=1);
-@unlink(sys_get_temp_dir() . '/phpunit-parallel-phpt-retry.marker');
+$marker = sys_get_temp_dir() . '/phpunit-parallel-phpt-retry-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
+
+@unlink($marker);
 
 $_SERVER['argv'][] = '--do-not-record-test-run-history';
 $_SERVER['argv'][] = '--no-configuration';

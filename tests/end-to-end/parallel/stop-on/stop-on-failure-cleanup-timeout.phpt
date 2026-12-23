@@ -5,7 +5,9 @@ phpunit --parallel=2 --stop-on-failure --timeout 3 terminates the test that anot
 if (!extension_loaded('pcntl')) echo 'skip: Extension pcntl is required';
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-timeout.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-timeout-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 

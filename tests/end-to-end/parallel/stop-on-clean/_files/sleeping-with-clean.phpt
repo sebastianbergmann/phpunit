@@ -3,7 +3,7 @@ PHPT fixture whose FILE section leaves state behind that its CLEAN section clean
 --FILE--
 <?php declare(strict_types=1);
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.dirty',
+    getenv('PHPUNIT_TEST_MARKER') . '.dirty',
     'state the FILE section left behind',
 );
 
@@ -12,10 +12,10 @@ sleep(3);
 print 'ok';
 --CLEAN--
 <?php declare(strict_types=1);
-@unlink(sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.dirty');
+@unlink(getenv('PHPUNIT_TEST_MARKER') . '.dirty');
 
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.cleaned',
+    getenv('PHPUNIT_TEST_MARKER') . '.cleaned',
     'the CLEAN section ran',
 );
 --EXPECT--

@@ -2,9 +2,13 @@
 phpunit --parallel=3 --stop-on-failure runs the CLEAN section of a PHPT test whose FILE section is running when the run stops, and does not start the FILE section of a test whose SKIPIF section is running
 --FILE--
 <?php declare(strict_types=1);
-$dirty   = sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.dirty';
-$cleaned = sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.cleaned';
-$fileRan = sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean.file-ran';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-clean-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
+
+$dirty   = $marker . '.dirty';
+$cleaned = $marker . '.cleaned';
+$fileRan = $marker . '.file-ran';
 
 @unlink($dirty);
 @unlink($cleaned);

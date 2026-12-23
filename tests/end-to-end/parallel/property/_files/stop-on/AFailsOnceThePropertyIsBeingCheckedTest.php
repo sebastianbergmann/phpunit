@@ -9,8 +9,8 @@
  */
 namespace PHPUnit\TestFixture\ParallelProperty;
 
+use function getenv;
 use function is_file;
-use function sys_get_temp_dir;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -21,7 +21,7 @@ final class AFailsOnceThePropertyIsBeingCheckedTest extends TestCase
         // The property of the other class must be being checked when the run
         // stops, so this test waits for its first example to have started,
         // for ten seconds at most, before it fails.
-        for ($waited = 0; $waited < 1000 && !is_file(sys_get_temp_dir() . '/phpunit-parallel-property-stop-on-failure.marker'); $waited++) {
+        for ($waited = 0; $waited < 1000 && !is_file(getenv('PHPUNIT_TEST_MARKER')); $waited++) {
             usleep(10000);
         }
 

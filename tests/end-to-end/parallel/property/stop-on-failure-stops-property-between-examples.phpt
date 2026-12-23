@@ -2,7 +2,9 @@
 phpunit --parallel=2 --stop-on-failure stops a property that another worker is checking when the run stops between two of its examples, and runs tearDownAfterClass(), so that the property is not checked for the rest of its examples
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-property-stop-on-failure.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-property-stop-on-failure-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 

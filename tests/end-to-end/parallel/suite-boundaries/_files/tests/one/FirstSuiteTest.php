@@ -10,7 +10,7 @@
 namespace PHPUnit\TestFixture\ParallelSuiteBoundaries;
 
 use function file_put_contents;
-use function sys_get_temp_dir;
+use function getenv;
 use function usleep;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ final class FirstSuiteTest extends TestCase
         usleep(500000);
 
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-suite-boundaries.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             'first suite finished',
         );
 

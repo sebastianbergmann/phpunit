@@ -2,11 +2,15 @@
 phpunit --parallel=3 runs a #[DoNotRunInParallel] test class and a PHPT test that conflicts with "all" without any other test executing alongside them
 --FILE--
 <?php declare(strict_types=1);
+$prefix = sys_get_temp_dir() . '/phpunit-parallel-exclusivity-' . getmypid();
+
+putenv('PHPUNIT_TEST_INTERVALS=' . $prefix);
+
 $intervalFiles = [
-    'first'     => sys_get_temp_dir() . '/phpunit-parallel-exclusivity-first.interval',
-    'exclusive' => sys_get_temp_dir() . '/phpunit-parallel-exclusivity-exclusive.interval',
-    'third'     => sys_get_temp_dir() . '/phpunit-parallel-exclusivity-third.interval',
-    'phpt'      => sys_get_temp_dir() . '/phpunit-parallel-exclusivity-phpt.interval',
+    'first'     => $prefix . '.first',
+    'exclusive' => $prefix . '.exclusive',
+    'third'     => $prefix . '.third',
+    'phpt'      => $prefix . '.phpt',
 ];
 
 foreach ($intervalFiles as $intervalFile) {

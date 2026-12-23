@@ -2,7 +2,9 @@
 phpunit --parallel=2 runs the tests of one top-level test suite to completion before the next test suite starts
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-suite-boundaries.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-suite-boundaries-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 

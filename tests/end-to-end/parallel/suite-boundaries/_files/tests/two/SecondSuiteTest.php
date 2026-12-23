@@ -9,7 +9,7 @@
  */
 namespace PHPUnit\TestFixture\ParallelSuiteBoundaries;
 
-use function sys_get_temp_dir;
+use function getenv;
 use PHPUnit\Framework\TestCase;
 
 final class SecondSuiteTest extends TestCase
@@ -19,6 +19,6 @@ final class SecondSuiteTest extends TestCase
         // The marker is written by the first suite's test just before it
         // finishes; tests of different top-level test suites must not run
         // alongside each other, so it must be there by now.
-        $this->assertFileExists(sys_get_temp_dir() . '/phpunit-parallel-suite-boundaries.marker');
+        $this->assertFileExists(getenv('PHPUNIT_TEST_MARKER'));
     }
 }

@@ -11,7 +11,7 @@ namespace PHPUnit\TestFixture\ParallelProperty;
 
 use const FILE_APPEND;
 use function file_put_contents;
-use function sys_get_temp_dir;
+use function getenv;
 use function usleep;
 use PHPUnit\Framework\Attributes\Property;
 use PHPUnit\Framework\TestCase;
@@ -40,7 +40,7 @@ final class BIsBeingCheckedWhenTheRunStopsTest extends TestCase
     private static function mark(string $what): void
     {
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-property-stop-on-failure.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             $what,
             FILE_APPEND,
         );

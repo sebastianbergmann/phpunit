@@ -2,9 +2,13 @@
 phpunit --repeat 2 --parallel=2 runs the repetitions of a repeated PHPT test one after another, but runs two repeated PHPT tests alongside each other
 --FILE--
 <?php declare(strict_types=1);
+$prefix = sys_get_temp_dir() . '/phpunit-parallel-repeat-interval-' . getmypid();
+
+putenv('PHPUNIT_TEST_INTERVALS=' . $prefix);
+
 $intervalFiles = [
-    'a' => sys_get_temp_dir() . '/phpunit-parallel-repeat-interval-a.intervals',
-    'b' => sys_get_temp_dir() . '/phpunit-parallel-repeat-interval-b.intervals',
+    'a' => $prefix . '.a',
+    'b' => $prefix . '.b',
 ];
 
 foreach ($intervalFiles as $intervalFile) {

@@ -5,7 +5,7 @@ PHPT fixture that sleeps and then writes a marker file, for the stop-on-failure 
 sleep(3);
 
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure.marker',
+    getenv('PHPUNIT_TEST_MARKER'),
     'the run was not stopped early',
 );
 

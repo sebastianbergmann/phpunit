@@ -7,7 +7,7 @@ $start = microtime(true);
 usleep(300000);
 
 file_put_contents(
-    sys_get_temp_dir() . '/phpunit-parallel-repeat-interval-b.intervals',
+    getenv('PHPUNIT_TEST_INTERVALS') . '.b',
     $start . ' ' . microtime(true) . PHP_EOL,
     FILE_APPEND | LOCK_EX,
 );

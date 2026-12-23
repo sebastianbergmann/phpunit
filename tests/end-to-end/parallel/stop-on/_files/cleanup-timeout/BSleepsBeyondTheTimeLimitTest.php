@@ -11,8 +11,8 @@ namespace PHPUnit\TestFixture\ParallelStopOn;
 
 use const FILE_APPEND;
 use function file_put_contents;
+use function getenv;
 use function sleep;
-use function sys_get_temp_dir;
 use PHPUnit\Framework\TestCase;
 
 final class BSleepsBeyondTheTimeLimitTest extends TestCase
@@ -34,7 +34,7 @@ final class BSleepsBeyondTheTimeLimitTest extends TestCase
     private static function mark(string $what): void
     {
         file_put_contents(
-            sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-timeout.marker',
+            getenv('PHPUNIT_TEST_MARKER'),
             $what . "\n",
             FILE_APPEND,
         );

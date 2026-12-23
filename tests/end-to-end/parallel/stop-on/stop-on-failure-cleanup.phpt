@@ -2,7 +2,9 @@
 phpunit --parallel=2 --stop-on-failure lets the test that another worker is running when the run stops finish, starts no further test of its class, and runs tearDown() and tearDownAfterClass(), so that the class does not leave its fixtures behind
 --FILE--
 <?php declare(strict_types=1);
-$marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-cleanup.marker';
+$marker = sys_get_temp_dir() . '/phpunit-parallel-stop-on-failure-cleanup-' . getmypid();
+
+putenv('PHPUNIT_TEST_MARKER=' . $marker);
 
 @unlink($marker);
 
