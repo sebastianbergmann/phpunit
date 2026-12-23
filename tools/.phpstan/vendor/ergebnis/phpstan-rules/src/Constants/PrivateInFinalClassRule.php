@@ -15,6 +15,7 @@ namespace Ergebnis\PHPStan\Rules\Constants;
 
 use Ergebnis\PHPStan\Rules\Documentation;
 use Ergebnis\PHPStan\Rules\ErrorIdentifier;
+use Ergebnis\PHPStan\Rules\ParentClassAccessAnalyzer;
 use PhpParser\Node;
 use PHPStan\Analyser;
 use PHPStan\Reflection;
@@ -27,14 +28,17 @@ final class PrivateInFinalClassRule implements
     Documentation\HasRuleDefinition,
     Rules\Rule
 {
+    private ParentClassAccessAnalyzer $parentClassAccessAnalyzer;
     private Documentation\RuleDefinition $ruleDefinition;
 
-    public function __construct()
+    public function __construct(ParentClassAccessAnalyzer $parentClassAccessAnalyzer)
     {
+        $this->parentClassAccessAnalyzer = $parentClassAccessAnalyzer;
+
         $this->ruleDefinition = Documentation\RuleDefinition::create(
             Documentation\ConfigurationKey::fromString('privateInFinalClass'),
             Documentation\Description::fromString('This rule reports an error when a constant in a `final` class is `protected` but could be `private`.'),
-            Documentation\Rationale::fromString('A `final` class cannot be extended, so a `protected` constant in it can only be used like a `private` constant. Declaring the constant `private` makes that explicit.'),
+            Documentation\Rationale::fromString('A `final` class cannot be extended, so a `protected` constant in it can only be used like a `private` constant, unless a parent class accesses it. Declaring the constant `private` makes that explicit.'),
             Documentation\Tip::fromString('Declare the constant `private` instead.'),
             Documentation\ParameterList::create(),
             Documentation\CodeSampleList::create(
@@ -60,6 +64,26 @@ final class PrivateInFinalClassRule implements
                     final class Greeting
                     {
                         private const SALUTATION = 'Hello';
+                    }
+                    PHP),
+                Documentation\CodeSample::notReported(<<<'PHP'
+                    <?php
+
+                    declare(strict_types=1);
+
+                    namespace Example;
+
+                    abstract class Greeter
+                    {
+                        public function greet(): string
+                        {
+                            return static::SALUTATION;
+                        }
+                    }
+
+                    final class Greeting extends Greeter
+                    {
+                        protected const SALUTATION = 'Hello';
                     }
                     PHP),
             ),
@@ -101,6 +125,10 @@ final class PrivateInFinalClassRule implements
             }
 
             if (self::isDeclaredByTrait($containingClass, $constantName)) {
+                continue;
+            }
+
+            if ($this->parentClassAccessAnalyzer->isConstantAccessedByParentClass($containingClass, $constantName)) {
                 continue;
             }
 
