@@ -364,7 +364,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         try {
             $sections = $parser->parse($this->filename);
         } catch (Exception $e) {
-            $emitter->testPreparationErrored($this->valueObjectForEvents(), ThrowableBuilder::from($e));
+            $emitter->testPreparationErrored($this->valueObjectForEvents(), $e);
             $emitter->testErrored($this->valueObjectForEvents(), ThrowableBuilder::from($e));
             $emitter->testFinished($this->valueObjectForEvents(), 0);
 

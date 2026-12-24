@@ -1568,7 +1568,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
             if (!$this->wasPrepared) {
                 $this->emitter->testPreparationFailed(
                     $this->valueObjectForEvents(),
-                    Event\Code\ThrowableBuilder::from($t),
+                    $t,
                 );
             }
 
@@ -1612,12 +1612,12 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
             if ($e instanceof AssertionFailedError) {
                 $this->emitter->testPreparationFailed(
                     $this->valueObjectForEvents(),
-                    Event\Code\ThrowableBuilder::from($e),
+                    $e,
                 );
             } else {
                 $this->emitter->testPreparationErrored(
                     $this->valueObjectForEvents(),
-                    Event\Code\ThrowableBuilder::from($e),
+                    $e,
                 );
             }
         }
@@ -1891,18 +1891,16 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
 
     private function emitEventForCustomTestMethodInvocation(): void
     {
-        $reflector = new ReflectionMethod($this, 'invokeTestMethod');
+        $className = new ReflectionMethod($this, 'invokeTestMethod')->class;
 
-        if (self::class === $reflector->getDeclaringClass()->getName()) {
+        if ($className === self::class) {
             return;
         }
 
         Event\Facade::emitter()->testUsedCustomMethodInvocation(
             $this->valueObjectForEvents(),
-            new Event\Code\ClassMethod(
-                $reflector->getDeclaringClass()->getName(),
-                'invokeTestMethod',
-            ),
+            $className,
+            'invokeTestMethod',
         );
     }
 

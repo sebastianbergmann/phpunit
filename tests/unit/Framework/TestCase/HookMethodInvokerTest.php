@@ -10,6 +10,7 @@
 namespace PHPUnit\Framework\TestCase;
 
 use Exception;
+use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -48,11 +49,13 @@ final class HookMethodInvokerTest extends TestCase
 
         $emitter
             ->expects($this->once())
-            ->method('beforeTestMethodCalled');
+            ->method('beforeTestMethodCalled')
+            ->with($this->isInstanceOf(TestMethod::class), 'successfulHook');
 
         $emitter
             ->expects($this->once())
             ->method('beforeTestMethodFinished')
+            ->with($this->isInstanceOf(TestMethod::class), 'successfulHook')
             ->seal();
 
         HookMethodInvoker::invokeBeforeTest(
@@ -108,7 +111,12 @@ final class HookMethodInvokerTest extends TestCase
 
         $emitter
             ->expects($this->once())
-            ->method('beforeTestMethodErrored');
+            ->method('beforeTestMethodErrored')
+            ->with(
+                $this->isInstanceOf(TestMethod::class),
+                'throwingHook',
+                $this->isInstanceOf(Exception::class),
+            );
 
         $emitter
             ->expects($this->once())

@@ -620,20 +620,18 @@ final readonly class TestRunner
     private function reportTestThatWasRunningWhenTestRunWasStopped(TestCase $test, TimeLimitExceededException $e): void
     {
         if ($test->status()->isUnknown()) {
-            $throwable = ThrowableBuilder::from($e);
-
             $test->setStatus(TestStatus::error($e->getMessage()));
 
             if (!$test->wasPrepared()) {
                 $this->emitter->testPreparationErrored(
                     $test->valueObjectForEvents(),
-                    $throwable,
+                    $e,
                 );
             }
 
             $this->emitter->testErrored(
                 $test->valueObjectForEvents(),
-                $throwable,
+                ThrowableBuilder::from($e),
             );
         }
 

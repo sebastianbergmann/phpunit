@@ -147,20 +147,15 @@ final readonly class HookMethodInvoker
                 continue;
             }
 
-            $methodInvoked = new Event\Code\ClassMethod(
-                $test::class,
-                $methodName,
-            );
-
             $hookMethod = $reflector->getMethod($methodName);
 
             /** @phpstan-ignore method.dynamicName */
             $emitter->{$calledMethod}(
                 $eventTest,
-                $methodInvoked
+                $methodName,
             );
 
-            $methodsInvoked[] = $methodInvoked;
+            $methodsInvoked[] = $methodName;
 
             try {
                 if ($hookMethod->isStatic()) {
@@ -186,8 +181,8 @@ final readonly class HookMethodInvoker
                     /** @phpstan-ignore method.dynamicName */
                     $emitter->{$method}(
                         $eventTest,
-                        $methodInvoked,
-                        Event\Code\ThrowableBuilder::from($t),
+                        $methodName,
+                        $t,
                     );
                 }
 
@@ -199,7 +194,7 @@ final readonly class HookMethodInvoker
             /** @phpstan-ignore method.dynamicName */
             $emitter->{$finishedMethod}(
                 $eventTest,
-                ...$methodsInvoked
+                ...$methodsInvoked,
             );
         }
 

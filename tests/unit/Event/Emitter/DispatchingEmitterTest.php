@@ -66,12 +66,14 @@ use PHPUnit\Event\TestSuite\Sorted as TestSuiteSorted;
 use PHPUnit\Event\TestSuite\SortedSubscriber as TestSuiteSortedSubscriber;
 use PHPUnit\Event\TestSuite\Started as TestSuiteStarted;
 use PHPUnit\Event\TestSuite\StartedSubscriber as TestSuiteStartedSubscriber;
+use PHPUnit\Event\TestSuite\TestSuiteBuilder;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
 use PHPUnit\Framework;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Metadata\Metadata;
 use PHPUnit\Metadata\MetadataCollection;
 use PHPUnit\Runner\Receipt\IssueCounts;
 use PHPUnit\Runner\Receipt\Outcome;
@@ -382,18 +384,19 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod         = new ClassMethod('test-class', 'test-method');
-        $dataProviderMethod = new ClassMethod('test-class', 'data-provider-method');
-
-        $emitter->dataProviderMethodCalled($testMethod, $dataProviderMethod);
+        $emitter->dataProviderMethodCalled(
+            'test-class',
+            'test-method',
+            Metadata::dataProvider('data-provider-class', 'data-provider-method', true, false),
+        );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
 
         $event = $subscriber->lastRecordedEvent();
 
         $this->assertInstanceOf(Test\DataProviderMethodCalled::class, $event);
-        $this->assertSame($testMethod, $event->testMethod());
-        $this->assertSame($dataProviderMethod, $event->dataProviderMethod());
+        $this->assertEquals(new ClassMethod('test-class', 'test-method'), $event->testMethod());
+        $this->assertEquals(new ClassMethod('data-provider-class', 'data-provider-method'), $event->dataProviderMethod());
     }
 
     #[TestDox('dataProviderMethodFinished() emits Test\DataProviderMethodFinished event')]
@@ -420,18 +423,26 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod         = new ClassMethod('test-class', 'test-method');
-        $dataProviderMethod = new ClassMethod('test-class', 'data-provider-method');
-
-        $emitter->dataProviderMethodFinished($testMethod, $dataProviderMethod);
+        $emitter->dataProviderMethodFinished(
+            'test-class',
+            'test-method',
+            Metadata::dataProvider('data-provider-class', 'data-provider-method', true, false),
+            Metadata::dataProvider('data-provider-class', 'another-data-provider-method', true, false),
+        );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
 
         $event = $subscriber->lastRecordedEvent();
 
         $this->assertInstanceOf(Test\DataProviderMethodFinished::class, $event);
-        $this->assertSame($testMethod, $event->testMethod());
-        $this->assertSame([$dataProviderMethod], $event->calledMethods());
+        $this->assertEquals(new ClassMethod('test-class', 'test-method'), $event->testMethod());
+        $this->assertEquals(
+            [
+                new ClassMethod('data-provider-class', 'data-provider-method'),
+                new ClassMethod('data-provider-class', 'another-data-provider-method'),
+            ],
+            $event->calledMethods(),
+        );
     }
 
     #[TestDox('testSuiteLoaded() emits TestSuite\Loaded event')]
@@ -488,7 +499,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testSuite = $this->testSuiteValueObject();
+        $testSuite = Framework\TestSuite::empty('test suite name', $emitter);
 
         $emitter->testSuiteFiltered($testSuite);
 
@@ -498,7 +509,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
 
         $this->assertInstanceOf(TestSuiteFiltered::class, $event);
 
-        $this->assertSame($testSuite, $event->testSuite());
+        $this->assertEquals(TestSuiteBuilder::from($testSuite), $event->testSuite());
     }
 
     #[TestDox('testSuiteSorted() emits TestSuite\Sorted event')]
@@ -917,7 +928,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         );
 
         $test      = $this->testValueObject();
-        $throwable = ThrowableBuilder::from(new Exception('message'));
+        $throwable = new Exception('message');
 
         $emitter->testPreparationErrored($test, $throwable);
 
@@ -927,7 +938,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
 
         $this->assertInstanceOf(Test\PreparationErrored::class, $event);
         $this->assertSame($test, $event->test());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('testPreparationFailed() emits Test\PreparationFailed event')]
@@ -955,7 +966,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         );
 
         $test      = $this->testValueObject();
-        $throwable = ThrowableBuilder::from(new Exception('message'));
+        $throwable = new Exception('message');
 
         $emitter->testPreparationFailed($test, $throwable);
 
@@ -965,7 +976,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
 
         $this->assertInstanceOf(Test\PreparationFailed::class, $event);
         $this->assertSame($test, $event->test());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('beforeFirstTestMethodCalled() emits Test\BeforeFirstTestMethodCalled event')]
@@ -992,12 +1003,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
 
         $emitter->beforeFirstTestMethodCalled(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1007,7 +1018,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeFirstTestMethodCalled::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('beforeFirstTestMethodErrored() emits Test\BeforeFirstTestMethodErrored event')]
@@ -1034,13 +1045,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
-        $throwable     = ThrowableBuilder::from(new Exception('message'));
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->beforeFirstTestMethodErrored(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1051,8 +1062,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeFirstTestMethodErrored::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('beforeFirstTestMethodFailed() emits Test\BeforeFirstTestMethodFailed event')]
@@ -1079,13 +1090,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
-        $throwable     = ThrowableBuilder::from(new Exception('message'));
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->beforeFirstTestMethodFailed(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1096,8 +1107,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeFirstTestMethodFailed::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('beforeFirstTestMethodFinished() emits Test\BeforeFirstTestMethodFinished event')]
@@ -1124,12 +1135,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
 
         $emitter->beforeFirstTestMethodFinished(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1139,7 +1150,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeFirstTestMethodFinished::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('test-class', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('beforeTestMethodCalled() emits Test\BeforeTestMethodCalled event')]
@@ -1166,12 +1177,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->beforeTestMethodCalled(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1181,7 +1192,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeTestMethodCalled::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('beforeTestMethodErrored() emits Test\BeforeTestMethodErrored event')]
@@ -1208,13 +1219,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->beforeTestMethodErrored(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1225,8 +1236,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeTestMethodErrored::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('beforeTestMethodFailed() emits Test\BeforeTestMethodFailed event')]
@@ -1253,13 +1264,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->beforeTestMethodFailed(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1270,8 +1281,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeTestMethodFailed::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('beforeTestMethodFinished() emits Test\BeforeTestMethodFinished event')]
@@ -1298,12 +1309,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->beforeTestMethodFinished(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1313,7 +1324,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\BeforeTestMethodFinished::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('TestClass', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('preConditionCalled() emits Test\PreConditionCalled event')]
@@ -1340,12 +1351,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->preConditionCalled(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1355,7 +1366,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PreConditionCalled::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('preConditionErrored() emits Test\PreConditionErrored event')]
@@ -1382,13 +1393,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->preConditionErrored(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1399,8 +1410,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PreConditionErrored::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('preConditionFailed() emits Test\PreConditionFailed event')]
@@ -1427,13 +1438,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->preConditionFailed(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -1444,8 +1455,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PreConditionFailed::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('preConditionFinished() emits Test\PreConditionFinished event')]
@@ -1472,12 +1483,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->preConditionFinished(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1487,7 +1498,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PreConditionFinished::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('TestClass', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('testPrepared() emits Test\Prepared event')]
@@ -1588,12 +1599,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $test                       = $this->testMethod();
-        $customTestMethodInvocation = new ClassMethod('ExampleTest', 'invokeTestMethod');
+        $test = $this->testMethod();
 
         $emitter->testUsedCustomMethodInvocation(
             $test,
-            $customTestMethodInvocation,
+            'ExampleTest',
+            'invokeTestMethod',
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -1603,7 +1614,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\CustomTestMethodInvocationUsed::class, $event);
 
         $this->assertSame($test, $event->test());
-        $this->assertSame($customTestMethodInvocation, $event->customTestMethodInvocation());
+        $this->assertEquals(new ClassMethod('ExampleTest', 'invokeTestMethod'), $event->customTestMethodInvocation());
     }
 
     #[TestDox('testCreatedMockObject() emits Test\MockObjectCreated event')]
@@ -2870,12 +2881,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->postConditionCalled(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -2885,7 +2896,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PostConditionCalled::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('postConditionErrored() emits Test\PostConditionErrored event')]
@@ -2912,13 +2923,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->postConditionErrored(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -2929,8 +2940,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PostConditionErrored::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('postConditionFailed() emits Test\PostConditionFailed event')]
@@ -2957,13 +2968,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->postConditionFailed(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -2974,8 +2985,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PostConditionFailed::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('postConditionFinished() emits Test\PostConditionFinished event')]
@@ -3002,12 +3013,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->postConditionFinished(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -3017,7 +3028,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\PostConditionFinished::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('TestClass', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('afterTestMethodCalled() emits Test\AfterTestMethodCalled event')]
@@ -3044,12 +3055,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->afterTestMethodCalled(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -3059,7 +3070,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterTestMethodCalled::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('afterTestMethodErrored() emits Test\AfterTestMethodErrored event')]
@@ -3086,13 +3097,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->afterTestMethodErrored(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -3103,8 +3114,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterTestMethodErrored::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('afterTestMethodFailed() emits Test\AfterTestMethodFailed event')]
@@ -3131,13 +3142,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
-        $throwable    = ThrowableBuilder::from(new Exception('message'));
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->afterTestMethodFailed(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -3148,8 +3159,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterTestMethodFailed::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('TestClass', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('afterTestMethodFinished() emits Test\AfterTestMethodFinished event')]
@@ -3176,12 +3187,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testMethod   = $this->testMethod();
-        $calledMethod = new ClassMethod('test-class', 'method');
+        $testMethod       = $this->testMethod();
+        $calledMethodName = 'method';
 
         $emitter->afterTestMethodFinished(
             $testMethod,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -3191,7 +3202,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterTestMethodFinished::class, $event);
 
         $this->assertSame($testMethod, $event->test());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('TestClass', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('afterLastTestMethodCalled() emits Test\AfterLastTestMethodCalled event')]
@@ -3218,12 +3229,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
 
         $emitter->afterLastTestMethodCalled(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -3233,7 +3244,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterLastTestMethodCalled::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
     }
 
     #[TestDox('afterLastTestMethodErrored() emits Test\AfterLastTestMethodErrored event')]
@@ -3260,13 +3271,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
-        $throwable     = ThrowableBuilder::from(new Exception('message'));
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->afterLastTestMethodErrored(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -3277,8 +3288,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterLastTestMethodErrored::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('afterLastTestMethodFailed() emits Test\AfterLastTestMethodFailed event')]
@@ -3305,13 +3316,13 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
-        $throwable     = ThrowableBuilder::from(new Exception('message'));
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
+        $throwable        = new Exception('message');
 
         $emitter->afterLastTestMethodFailed(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
             $throwable,
         );
 
@@ -3322,8 +3333,8 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterLastTestMethodFailed::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame($calledMethod, $event->calledMethod());
-        $this->assertSame($throwable, $event->throwable());
+        $this->assertEquals(new ClassMethod('test-class', $calledMethodName), $event->calledMethod());
+        $this->assertEquals(ThrowableBuilder::from($throwable), $event->throwable());
     }
 
     #[TestDox('afterLastTestMethodFinished() emits Test\AfterLastTestMethodFinished event')]
@@ -3350,12 +3361,12 @@ final class DispatchingEmitterTest extends Framework\TestCase
             $telemetrySystem,
         );
 
-        $testClassName = 'test-class';
-        $calledMethod  = new ClassMethod('test-class', 'method');
+        $testClassName    = 'test-class';
+        $calledMethodName = 'method';
 
         $emitter->afterLastTestMethodFinished(
             $testClassName,
-            $calledMethod,
+            $calledMethodName,
         );
 
         $this->assertSame(1, $subscriber->recordedEventCount());
@@ -3365,7 +3376,7 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertInstanceOf(Test\AfterLastTestMethodFinished::class, $event);
 
         $this->assertSame($testClassName, $event->testClassName());
-        $this->assertSame([$calledMethod], $event->calledMethods());
+        $this->assertEquals([new ClassMethod('test-class', $calledMethodName)], $event->calledMethods());
     }
 
     #[TestDox('testSuiteFinished() emits TestSuite\Finished event')]

@@ -247,7 +247,7 @@ final class GlobalStateCapture
         } catch (Throwable $t) {
             $emitter->testPreparationFailed(
                 $test->valueObjectForEvents(),
-                Event\Code\ThrowableBuilder::from($t),
+                $t,
             );
 
             $emitter->testErrored(

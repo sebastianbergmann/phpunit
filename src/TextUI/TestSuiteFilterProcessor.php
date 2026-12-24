@@ -51,9 +51,7 @@ final readonly class TestSuiteFilterProcessor
 
         $suite->injectFilter($factory);
 
-        $this->emitter->testSuiteFiltered(
-            Event\TestSuite\TestSuiteBuilder::from($suite),
-        );
+        $this->emitter->testSuiteFiltered($suite);
     }
 
     /**
