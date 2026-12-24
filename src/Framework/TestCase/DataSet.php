@@ -38,6 +38,29 @@ final readonly class DataSet
     }
 
     /**
+     * The data of a data set is exported by the caller, who may need the
+     * exported data for something else as well: exporting takes time, and
+     * the data is not to be exported more often than necessary.
+     */
+    public static function describe(int|string $name, string $exportedData): string
+    {
+        if (is_int($name)) {
+            $name = sprintf('#%d', $name);
+        } else {
+            $name = sprintf(
+                '@%s',
+                Sanitizer::sanitizeControlCharacters($name),
+            );
+        }
+
+        return sprintf(
+            '%s with data (%s)',
+            $name,
+            $exportedData,
+        );
+    }
+
+    /**
      * @param array<mixed> $data
      */
     public function __construct(int|string $name, array $data)
@@ -86,18 +109,8 @@ final readonly class DataSet
             return '';
         }
 
-        if (is_int($this->name)) {
-            $name = sprintf('#%d', $this->name);
-        } else {
-            $name = sprintf(
-                '@%s',
-                Sanitizer::sanitizeControlCharacters($this->name),
-            );
-        }
-
-        return sprintf(
-            '%s with data (%s)',
-            $name,
+        return self::describe(
+            $this->name,
             Exporter::shortenedRecursiveExport($this->data),
         );
     }
