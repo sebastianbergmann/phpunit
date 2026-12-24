@@ -192,6 +192,9 @@ final class DirectDispatcher implements SubscribableDispatcher
 
         $eventClassName = $this->typeMap->map($subscriber);
 
+        // see Facade::initForIsolation()
+        $this->typeMap->loadEventClasses([$eventClassName]);
+
         if (!array_key_exists($eventClassName, $this->subscribers)) {
             $this->subscribers[$eventClassName] = [];
         }

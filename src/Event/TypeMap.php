@@ -11,6 +11,7 @@ namespace PHPUnit\Event;
 
 use function array_any;
 use function array_key_exists;
+use function array_keys;
 use function class_exists;
 use function class_implements;
 use function in_array;
@@ -54,8 +55,37 @@ final class TypeMap
         $this->ensureSubscriberWasNotAlreadyRegistered($subscriberInterface);
         $this->ensureEventWasNotAlreadyAssigned($eventClass);
 
+        $this->addMappingWithoutValidation($subscriberInterface, $eventClass);
+    }
+
+    /**
+     * Adds a mapping that is known to be valid. Validating it would load the
+     * subscriber interface and the event class, most of which are not needed
+     * in a child process that runs a single test.
+     *
+     * @param class-string $subscriberInterface
+     * @param class-string $eventClass
+     */
+    public function addMappingWithoutValidation(string $subscriberInterface, string $eventClass): void
+    {
         $this->mapping[$subscriberInterface] = $eventClass;
         $this->eventClasses[$eventClass]     = true;
+    }
+
+    /**
+     * Loads the given event classes, or every event class when null is given.
+     *
+     * @param ?list<class-string> $eventClasses
+     */
+    public function loadEventClasses(?array $eventClasses): void
+    {
+        if ($eventClasses === null) {
+            $eventClasses = array_keys($this->eventClasses);
+        }
+
+        foreach ($eventClasses as $eventClass) {
+            class_exists($eventClass);
+        }
     }
 
     public function isKnownSubscriberType(Subscriber $subscriber): bool

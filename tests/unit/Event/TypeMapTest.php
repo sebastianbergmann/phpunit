@@ -9,6 +9,9 @@
  */
 namespace PHPUnit\Event;
 
+use function spl_autoload_register;
+use function spl_autoload_unregister;
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
@@ -42,6 +45,68 @@ final class TypeMapTest extends TestCase
         $this->assertTrue($map->isKnownEventType($event));
 
         $this->assertSame($eventType, $map->map($subscriber));
+    }
+
+    public function testMappingCanBeAddedWithoutValidation(): void
+    {
+        $map = new TypeMap;
+
+        $map->addMappingWithoutValidation(DummySubscriber::class, DummyEvent::class);
+
+        $this->assertTrue($map->isKnownSubscriberType($this->createStub(DummySubscriber::class)));
+        $this->assertTrue($map->isKnownEventType(new DummyEvent));
+        $this->assertSame(DummyEvent::class, $map->map($this->createStub(DummySubscriber::class)));
+    }
+
+    public function testAddingMappingWithoutValidationDoesNotLoadAnyClass(): void
+    {
+        $map = new TypeMap;
+
+        $this->assertSame(
+            [],
+            $this->classesLoadedBy(
+                static function () use ($map): void
+                {
+                    $map->addMappingWithoutValidation('OneSubscriber', 'OneEvent');
+                },
+            ),
+        );
+    }
+
+    public function testLoadsOnlyTheGivenEventClasses(): void
+    {
+        $map = new TypeMap;
+
+        $map->addMappingWithoutValidation('OneSubscriber', 'OneEvent');
+        $map->addMappingWithoutValidation('AnotherSubscriber', 'AnotherEvent');
+
+        $this->assertSame(
+            ['AnotherEvent'],
+            $this->classesLoadedBy(
+                static function () use ($map): void
+                {
+                    $map->loadEventClasses(['AnotherEvent']);
+                },
+            ),
+        );
+    }
+
+    public function testLoadsAllEventClassesWhenNoneAreGiven(): void
+    {
+        $map = new TypeMap;
+
+        $map->addMappingWithoutValidation('OneSubscriber', 'OneEvent');
+        $map->addMappingWithoutValidation('AnotherSubscriber', 'AnotherEvent');
+
+        $this->assertSame(
+            ['OneEvent', 'AnotherEvent'],
+            $this->classesLoadedBy(
+                static function () use ($map): void
+                {
+                    $map->loadEventClasses(null);
+                },
+            ),
+        );
     }
 
     public function testCannotMapUnknownSubscriberInterface(): void
@@ -130,5 +195,30 @@ final class TypeMapTest extends TestCase
         $this->expectException(EventAlreadyAssignedException::class);
 
         $map->addMapping($anotherSubscriberType, $eventType);
+    }
+
+    /**
+     * @param Closure(): void $callback
+     *
+     * @return list<string>
+     */
+    private function classesLoadedBy(Closure $callback): array
+    {
+        $classes = [];
+
+        $autoloader = static function (string $className) use (&$classes): void
+        {
+            $classes[] = $className;
+        };
+
+        spl_autoload_register($autoloader);
+
+        try {
+            $callback();
+        } finally {
+            spl_autoload_unregister($autoloader);
+        }
+
+        return $classes;
     }
 }
