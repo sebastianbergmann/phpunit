@@ -30,6 +30,11 @@ final class TypeMap
     private array $mapping = [];
 
     /**
+     * @var array<class-string, true>
+     */
+    private array $eventClasses = [];
+
+    /**
      * @param class-string $subscriberInterface
      * @param class-string $eventClass
      *
@@ -50,6 +55,7 @@ final class TypeMap
         $this->ensureEventWasNotAlreadyAssigned($eventClass);
 
         $this->mapping[$subscriberInterface] = $eventClass;
+        $this->eventClasses[$eventClass]     = true;
     }
 
     public function isKnownSubscriberType(Subscriber $subscriber): bool
@@ -62,7 +68,7 @@ final class TypeMap
 
     public function isKnownEventType(Event $event): bool
     {
-        return in_array($event::class, $this->mapping, true);
+        return array_key_exists($event::class, $this->eventClasses);
     }
 
     /**
@@ -178,7 +184,7 @@ final class TypeMap
      */
     private function ensureEventWasNotAlreadyAssigned(string $eventClass): void
     {
-        if (in_array($eventClass, $this->mapping, true)) {
+        if (array_key_exists($eventClass, $this->eventClasses)) {
             throw new EventAlreadyAssignedException(
                 sprintf(
                     'Event "%s" already assigned',
