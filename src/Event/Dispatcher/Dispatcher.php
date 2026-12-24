@@ -20,4 +20,19 @@ interface Dispatcher
      * @throws UnknownEventTypeException
      */
     public function dispatch(Event $event): void;
+
+    /**
+     * Whether something receives the events of the given class. An event that
+     * nothing receives does not have to be created.
+     *
+     * @param class-string<Event> $eventClassName
+     */
+    public function requires(string $eventClassName): bool;
+
+    /**
+     * Whether something may read what an event reports as being since the
+     * previous event, and the telemetry of an event that is not created has
+     * to be measured nevertheless for these values to be correct.
+     */
+    public function requiresTelemetryOfSkippedEvents(): bool;
 }

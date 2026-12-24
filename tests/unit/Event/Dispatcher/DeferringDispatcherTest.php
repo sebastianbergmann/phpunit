@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\TestFixture\DummyEvent;
 use PHPUnit\TestFixture\DummySubscriber;
 
 #[CoversClass(DeferringDispatcher::class)]
@@ -287,5 +288,78 @@ final class DeferringDispatcherTest extends TestCase
         $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
 
         $deferringDispatcher->registerTracer($tracer);
+    }
+
+    public function testRequiresEveryEventUntilFlushed(): void
+    {
+        $subscribableDispatcher = $this->createStub(SubscribableDispatcher::class);
+
+        $subscribableDispatcher
+            ->method('requires')
+            ->willReturn(false)
+            ->seal();
+
+        $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
+
+        $this->assertTrue($deferringDispatcher->requires(DummyEvent::class));
+
+        $deferringDispatcher->flush();
+
+        $this->assertFalse($deferringDispatcher->requires(DummyEvent::class));
+    }
+
+    public function testRequiresEveryEventWhileCollectionIsActive(): void
+    {
+        $subscribableDispatcher = $this->createStub(SubscribableDispatcher::class);
+
+        $subscribableDispatcher
+            ->method('requires')
+            ->willReturn(false)
+            ->seal();
+
+        $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
+
+        $deferringDispatcher->flush();
+        $deferringDispatcher->startCollectingEvents();
+
+        $this->assertTrue($deferringDispatcher->requires(DummyEvent::class));
+
+        $deferringDispatcher->stopCollectingEvents();
+
+        $this->assertFalse($deferringDispatcher->requires(DummyEvent::class));
+    }
+
+    public function testRequiresEventThatTheOtherDispatcherRequires(): void
+    {
+        $subscribableDispatcher = $this->createMock(SubscribableDispatcher::class);
+
+        $subscribableDispatcher
+            ->expects($this->once())
+            ->method('requires')
+            ->with(DummyEvent::class)
+            ->willReturn(true)
+            ->seal();
+
+        $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
+
+        $deferringDispatcher->flush();
+
+        $this->assertTrue($deferringDispatcher->requires(DummyEvent::class));
+    }
+
+    public function testRequiresTelemetryOfSkippedEventsWhenTheOtherDispatcherDoes(): void
+    {
+        $subscribableDispatcher = $this->createMock(SubscribableDispatcher::class);
+
+        $subscribableDispatcher
+            ->expects($this->exactly(2))
+            ->method('requiresTelemetryOfSkippedEvents')
+            ->willReturn(true, false)
+            ->seal();
+
+        $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
+
+        $this->assertTrue($deferringDispatcher->requiresTelemetryOfSkippedEvents());
+        $this->assertFalse($deferringDispatcher->requiresTelemetryOfSkippedEvents());
     }
 }

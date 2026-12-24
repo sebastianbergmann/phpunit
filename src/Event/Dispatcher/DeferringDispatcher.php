@@ -75,6 +75,25 @@ final class DeferringDispatcher implements SubscribableDispatcher
         $this->dispatcher->dispatch($event);
     }
 
+    /**
+     * Every event is required for as long as subscribers can still be
+     * registered, and for as long as events are collected: whoever collects
+     * them decides on their basis how to go on.
+     */
+    public function requires(string $eventClassName): bool
+    {
+        if ($this->recording || $this->isCollectingEvents()) {
+            return true;
+        }
+
+        return $this->dispatcher->requires($eventClassName);
+    }
+
+    public function requiresTelemetryOfSkippedEvents(): bool
+    {
+        return $this->dispatcher->requiresTelemetryOfSkippedEvents();
+    }
+
     public function flush(): void
     {
         $this->recording = false;

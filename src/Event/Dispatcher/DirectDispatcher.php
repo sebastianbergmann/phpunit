@@ -14,6 +14,7 @@ use function dirname;
 use function getmypid;
 use function sprintf;
 use function str_starts_with;
+use ReflectionClass;
 use Throwable;
 
 /**
@@ -33,7 +34,8 @@ final class DirectDispatcher implements SubscribableDispatcher
     /**
      * @var list<Tracer\Tracer>
      */
-    private array $tracers = [];
+    private array $tracers                    = [];
+    private bool $hasSubscriberOfThirdParties = false;
 
     public function __construct(TypeMap $map)
     {
@@ -109,6 +111,24 @@ final class DirectDispatcher implements SubscribableDispatcher
         }
     }
 
+    public function requires(string $eventClassName): bool
+    {
+        if ($this->tracers !== []) {
+            return true;
+        }
+
+        return array_key_exists($eventClassName, $this->subscribers);
+    }
+
+    /**
+     * PHPUnit's own subscribers do not read what an event reports as being
+     * since the previous event, but those of third parties may do so.
+     */
+    public function requiresTelemetryOfSkippedEvents(): bool
+    {
+        return $this->hasSubscriberOfThirdParties;
+    }
+
     /**
      * @throws Throwable
      */
@@ -156,6 +176,10 @@ final class DirectDispatcher implements SubscribableDispatcher
             'subscriber'              => $subscriber,
             'eventsOfThisProcessOnly' => $eventsOfThisProcessOnly,
         ];
+
+        if ($this->isDeclaredByThirdParty((string) new ReflectionClass($subscriber)->getFileName())) {
+            $this->hasSubscriberOfThirdParties = true;
+        }
     }
 
     /**
@@ -177,6 +201,11 @@ final class DirectDispatcher implements SubscribableDispatcher
 
     private function isThrowableFromThirdPartySubscriber(Throwable $t): bool
     {
-        return !str_starts_with($t->getFile(), dirname(__DIR__, 2));
+        return $this->isDeclaredByThirdParty($t->getFile());
+    }
+
+    private function isDeclaredByThirdParty(string $file): bool
+    {
+        return !str_starts_with($file, dirname(__DIR__, 2));
     }
 }

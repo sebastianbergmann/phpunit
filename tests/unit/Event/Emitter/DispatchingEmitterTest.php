@@ -9,7 +9,11 @@
  */
 namespace PHPUnit\Event;
 
+use function class_exists;
 use function getmypid;
+use function interface_exists;
+use function is_subclass_of;
+use function settype;
 use DateTimeImmutable;
 use Exception;
 use PHPUnit\Event\Code\Classification;
@@ -70,6 +74,7 @@ use PHPUnit\Event\TestSuite\TestSuiteBuilder;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
 use PHPUnit\Framework;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -82,6 +87,11 @@ use PHPUnit\TestFixture\RecordingSubscriber;
 use PHPUnit\TextUI\CliArguments\Builder;
 use PHPUnit\TextUI\Configuration\Merger;
 use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionParameter;
+use UnitEnum;
 
 #[CoversClass(DispatchingEmitter::class)]
 #[Small]
@@ -89,6 +99,16 @@ use PHPUnit\TextUI\XmlConfiguration\DefaultConfiguration;
 #[Group('event-system/emitter')]
 final class DispatchingEmitterTest extends Framework\TestCase
 {
+    /**
+     * @return iterable<non-empty-string, array{non-empty-string}>
+     */
+    public static function emitterMethodProvider(): iterable
+    {
+        foreach (new ReflectionClass(Emitter::class)->getMethods() as $method) {
+            yield $method->getName() => [$method->getName()];
+        }
+    }
+
     #[TestDox('applicationStarted() emits Application\Started event')]
     public function testApplicationStartedEmitsApplicationStartedEvent(): void
     {
@@ -145,6 +165,118 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $lastRecordedEvent = $subscriber->lastRecordedEvent();
         $this->assertNotNull($lastRecordedEvent);
         $this->assertSame(getmypid(), $lastRecordedEvent->telemetryInfo()->processId());
+    }
+
+    /**
+     * @param non-empty-string $methodName
+     */
+    #[DataProvider('emitterMethodProvider')]
+    #[TestDox('$methodName() does not create an event that is not required')]
+    public function testDoesNotCreateEventThatIsNotRequired(string $methodName): void
+    {
+        $dispatcher = $this->createMock(Dispatcher::class);
+
+        $dispatcher
+            ->expects($this->once())
+            ->method('requires')
+            ->willReturn(false);
+
+        $dispatcher
+            ->expects($this->once())
+            ->method('requiresTelemetryOfSkippedEvents')
+            ->willReturn(false);
+
+        $dispatcher
+            ->expects($this->never())
+            ->method('dispatch')
+            ->seal();
+
+        $emitter   = new DispatchingEmitter($dispatcher, $this->telemetrySystem());
+        $method    = new ReflectionMethod($emitter, $methodName);
+        $arguments = [];
+
+        foreach ($method->getParameters() as $parameter) {
+            if (!$parameter->isVariadic()) {
+                $arguments[] = $this->argumentFor($parameter);
+            }
+        }
+
+        $method->invoke($emitter, ...$arguments);
+    }
+
+    public function testMeasuresTelemetryOfEventThatIsNotCreatedWhenItIsRequired(): void
+    {
+        $subscriber = new class extends RecordingSubscriber implements Application\StartedSubscriber
+        {
+            public function notify(Application\Started $event): void
+            {
+                $this->record($event);
+            }
+        };
+
+        $dispatcher = $this->dispatcherWithRegisteredSubscriber(
+            Application\StartedSubscriber::class,
+            Application\Started::class,
+            $subscriber,
+        );
+
+        $stopWatch = new class implements Telemetry\StopWatch
+        {
+            /**
+             * @var non-negative-int
+             */
+            public int $current = 0;
+
+            public function current(): int
+            {
+                return $this->current;
+            }
+        };
+
+        $emitter = new DispatchingEmitter($dispatcher, $this->telemetrySystem($stopWatch));
+
+        $stopWatch->current = 100;
+
+        $emitter->testRunnerStarted();
+
+        $stopWatch->current = 130;
+
+        $emitter->applicationStarted();
+
+        $this->assertSame(1, $subscriber->recordedEventCount());
+
+        $event = $subscriber->lastRecordedEvent();
+
+        $this->assertNotNull($event);
+        $this->assertSame(30, $event->telemetryInfo()->durationSincePrevious()->nanoseconds());
+        $this->assertSame(130, $event->telemetryInfo()->durationSinceStart()->nanoseconds());
+    }
+
+    public function testDoesNotMeasureTelemetryOfEventThatIsNotCreatedWhenItIsNotRequired(): void
+    {
+        $dispatcher = $this->createStub(Dispatcher::class);
+
+        $dispatcher
+            ->method('requires')
+            ->willReturn(false);
+
+        $dispatcher
+            ->method('requiresTelemetryOfSkippedEvents')
+            ->willReturn(false)
+            ->seal();
+
+        $stopWatch = $this->createMock(Telemetry\StopWatch::class);
+
+        // the telemetry at the start of the test run is always measured
+        $stopWatch
+            ->expects($this->once())
+            ->method('current')
+            ->willReturn(0)
+            ->seal();
+
+        $emitter = new DispatchingEmitter($dispatcher, $this->telemetrySystem($stopWatch));
+
+        $emitter->testRunnerStarted();
     }
 
     #[TestDox('testRunnerStartedStaticAnalysisForCodeCoverage() emits TestRunner\StaticAnalysisForCodeCoverageStarted event')]
@@ -4072,10 +4204,45 @@ final class DispatchingEmitterTest extends Framework\TestCase
         return $dispatcher;
     }
 
-    private function telemetrySystem(): Telemetry\System
+    private function argumentFor(ReflectionParameter $parameter): mixed
+    {
+        $type = $parameter->getType();
+
+        $this->assertInstanceOf(ReflectionNamedType::class, $type);
+
+        if ($type->allowsNull()) {
+            return null;
+        }
+
+        $typeName = $type->getName();
+
+        if ($type->isBuiltin()) {
+            $argument = null;
+
+            settype($argument, $typeName);
+
+            return $argument;
+        }
+
+        $this->assertTrue(class_exists($typeName) || interface_exists($typeName));
+
+        if (is_subclass_of($typeName, UnitEnum::class)) {
+            return $typeName::cases()[0];
+        }
+
+        $class = new ReflectionClass($typeName);
+
+        if ($class->isInterface() || $class->isAbstract()) {
+            return $this->createStub($typeName);
+        }
+
+        return $class->newInstanceWithoutConstructor();
+    }
+
+    private function telemetrySystem(Telemetry\StopWatch $stopWatch = new Telemetry\SystemStopWatch): Telemetry\System
     {
         return new Telemetry\System(
-            new Telemetry\SystemStopWatch,
+            $stopWatch,
             new Telemetry\SystemMemoryMeter,
             new SystemGarbageCollectorStatusProvider,
             new Telemetry\SystemCpuTimeMeter,
