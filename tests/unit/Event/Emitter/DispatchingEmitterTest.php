@@ -3995,6 +3995,47 @@ final class DispatchingEmitterTest extends Framework\TestCase
         $this->assertSame(0, $event->shellExitCode());
     }
 
+    public function testTimingOnlyUpdatesTheClockWithoutResamplingMemoryOrCpuTime(): void
+    {
+        $subscriber = new class implements Test\PreparationStartedSubscriber
+        {
+            /**
+             * @var list<Telemetry\Info>
+             */
+            public array $telemetry = [];
+
+            public function notify(Test\PreparationStarted $event): void
+            {
+                $this->telemetry[] = $event->telemetryInfo();
+            }
+        };
+
+        $dispatcher = $this->dispatcherWithRegisteredSubscriber(
+            Test\PreparationStartedSubscriber::class,
+            Test\PreparationStarted::class,
+            $subscriber,
+        );
+
+        $emitter = new DispatchingEmitter(
+            $dispatcher,
+            $this->telemetrySystem(),
+        );
+
+        $test = $this->testValueObject();
+
+        $emitter->testPreparationStarted($test);
+        $emitter->measureOnlyTime();
+        $emitter->testPreparationStarted($test);
+
+        [$first, $second] = $subscriber->telemetry;
+
+        $this->assertNotSame($first->time(), $second->time());
+        $this->assertSame($first->processId(), $second->processId());
+        $this->assertSame($first->memoryUsage(), $second->memoryUsage());
+        $this->assertSame($first->totalCpuTime(), $second->totalCpuTime());
+        $this->assertSame($first->garbageCollectorStatus(), $second->garbageCollectorStatus());
+    }
+
     public function testEventsCarryTheTelemetryOfTheLastEventWhoseTelemetryWasMeasuredOnceMeasuringTelemetryIsStopped(): void
     {
         $subscriber = new class implements Test\PreparationStartedSubscriber

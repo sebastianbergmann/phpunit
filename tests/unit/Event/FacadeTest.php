@@ -46,6 +46,52 @@ final class FacadeTest extends TestCase
         );
     }
 
+    public function testExternalSubscribersStillReceiveFullTelemetry(): void
+    {
+        $subscriber = new class implements Test\PreparationStartedSubscriber
+        {
+            /**
+             * @var list<Telemetry\Info>
+             */
+            public array $telemetry = [];
+
+            public function notify(Test\PreparationStarted $event): void
+            {
+                $this->telemetry[] = $event->telemetryInfo();
+            }
+        };
+
+        $facade = new Facade;
+        $facade->registerSubscriber($subscriber);
+        $facade->seal();
+        $facade->measureOnlyTimeIfPossible();
+
+        $emitter = new ReflectionProperty(Facade::class, 'emitter')->getValue($facade);
+        $this->assertInstanceOf(DispatchingEmitter::class, $emitter);
+        $emitter->testPreparationStarted($this->valueObjectForEvents());
+        $emitter->testPreparationStarted($this->valueObjectForEvents());
+
+        [$first, $second] = $subscriber->telemetry;
+
+        $this->assertNotSame($first->totalCpuTime(), $second->totalCpuTime());
+        $this->assertNotSame($first->garbageCollectorStatus(), $second->garbageCollectorStatus());
+    }
+
+    public function testTracersStillReceiveFullTelemetry(): void
+    {
+        [$facade, $tracer] = $this->sealedFacadeWithTracer();
+
+        $facade->measureOnlyTimeIfPossible();
+
+        $emitter = new ReflectionProperty(Facade::class, 'emitter')->getValue($facade);
+        $this->assertInstanceOf(DispatchingEmitter::class, $emitter);
+        $emitter->testPreparationStarted($this->valueObjectForEvents());
+
+        [$first, $second] = $tracer->events;
+
+        $this->assertNotSame($first->telemetryInfo()->totalCpuTime(), $second->telemetryInfo()->totalCpuTime());
+    }
+
     public function testStopsMeasuringTheTelemetryOfEvents(): void
     {
         $tracer = new class implements Tracer

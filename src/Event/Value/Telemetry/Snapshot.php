@@ -40,6 +40,11 @@ final readonly class Snapshot
         $this->totalCpuTime           = $totalCpuTime;
     }
 
+    public function withTime(HRTime $time): self
+    {
+        return clone($this, ['time' => $time]);
+    }
+
     public function time(): HRTime
     {
         return $this->time;

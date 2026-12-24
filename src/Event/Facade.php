@@ -10,11 +10,14 @@
 namespace PHPUnit\Event;
 
 use function assert;
+use function dirname;
 use function interface_exists;
+use function str_starts_with;
 use Closure;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\SystemGarbageCollectorStatusProvider;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollector;
+use ReflectionClass;
 use Throwable;
 
 /**
@@ -29,6 +32,7 @@ final class Facade implements EventCollector
     private ?TypeMap $typeMap                          = null;
     private ?DeferringDispatcher $deferringDispatcher  = null;
     private ?CollectingDispatcher $isolationDispatcher = null;
+    private bool $requiresFullTelemetry                = false;
     private bool $sealed                               = false;
 
     public static function instance(): self
@@ -72,6 +76,7 @@ final class Facade implements EventCollector
         }
 
         $this->deferredDispatcher()->registerSubscriber($subscriber);
+        $this->checkTelemetryRequirement($subscriber);
     }
 
     /**
@@ -90,6 +95,7 @@ final class Facade implements EventCollector
 
         foreach ($subscribers as $subscriber) {
             $this->deferredDispatcher()->registerSubscriberForCollectedEvents($subscriber);
+            $this->checkTelemetryRequirement($subscriber);
         }
     }
 
@@ -115,6 +121,7 @@ final class Facade implements EventCollector
         }
 
         $this->deferredDispatcher()->registerSubscriberForEventsOfThisProcess($subscriber);
+        $this->checkTelemetryRequirement($subscriber);
     }
 
     /**
@@ -137,6 +144,8 @@ final class Facade implements EventCollector
         }
 
         $this->deferredDispatcher()->registerTracer($tracer);
+
+        $this->requiresFullTelemetry = true;
     }
 
     /**
@@ -267,6 +276,13 @@ final class Facade implements EventCollector
         return $this->activeDispatcher()->stopCollectingEvents();
     }
 
+    public function measureOnlyTimeIfPossible(): void
+    {
+        if ($this->sealed && !$this->requiresFullTelemetry && $this->isolationDispatcher === null) {
+            $this->emitter->measureOnlyTime();
+        }
+    }
+
     public function seal(): void
     {
         $this->deferredDispatcher()->flush();
@@ -274,6 +290,17 @@ final class Facade implements EventCollector
         $this->sealed = true;
 
         $this->emitter->testRunnerEventFacadeSealed();
+    }
+
+    private function checkTelemetryRequirement(Subscriber $subscriber): void
+    {
+        // A subscriber from an extension or a bootstrap script can read any
+        // field of the telemetry information, regardless of its namespace.
+        $file = new ReflectionClass($subscriber)->getFileName();
+
+        if ($file === false || !str_starts_with($file, dirname(__DIR__) . '/')) {
+            $this->requiresFullTelemetry = true;
+        }
     }
 
     /**

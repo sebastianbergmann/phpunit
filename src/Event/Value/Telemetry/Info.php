@@ -169,4 +169,14 @@ final readonly class Info
             $this->peakMemoryUsage()->bytes(),
         );
     }
+
+    /**
+     * @param non-negative-int $processId
+     *
+     * @internal This method is not covered by the backward compatibility promise for PHPUnit
+     */
+    public function withTimeAndProcessId(HRTime $time, int $processId): self
+    {
+        return clone($this, ['current' => $this->current->withTime($time), 'processId' => $processId]);
+    }
 }

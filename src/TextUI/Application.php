@@ -367,6 +367,11 @@ final readonly class Application
 
             EventFacade::instance()->seal();
 
+            // Open Test Reporting records CPU and peak memory as well as time.
+            if ($otrLogger === null) {
+                EventFacade::instance()->measureOnlyTimeIfPossible();
+            }
+
             new ErrorHandlerConfigurator($this->emitter)->configure($configuration);
 
             ErrorHandler::instance()->registerForNonTestCaseContext();

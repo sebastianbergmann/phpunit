@@ -49,6 +49,7 @@ final class DispatchingEmitter implements Emitter
     private Telemetry\Snapshot $previousSnapshot;
     private ?Telemetry\Info $previousInfo = null;
     private bool $measuresTelemetry       = true;
+    private bool $measuresOnlyTime        = false;
 
     public function __construct(Dispatcher $dispatcher, Telemetry\System $system)
     {
@@ -74,6 +75,16 @@ final class DispatchingEmitter implements Emitter
         $this->previousSnapshot  = $this->startSnapshot;
         $this->previousInfo      = null;
         $this->measuresTelemetry = true;
+        $this->measuresOnlyTime  = false;
+    }
+
+    /**
+     * Only for a sealed dispatcher whose subscribers read time and process ID
+     * alone. The other measurements remain those of the last full sample.
+     */
+    public function measureOnlyTime(): void
+    {
+        $this->measuresOnlyTime = true;
     }
 
     /**
@@ -1769,8 +1780,6 @@ final class DispatchingEmitter implements Emitter
             return $this->previousInfo;
         }
 
-        $current = $this->system->snapshot();
-
         $processId = getmypid();
 
         if ($processId === false || $processId < 0) {
@@ -1778,6 +1787,14 @@ final class DispatchingEmitter implements Emitter
             $processId = 0;
             // @codeCoverageIgnoreEnd
         }
+
+        if ($this->measuresOnlyTime && $this->previousInfo !== null) {
+            $this->previousInfo = $this->previousInfo->withTimeAndProcessId($this->system->time(), $processId);
+
+            return $this->previousInfo;
+        }
+
+        $current = $this->system->snapshot();
 
         $info = new Telemetry\Info(
             $current,

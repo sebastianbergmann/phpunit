@@ -32,6 +32,11 @@ final readonly class System
         $this->cpuTimeMeter                   = $cpuTimeMeter;
     }
 
+    public function time(): HRTime
+    {
+        return $this->stopWatch->current();
+    }
+
     public function snapshot(): Snapshot
     {
         $userCpuTime   = $this->cpuTimeMeter->userCpuTime();
