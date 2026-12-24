@@ -20,6 +20,7 @@ use PHPUnit\Event\Code\NoTestCaseObjectOnCallStackException;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\TestMethodBuilder;
 use PHPUnit\Event\Code\Throwable;
+use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Test\DataProviderMethodCalled;
 use PHPUnit\Event\Test\DataProviderMethodFinished;
 use PHPUnit\Event\TestSuite\Filtered as TestSuiteFiltered;
@@ -29,7 +30,10 @@ use PHPUnit\Event\TestSuite\Skipped as TestSuiteSkipped;
 use PHPUnit\Event\TestSuite\Sorted as TestSuiteSorted;
 use PHPUnit\Event\TestSuite\Started as TestSuiteStarted;
 use PHPUnit\Event\TestSuite\TestSuite;
+use PHPUnit\Event\TestSuite\TestSuiteBuilder;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\TestSuite as FrameworkTestSuite;
+use PHPUnit\Metadata\DataProvider;
 use PHPUnit\Metadata\IgnorePhpunitWarnings;
 use PHPUnit\Metadata\Parser\Registry;
 use PHPUnit\Runner\Receipt\Outcome;
@@ -163,11 +167,17 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param class-string     $testClassName
+     * @param non-empty-string $testMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function dataProviderMethodCalled(ClassMethod $testMethod, ClassMethod $dataProviderMethod): void
+    public function dataProviderMethodCalled(string $testClassName, string $testMethodName, DataProvider $dataProvider): void
     {
+        $testMethod         = new ClassMethod($testClassName, $testMethodName);
+        $dataProviderMethod = new ClassMethod($dataProvider->className(), $dataProvider->methodName());
+
         $this->dispatcher->dispatch(
             new DataProviderMethodCalled(
                 $this->telemetryInfo(),
@@ -178,11 +188,21 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param class-string     $testClassName
+     * @param non-empty-string $testMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function dataProviderMethodFinished(ClassMethod $testMethod, ClassMethod ...$calledMethods): void
+    public function dataProviderMethodFinished(string $testClassName, string $testMethodName, DataProvider ...$calledDataProviders): void
     {
+        $testMethod    = new ClassMethod($testClassName, $testMethodName);
+        $calledMethods = [];
+
+        foreach ($calledDataProviders as $dataProvider) {
+            $calledMethods[] = new ClassMethod($dataProvider->className(), $dataProvider->methodName());
+        }
+
         $this->dispatcher->dispatch(
             new DataProviderMethodFinished(
                 $this->telemetryInfo(),
@@ -208,14 +228,17 @@ final class DispatchingEmitter implements Emitter
 
     /**
      * @throws InvalidArgumentException
+     * @throws RuntimeException
      * @throws UnknownEventTypeException
      */
-    public function testSuiteFiltered(TestSuite $testSuite): void
+    public function testSuiteFiltered(FrameworkTestSuite $testSuite): void
     {
+        $testSuiteValueObject = TestSuiteBuilder::from($testSuite);
+
         $this->dispatcher->dispatch(
             new TestSuiteFiltered(
                 $this->telemetryInfo(),
-                $testSuite,
+                $testSuiteValueObject,
             ),
         );
     }
@@ -372,13 +395,15 @@ final class DispatchingEmitter implements Emitter
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function testPreparationErrored(Code\Test $test, Throwable $throwable): void
+    public function testPreparationErrored(Code\Test $test, \Throwable $throwable): void
     {
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PreparationErrored(
                 $this->telemetryInfo(),
                 $test,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
@@ -387,25 +412,30 @@ final class DispatchingEmitter implements Emitter
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function testPreparationFailed(Code\Test $test, Throwable $throwable): void
+    public function testPreparationFailed(Code\Test $test, \Throwable $throwable): void
     {
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PreparationFailed(
                 $this->telemetryInfo(),
                 $test,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeFirstTestMethodCalled(string $testClassName, ClassMethod $calledMethod): void
+    public function beforeFirstTestMethodCalled(string $testClassName, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($testClassName, $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\BeforeFirstTestMethodCalled(
                 $this->telemetryInfo(),
@@ -417,48 +447,59 @@ final class DispatchingEmitter implements Emitter
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeFirstTestMethodErrored(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void
+    public function beforeFirstTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\BeforeFirstTestMethodErrored(
                 $this->telemetryInfo(),
                 $testClassName,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeFirstTestMethodFailed(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void
+    public function beforeFirstTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\BeforeFirstTestMethodFailed(
                 $this->telemetryInfo(),
                 $testClassName,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       ...$calledMethodNames
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeFirstTestMethodFinished(string $testClassName, ClassMethod ...$calledMethods): void
+    public function beforeFirstTestMethodFinished(string $testClassName, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($testClassName, $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\BeforeFirstTestMethodFinished(
                 $this->telemetryInfo(),
@@ -469,11 +510,15 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeTestMethodCalled(TestMethod $test, ClassMethod $calledMethod): void
+    public function beforeTestMethodCalled(TestMethod $test, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($test->className(), $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\BeforeTestMethodCalled(
                 $this->telemetryInfo(),
@@ -484,43 +529,57 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeTestMethodErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function beforeTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\BeforeTestMethodErrored(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeTestMethodFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function beforeTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\BeforeTestMethodFailed(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string ...$calledMethodNames
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function beforeTestMethodFinished(TestMethod $test, ClassMethod ...$calledMethods): void
+    public function beforeTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\BeforeTestMethodFinished(
                 $this->telemetryInfo(),
@@ -531,11 +590,15 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function preConditionCalled(TestMethod $test, ClassMethod $calledMethod): void
+    public function preConditionCalled(TestMethod $test, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($test->className(), $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\PreConditionCalled(
                 $this->telemetryInfo(),
@@ -546,43 +609,57 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function preConditionErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function preConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PreConditionErrored(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function preConditionFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function preConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PreConditionFailed(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string ...$calledMethodNames
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function preConditionFinished(TestMethod $test, ClassMethod ...$calledMethods): void
+    public function preConditionFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\PreConditionFinished(
                 $this->telemetryInfo(),
@@ -624,8 +701,17 @@ final class DispatchingEmitter implements Emitter
         );
     }
 
-    public function testUsedCustomMethodInvocation(TestMethod $test, ClassMethod $customTestMethodInvocation): void
+    /**
+     * @param class-string     $className
+     * @param non-empty-string $methodName
+     *
+     * @throws InvalidArgumentException
+     * @throws UnknownEventTypeException
+     */
+    public function testUsedCustomMethodInvocation(TestMethod $test, string $className, string $methodName): void
     {
+        $customTestMethodInvocation = new ClassMethod($className, $methodName);
+
         $this->dispatcher->dispatch(
             new Test\CustomTestMethodInvocationUsed(
                 $this->telemetryInfo(),
@@ -1237,11 +1323,15 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function postConditionCalled(TestMethod $test, ClassMethod $calledMethod): void
+    public function postConditionCalled(TestMethod $test, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($test->className(), $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\PostConditionCalled(
                 $this->telemetryInfo(),
@@ -1252,43 +1342,57 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function postConditionErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function postConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PostConditionErrored(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function postConditionFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function postConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\PostConditionFailed(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string ...$calledMethodNames
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function postConditionFinished(TestMethod $test, ClassMethod ...$calledMethods): void
+    public function postConditionFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\PostConditionFinished(
                 $this->telemetryInfo(),
@@ -1299,11 +1403,15 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterTestMethodCalled(TestMethod $test, ClassMethod $calledMethod): void
+    public function afterTestMethodCalled(TestMethod $test, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($test->className(), $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\AfterTestMethodCalled(
                 $this->telemetryInfo(),
@@ -1314,43 +1422,57 @@ final class DispatchingEmitter implements Emitter
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterTestMethodErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function afterTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\AfterTestMethodErrored(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string $calledMethodName
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterTestMethodFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void
+    public function afterTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\AfterTestMethodFailed(
                 $this->telemetryInfo(),
                 $test,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
+     * @param non-empty-string ...$calledMethodNames
+     *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterTestMethodFinished(TestMethod $test, ClassMethod ...$calledMethods): void
+    public function afterTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\AfterTestMethodFinished(
                 $this->telemetryInfo(),
@@ -1362,12 +1484,15 @@ final class DispatchingEmitter implements Emitter
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterLastTestMethodCalled(string $testClassName, ClassMethod $calledMethod): void
+    public function afterLastTestMethodCalled(string $testClassName, string $calledMethodName): void
     {
+        $calledMethod = new ClassMethod($testClassName, $calledMethodName);
+
         $this->dispatcher->dispatch(
             new Test\AfterLastTestMethodCalled(
                 $this->telemetryInfo(),
@@ -1379,48 +1504,59 @@ final class DispatchingEmitter implements Emitter
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterLastTestMethodErrored(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void
+    public function afterLastTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\AfterLastTestMethodErrored(
                 $this->telemetryInfo(),
                 $testClassName,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterLastTestMethodFailed(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void
+    public function afterLastTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
+        $throwableValueObject = ThrowableBuilder::from($throwable);
+
         $this->dispatcher->dispatch(
             new Test\AfterLastTestMethodFailed(
                 $this->telemetryInfo(),
                 $testClassName,
                 $calledMethod,
-                $throwable,
+                $throwableValueObject,
             ),
         );
     }
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       ...$calledMethodNames
      *
      * @throws InvalidArgumentException
      * @throws UnknownEventTypeException
      */
-    public function afterLastTestMethodFinished(string $testClassName, ClassMethod ...$calledMethods): void
+    public function afterLastTestMethodFinished(string $testClassName, string ...$calledMethodNames): void
     {
+        $calledMethods = $this->calledMethods($testClassName, $calledMethodNames);
+
         $this->dispatcher->dispatch(
             new Test\AfterLastTestMethodFinished(
                 $this->telemetryInfo(),
@@ -1763,6 +1899,23 @@ final class DispatchingEmitter implements Emitter
     /**
      * @throws InvalidArgumentException
      */
+    /**
+     * @param class-string           $className
+     * @param list<non-empty-string> $methodNames
+     *
+     * @return list<ClassMethod>
+     */
+    private function calledMethods(string $className, array $methodNames): array
+    {
+        $calledMethods = [];
+
+        foreach ($methodNames as $methodName) {
+            $calledMethods[] = new ClassMethod($className, $methodName);
+        }
+
+        return $calledMethods;
+    }
+
     private function telemetryInfo(): Telemetry\Info
     {
         if (!$this->measuresTelemetry && $this->previousInfo !== null) {

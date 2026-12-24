@@ -115,12 +115,8 @@ final readonly class DataProvider
      */
     private function dataProvidedByMethods(string $testClassName, ReflectionMethod $testMethod, MetadataCollection $dataProvider, MetadataCollection $dataProviderClosure): array
     {
-        $testMethodValueObject = new Event\Code\ClassMethod(
-            $testClassName,
-            $testMethod->getName(),
-        );
-
-        $methodsCalled                = [];
+        $testMethodName               = $testMethod->getName();
+        $calledDataProviders          = [];
         $result                       = [];
         $skipWhenEmpty                = false;
         $testMethodNumberOfParameters = $testMethod->getNumberOfParameters();
@@ -130,7 +126,6 @@ final readonly class DataProvider
             assert($_dataProvider instanceof DataProviderMetadata);
 
             $providerLabel         = $_dataProvider->className() . '::' . $_dataProvider->methodName();
-            $dataProviderMethod    = new Event\Code\ClassMethod($_dataProvider->className(), $_dataProvider->methodName());
             $validateArgumentCount = $testMethodIsNonVariadic && $_dataProvider->validateArgumentCount();
 
             if ($_dataProvider->skipWhenEmpty()) {
@@ -138,11 +133,12 @@ final readonly class DataProvider
             }
 
             $this->emitter->dataProviderMethodCalled(
-                $testMethodValueObject,
-                $dataProviderMethod,
+                $testClassName,
+                $testMethodName,
+                $_dataProvider,
             );
 
-            $methodsCalled[] = $dataProviderMethod;
+            $calledDataProviders[] = $_dataProvider;
 
             try {
                 $method     = new ReflectionMethod($_dataProvider->className(), $_dataProvider->methodName());
@@ -207,8 +203,9 @@ final readonly class DataProvider
                 }
             } catch (Throwable $e) {
                 $this->emitter->dataProviderMethodFinished(
-                    $testMethodValueObject,
-                    ...$methodsCalled,
+                    $testClassName,
+                    $testMethodName,
+                    ...$calledDataProviders,
                 );
 
                 throw InvalidDataProviderException::forException($e, $providerLabel);
@@ -272,8 +269,9 @@ final readonly class DataProvider
                 }
             } catch (Throwable $e) {
                 $this->emitter->dataProviderMethodFinished(
-                    $testMethodValueObject,
-                    ...$methodsCalled,
+                    $testClassName,
+                    $testMethodName,
+                    ...$calledDataProviders,
                 );
 
                 throw new InvalidDataProviderException(
@@ -304,8 +302,9 @@ final readonly class DataProvider
                 }
             } catch (Throwable $e) {
                 $this->emitter->dataProviderMethodFinished(
-                    $testMethodValueObject,
-                    ...$methodsCalled,
+                    $testClassName,
+                    $testMethodName,
+                    ...$calledDataProviders,
                 );
 
                 throw InvalidDataProviderException::forException($e, $providerLabel);
@@ -314,8 +313,9 @@ final readonly class DataProvider
             foreach ($data as $key => $value) {
                 if (!is_int($key) && !is_string($key)) {
                     $this->emitter->dataProviderMethodFinished(
-                        $testMethodValueObject,
-                        ...$methodsCalled,
+                        $testClassName,
+                        $testMethodName,
+                        ...$calledDataProviders,
                     );
 
                     throw new InvalidDataProviderException(
@@ -328,8 +328,9 @@ final readonly class DataProvider
 
                 if ($key === '') {
                     $this->emitter->dataProviderMethodFinished(
-                        $testMethodValueObject,
-                        ...$methodsCalled,
+                        $testClassName,
+                        $testMethodName,
+                        ...$calledDataProviders,
                     );
 
                     throw new InvalidDataProviderException(
@@ -339,8 +340,9 @@ final readonly class DataProvider
 
                 if (!is_array($value)) {
                     $this->emitter->dataProviderMethodFinished(
-                        $testMethodValueObject,
-                        ...$methodsCalled,
+                        $testClassName,
+                        $testMethodName,
+                        ...$calledDataProviders,
                     );
 
                     throw new InvalidDataProviderException(
@@ -371,8 +373,9 @@ final readonly class DataProvider
 
                 if (array_key_exists($key, $result)) {
                     $this->emitter->dataProviderMethodFinished(
-                        $testMethodValueObject,
-                        ...$methodsCalled,
+                        $testClassName,
+                        $testMethodName,
+                        ...$calledDataProviders,
                     );
 
                     throw new InvalidDataProviderException(
@@ -389,8 +392,9 @@ final readonly class DataProvider
         }
 
         $this->emitter->dataProviderMethodFinished(
-            $testMethodValueObject,
-            ...$methodsCalled,
+            $testClassName,
+            $testMethodName,
+            ...$calledDataProviders,
         );
 
         if ($result === []) {

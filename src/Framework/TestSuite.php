@@ -971,11 +971,6 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 continue;
             }
 
-            $calledMethod = new Event\Code\ClassMethod(
-                $this->name,
-                $method,
-            );
-
             $missingRequirements = new Requirements($emitter)->requirementsNotSatisfiedFor($this->name, $method);
 
             if ($missingRequirements !== []) {
@@ -986,10 +981,10 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
 
             $emitter->beforeFirstTestMethodCalled(
                 $this->name,
-                $calledMethod,
+                $method,
             );
 
-            $calledMethods[] = $calledMethod;
+            $calledMethods[] = $method;
 
             $t = null;
 
@@ -1018,14 +1013,14 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 if ($t instanceof AssertionError || $t instanceof AssertionFailedError) {
                     $emitter->beforeFirstTestMethodFailed(
                         $this->name,
-                        $calledMethod,
-                        Event\Code\ThrowableBuilder::from($t),
+                        $method,
+                        $t,
                     );
                 } else {
                     $emitter->beforeFirstTestMethodErrored(
                         $this->name,
-                        $calledMethod,
-                        Event\Code\ThrowableBuilder::from($t),
+                        $method,
+                        $t,
                     );
                 }
 
@@ -1128,19 +1123,14 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 continue;
             }
 
-            $calledMethod = new Event\Code\ClassMethod(
-                $this->name,
-                $method,
-            );
-
             $t = null;
 
             $emitter->afterLastTestMethodCalled(
                 $this->name,
-                $calledMethod,
+                $method,
             );
 
-            $calledMethods[] = $calledMethod;
+            $calledMethods[] = $method;
 
             try {
                 /** @var callable $callback */
@@ -1164,14 +1154,14 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
                 if ($t instanceof AssertionError || $t instanceof AssertionFailedError) {
                     $emitter->afterLastTestMethodFailed(
                         $this->name,
-                        $calledMethod,
-                        Event\Code\ThrowableBuilder::from($t),
+                        $method,
+                        $t,
                     );
                 } else {
                     $emitter->afterLastTestMethodErrored(
                         $this->name,
-                        $calledMethod,
-                        Event\Code\ThrowableBuilder::from($t),
+                        $method,
+                        $t,
                     );
                 }
 

@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Event;
 
-use PHPUnit\Event\Code\ClassMethod;
 use PHPUnit\Event\Code\ComparisonFailure;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
 use PHPUnit\Event\Code\TestMethod;
@@ -17,6 +16,8 @@ use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
 use PHPUnit\Event\TestSuite\TestSuite;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\TestSuite as FrameworkTestSuite;
+use PHPUnit\Metadata\DataProvider;
 use PHPUnit\Runner\Receipt\Outcome;
 use PHPUnit\TextUI\Configuration\Configuration;
 use SebastianBergmann\Comparator\Comparator;
@@ -45,13 +46,21 @@ interface Emitter
      */
     public function testRunnerBootstrappedExtension(string $className, array $parameters): void;
 
-    public function dataProviderMethodCalled(ClassMethod $testMethod, ClassMethod $dataProviderMethod): void;
+    /**
+     * @param class-string     $testClassName
+     * @param non-empty-string $testMethodName
+     */
+    public function dataProviderMethodCalled(string $testClassName, string $testMethodName, DataProvider $dataProvider): void;
 
-    public function dataProviderMethodFinished(ClassMethod $testMethod, ClassMethod ...$calledMethods): void;
+    /**
+     * @param class-string     $testClassName
+     * @param non-empty-string $testMethodName
+     */
+    public function dataProviderMethodFinished(string $testClassName, string $testMethodName, DataProvider ...$calledDataProviders): void;
 
     public function testSuiteLoaded(TestSuite $testSuite): void;
 
-    public function testSuiteFiltered(TestSuite $testSuite): void;
+    public function testSuiteFiltered(FrameworkTestSuite $testSuite): void;
 
     /**
      * @param list<non-empty-string> $pipeline
@@ -75,45 +84,73 @@ interface Emitter
 
     public function testPreparationStarted(Code\Test $test): void;
 
-    public function testPreparationErrored(Code\Test $test, Throwable $throwable): void;
+    public function testPreparationErrored(Code\Test $test, \Throwable $throwable): void;
 
-    public function testPreparationFailed(Code\Test $test, Throwable $throwable): void;
-
-    /**
-     * @param class-string<TestCase> $testClassName
-     */
-    public function beforeFirstTestMethodCalled(string $testClassName, ClassMethod $calledMethod): void;
+    public function testPreparationFailed(Code\Test $test, \Throwable $throwable): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function beforeFirstTestMethodErrored(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void;
+    public function beforeFirstTestMethodCalled(string $testClassName, string $calledMethodName): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function beforeFirstTestMethodFailed(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void;
+    public function beforeFirstTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function beforeFirstTestMethodFinished(string $testClassName, ClassMethod ...$calledMethods): void;
+    public function beforeFirstTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void;
 
-    public function beforeTestMethodCalled(TestMethod $test, ClassMethod $calledMethod): void;
+    /**
+     * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       ...$calledMethodNames
+     */
+    public function beforeFirstTestMethodFinished(string $testClassName, string ...$calledMethodNames): void;
 
-    public function beforeTestMethodErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function beforeTestMethodCalled(TestMethod $test, string $calledMethodName): void;
 
-    public function beforeTestMethodFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function beforeTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function beforeTestMethodFinished(TestMethod $test, ClassMethod ...$calledMethods): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function beforeTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function preConditionCalled(TestMethod $test, ClassMethod $calledMethod): void;
+    /**
+     * @param non-empty-string ...$calledMethodNames
+     */
+    public function beforeTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void;
 
-    public function preConditionErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function preConditionCalled(TestMethod $test, string $calledMethodName): void;
 
-    public function preConditionFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function preConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function preConditionFinished(TestMethod $test, ClassMethod ...$calledMethods): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function preConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
+
+    /**
+     * @param non-empty-string ...$calledMethodNames
+     */
+    public function preConditionFinished(TestMethod $test, string ...$calledMethodNames): void;
 
     public function testPrepared(Code\Test $test): void;
 
@@ -122,7 +159,11 @@ interface Emitter
      */
     public function testRegisteredComparator(string $className): void;
 
-    public function testUsedCustomMethodInvocation(TestMethod $test, ClassMethod $customTestMethodInvocation): void;
+    /**
+     * @param class-string     $className
+     * @param non-empty-string $methodName
+     */
+    public function testUsedCustomMethodInvocation(TestMethod $test, string $className, string $methodName): void;
 
     /**
      * @param class-string $className
@@ -283,41 +324,69 @@ interface Emitter
      */
     public function testFinished(Code\Test $test, int $numberOfAssertionsPerformed): void;
 
-    public function postConditionCalled(TestMethod $test, ClassMethod $calledMethod): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function postConditionCalled(TestMethod $test, string $calledMethodName): void;
 
-    public function postConditionErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function postConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function postConditionFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function postConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function postConditionFinished(TestMethod $test, ClassMethod ...$calledMethods): void;
+    /**
+     * @param non-empty-string ...$calledMethodNames
+     */
+    public function postConditionFinished(TestMethod $test, string ...$calledMethodNames): void;
 
-    public function afterTestMethodCalled(TestMethod $test, ClassMethod $calledMethod): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function afterTestMethodCalled(TestMethod $test, string $calledMethodName): void;
 
-    public function afterTestMethodErrored(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function afterTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function afterTestMethodFailed(TestMethod $test, ClassMethod $calledMethod, Throwable $throwable): void;
+    /**
+     * @param non-empty-string $calledMethodName
+     */
+    public function afterTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void;
 
-    public function afterTestMethodFinished(TestMethod $test, ClassMethod ...$calledMethods): void;
+    /**
+     * @param non-empty-string ...$calledMethodNames
+     */
+    public function afterTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function afterLastTestMethodCalled(string $testClassName, ClassMethod $calledMethod): void;
+    public function afterLastTestMethodCalled(string $testClassName, string $calledMethodName): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function afterLastTestMethodErrored(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void;
+    public function afterLastTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       $calledMethodName
      */
-    public function afterLastTestMethodFailed(string $testClassName, ClassMethod $calledMethod, Throwable $throwable): void;
+    public function afterLastTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void;
 
     /**
      * @param class-string<TestCase> $testClassName
+     * @param non-empty-string       ...$calledMethodNames
      */
-    public function afterLastTestMethodFinished(string $testClassName, ClassMethod ...$calledMethods): void;
+    public function afterLastTestMethodFinished(string $testClassName, string ...$calledMethodNames): void;
 
     public function testSuiteFinished(TestSuite $testSuite): void;
 
