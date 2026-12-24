@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Event\Telemetry;
 
-use function hrtime;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
@@ -23,99 +22,59 @@ final class SystemTest extends TestCase
 {
     public function testSnapshotReturnsSnapshot(): void
     {
-        $time = HRTime::fromSecondsAndNanoseconds(...hrtime(false));
-
-        $clock = new readonly class($time) implements StopWatch
+        $clock = new readonly class implements StopWatch
         {
-            private HRTime $time;
-
-            public function __construct(HRTime $time)
+            public function current(): int
             {
-                $this->time = $time;
-            }
-
-            public function current(): HRTime
-            {
-                return $this->time;
+                return 123000000456;
             }
         };
 
-        $memoryUsage     = MemoryUsage::fromBytes(2000);
-        $peakMemoryUsage = MemoryUsage::fromBytes(3000);
-
-        $memoryMeter = new readonly class($memoryUsage, $peakMemoryUsage) implements MemoryMeter
+        $memoryMeter = new readonly class implements MemoryMeter
         {
-            private MemoryUsage $memoryUsage;
-            private MemoryUsage $peakMemoryUsage;
-
-            public function __construct(MemoryUsage $memoryUsage, MemoryUsage $peakMemoryUsage)
+            public function memoryUsage(): int
             {
-                $this->memoryUsage     = $memoryUsage;
-                $this->peakMemoryUsage = $peakMemoryUsage;
+                return 2000;
             }
 
-            public function memoryUsage(): MemoryUsage
+            public function peakMemoryUsage(): int
             {
-                return $this->memoryUsage;
-            }
-
-            public function peakMemoryUsage(): MemoryUsage
-            {
-                return $this->peakMemoryUsage;
+                return 3000;
             }
         };
 
-        $garbageCollectorStatus = new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0);
-
-        $garbageCollectorProvider = new readonly class($garbageCollectorStatus) implements GarbageCollectorStatusProvider
+        $garbageCollectorStatusProvider = new readonly class implements GarbageCollectorStatusProvider
         {
-            private GarbageCollectorStatus $status;
-
-            public function __construct(GarbageCollectorStatus $status)
+            public function status(): array
             {
-                $this->status = $status;
-            }
-
-            public function status(): GarbageCollectorStatus
-            {
-                return $this->status;
+                return [
+                    'running'          => true,
+                    'protected'        => false,
+                    'full'             => true,
+                    'runs'             => 1,
+                    'collected'        => 2,
+                    'threshold'        => 3,
+                    'buffer_size'      => 4,
+                    'roots'            => 5,
+                    'application_time' => 0.6,
+                    'collector_time'   => 0.7,
+                    'destructor_time'  => 0.8,
+                    'free_time'        => 0.9,
+                ];
             }
         };
 
-        $userCpuTime   = CpuTime::fromSecondsAndNanoseconds(1, 200);
-        $systemCpuTime = CpuTime::fromSecondsAndNanoseconds(2, 300);
-
-        $cpuTimeMeter = new readonly class($userCpuTime, $systemCpuTime) implements CpuTimeMeter
+        $cpuTimeMeter = new readonly class implements CpuTimeMeter
         {
-            private CpuTime $userCpuTime;
-            private CpuTime $systemCpuTime;
-
-            public function __construct(CpuTime $userCpuTime, CpuTime $systemCpuTime)
+            public function cpuTime(): array
             {
-                $this->userCpuTime   = $userCpuTime;
-                $this->systemCpuTime = $systemCpuTime;
-            }
-
-            public function userCpuTime(): CpuTime
-            {
-                return $this->userCpuTime;
-            }
-
-            public function systemCpuTime(): CpuTime
-            {
-                return $this->systemCpuTime;
+                return ['user' => 1000200, 'system' => 2000300];
             }
         };
 
-        $snapshot = new System($clock, $memoryMeter, $garbageCollectorProvider, $cpuTimeMeter)->snapshot();
-
-        $this->assertSame($time, $snapshot->time());
-        $this->assertSame($memoryUsage, $snapshot->memoryUsage());
-        $this->assertSame($peakMemoryUsage, $snapshot->peakMemoryUsage());
-        $this->assertSame($garbageCollectorStatus, $snapshot->garbageCollectorStatus());
-        $this->assertSame($userCpuTime, $snapshot->userCpuTime());
-        $this->assertSame($systemCpuTime, $snapshot->systemCpuTime());
-        $this->assertSame(3, $snapshot->totalCpuTime()->seconds());
-        $this->assertSame(500, $snapshot->totalCpuTime()->nanoseconds());
+        $this->assertEquals(
+            new Snapshot(123000000456, 2000, 3000, $garbageCollectorStatusProvider->status(), 1000200, 2000300),
+            new System($clock, $memoryMeter, $garbageCollectorStatusProvider, $cpuTimeMeter)->snapshot(),
+        );
     }
 }

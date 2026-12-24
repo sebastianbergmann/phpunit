@@ -15,26 +15,16 @@ use function gc_status;
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
  *
  * @internal This class is not covered by the backward compatibility promise for PHPUnit
+ *
+ * @phpstan-import-type GarbageCollectorStatusValues from GarbageCollectorStatusProvider
  */
 final readonly class SystemGarbageCollectorStatusProvider implements GarbageCollectorStatusProvider
 {
-    public function status(): GarbageCollectorStatus
+    /**
+     * @return GarbageCollectorStatusValues the values as returned by gc_status()
+     */
+    public function status(): array
     {
-        $status = gc_status();
-
-        return new GarbageCollectorStatus(
-            $status['runs'],
-            $status['collected'],
-            $status['threshold'],
-            $status['roots'],
-            $status['application_time'],
-            $status['collector_time'],
-            $status['destructor_time'],
-            $status['free_time'],
-            $status['running'],
-            $status['protected'],
-            $status['full'],
-            $status['buffer_size'],
-        );
+        return gc_status();
     }
 }

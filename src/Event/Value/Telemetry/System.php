@@ -34,17 +34,15 @@ final readonly class System
 
     public function snapshot(): Snapshot
     {
-        $userCpuTime   = $this->cpuTimeMeter->userCpuTime();
-        $systemCpuTime = $this->cpuTimeMeter->systemCpuTime();
+        $cpuTime = $this->cpuTimeMeter->cpuTime();
 
         return new Snapshot(
             $this->stopWatch->current(),
             $this->memoryMeter->memoryUsage(),
             $this->memoryMeter->peakMemoryUsage(),
             $this->garbageCollectorStatusProvider->status(),
-            $userCpuTime,
-            $systemCpuTime,
-            $userCpuTime->add($systemCpuTime),
+            $cpuTime['user'],
+            $cpuTime['system'],
         );
     }
 }

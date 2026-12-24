@@ -19,16 +19,8 @@ use function sprintf;
 final readonly class Info
 {
     private Snapshot $current;
-    private Duration $durationSinceStart;
-    private MemoryUsage $memorySinceStart;
-    private Duration $durationSincePrevious;
-    private MemoryUsage $memorySincePrevious;
-    private CpuTime $userCpuTimeSinceStart;
-    private CpuTime $systemCpuTimeSinceStart;
-    private CpuTime $totalCpuTimeSinceStart;
-    private CpuTime $userCpuTimeSincePrevious;
-    private CpuTime $systemCpuTimeSincePrevious;
-    private CpuTime $totalCpuTimeSincePrevious;
+    private Snapshot $start;
+    private Snapshot $previous;
 
     /**
      * @var non-negative-int
@@ -40,20 +32,12 @@ final readonly class Info
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
-    public function __construct(Snapshot $current, Duration $durationSinceStart, MemoryUsage $memorySinceStart, Duration $durationSincePrevious, MemoryUsage $memorySincePrevious, CpuTime $userCpuTimeSinceStart, CpuTime $systemCpuTimeSinceStart, CpuTime $totalCpuTimeSinceStart, CpuTime $userCpuTimeSincePrevious, CpuTime $systemCpuTimeSincePrevious, CpuTime $totalCpuTimeSincePrevious, int $processId)
+    public function __construct(Snapshot $current, Snapshot $start, Snapshot $previous, int $processId)
     {
-        $this->current                    = $current;
-        $this->durationSinceStart         = $durationSinceStart;
-        $this->memorySinceStart           = $memorySinceStart;
-        $this->durationSincePrevious      = $durationSincePrevious;
-        $this->memorySincePrevious        = $memorySincePrevious;
-        $this->userCpuTimeSinceStart      = $userCpuTimeSinceStart;
-        $this->systemCpuTimeSinceStart    = $systemCpuTimeSinceStart;
-        $this->totalCpuTimeSinceStart     = $totalCpuTimeSinceStart;
-        $this->userCpuTimeSincePrevious   = $userCpuTimeSincePrevious;
-        $this->systemCpuTimeSincePrevious = $systemCpuTimeSincePrevious;
-        $this->totalCpuTimeSincePrevious  = $totalCpuTimeSincePrevious;
-        $this->processId                  = $processId;
+        $this->current   = $current;
+        $this->start     = $start;
+        $this->previous  = $previous;
+        $this->processId = $processId;
     }
 
     public function time(): HRTime
@@ -73,22 +57,22 @@ final readonly class Info
 
     public function durationSinceStart(): Duration
     {
-        return $this->durationSinceStart;
+        return $this->current->time()->duration($this->start->time());
     }
 
     public function memoryUsageSinceStart(): MemoryUsage
     {
-        return $this->memorySinceStart;
+        return $this->current->memoryUsage()->diff($this->start->memoryUsage());
     }
 
     public function durationSincePrevious(): Duration
     {
-        return $this->durationSincePrevious;
+        return $this->current->time()->duration($this->previous->time());
     }
 
     public function memoryUsageSincePrevious(): MemoryUsage
     {
-        return $this->memorySincePrevious;
+        return $this->current->memoryUsage()->diff($this->previous->memoryUsage());
     }
 
     public function garbageCollectorStatus(): GarbageCollectorStatus
@@ -113,32 +97,32 @@ final readonly class Info
 
     public function userCpuTimeSinceStart(): CpuTime
     {
-        return $this->userCpuTimeSinceStart;
+        return $this->current->userCpuTime()->diff($this->start->userCpuTime());
     }
 
     public function systemCpuTimeSinceStart(): CpuTime
     {
-        return $this->systemCpuTimeSinceStart;
+        return $this->current->systemCpuTime()->diff($this->start->systemCpuTime());
     }
 
     public function totalCpuTimeSinceStart(): CpuTime
     {
-        return $this->totalCpuTimeSinceStart;
+        return $this->current->totalCpuTime()->diff($this->start->totalCpuTime());
     }
 
     public function userCpuTimeSincePrevious(): CpuTime
     {
-        return $this->userCpuTimeSincePrevious;
+        return $this->current->userCpuTime()->diff($this->previous->userCpuTime());
     }
 
     public function systemCpuTimeSincePrevious(): CpuTime
     {
-        return $this->systemCpuTimeSincePrevious;
+        return $this->current->systemCpuTime()->diff($this->previous->systemCpuTime());
     }
 
     public function totalCpuTimeSincePrevious(): CpuTime
     {
-        return $this->totalCpuTimeSincePrevious;
+        return $this->current->totalCpuTime()->diff($this->previous->totalCpuTime());
     }
 
     /**

@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
+use function gc_status;
 use function hrtime;
 use function in_array;
 use function serialize;
@@ -19,7 +20,6 @@ use PHPUnit\Event\Emitter;
 use PHPUnit\Event\EventCollection;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Telemetry;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Test\Finished as TestFinished;
 use PHPUnit\Event\Test\Prepared as TestPrepared;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
@@ -1728,27 +1728,8 @@ final class ResultAggregatorTest extends TestCase
 
     private function telemetryInfo(): Telemetry\Info
     {
-        return new Telemetry\Info(
-            new Telemetry\Snapshot(
-                HRTime::fromSecondsAndNanoseconds(...hrtime(false)),
-                Telemetry\MemoryUsage::fromBytes(1000),
-                Telemetry\MemoryUsage::fromBytes(2000),
-                new Telemetry\GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            ),
-            Telemetry\Duration::fromSecondsAndNanoseconds(123, 456),
-            Telemetry\MemoryUsage::fromBytes(2000),
-            Telemetry\Duration::fromSecondsAndNanoseconds(234, 567),
-            Telemetry\MemoryUsage::fromBytes(3000),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-            12345,
-        );
+        $snapshot = new Telemetry\Snapshot(hrtime(true), 1000, 2000, gc_status(), 0, 0);
+
+        return new Telemetry\Info($snapshot, $snapshot, $snapshot, 12345);
     }
 }

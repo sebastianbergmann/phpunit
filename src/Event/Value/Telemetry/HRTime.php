@@ -51,11 +51,17 @@ final readonly class HRTime
         $this->nanoseconds = $nanoseconds;
     }
 
+    /**
+     * @return non-negative-int
+     */
     public function seconds(): int
     {
         return $this->seconds;
     }
 
+    /**
+     * @return non-negative-int
+     */
     public function nanoseconds(): int
     {
         return $this->nanoseconds;

@@ -16,7 +16,8 @@ namespace PHPUnit\Event\Telemetry;
  */
 interface CpuTimeMeter
 {
-    public function userCpuTime(): CpuTime;
-
-    public function systemCpuTime(): CpuTime;
+    /**
+     * @return array{user: non-negative-int, system: non-negative-int} the CPU times in microseconds
+     */
+    public function cpuTime(): array;
 }

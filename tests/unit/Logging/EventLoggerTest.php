@@ -11,16 +11,12 @@ namespace PHPUnit\Logging;
 
 use const PHP_EOL;
 use function file_get_contents;
+use function gc_status;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
 use PHPUnit\Event\Event;
-use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
-use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
-use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -59,7 +55,7 @@ final class EventLoggerTest extends TestCase
         $logger->trace($this->event('the event'));
 
         $this->assertSame(
-            '[00:02:03.000000456 / 00:03:54.000000567] [2000 bytes] the event' . PHP_EOL,
+            '[00:03:54.000000567 / 00:02:03.000000456] [2000 bytes] the event' . PHP_EOL,
             file_get_contents($this->file),
         );
     }
@@ -85,7 +81,7 @@ final class EventLoggerTest extends TestCase
         $logger->trace($this->event("first line\r\nsecond line\rthird line"));
 
         $this->assertSame(
-            '[00:02:03.000000456 / 00:03:54.000000567] [2000 bytes] first line' . PHP_EOL .
+            '[00:03:54.000000567 / 00:02:03.000000456] [2000 bytes] first line' . PHP_EOL .
             '                                                       second line\u{000D}third line' . PHP_EOL,
             file_get_contents($this->file),
         );
@@ -120,25 +116,9 @@ final class EventLoggerTest extends TestCase
     private function telemetryInfo(): Info
     {
         return new Info(
-            new Snapshot(
-                HRTime::fromSecondsAndNanoseconds(0, 0),
-                MemoryUsage::fromBytes(1000),
-                MemoryUsage::fromBytes(2000),
-                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-            ),
-            Duration::fromSecondsAndNanoseconds(123, 456),
-            MemoryUsage::fromBytes(2000),
-            Duration::fromSecondsAndNanoseconds(234, 567),
-            MemoryUsage::fromBytes(3000),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
+            new Snapshot(234000000567, 1000, 2000, gc_status(), 0, 0),
+            new Snapshot(0, 1000, 2000, gc_status(), 0, 0),
+            new Snapshot(111000000111, 1000, 2000, gc_status(), 0, 0),
             12345,
         );
     }

@@ -16,7 +16,13 @@ namespace PHPUnit\Event\Telemetry;
  */
 interface MemoryMeter
 {
-    public function memoryUsage(): MemoryUsage;
+    /**
+     * @return int the memory usage in bytes
+     */
+    public function memoryUsage(): int;
 
-    public function peakMemoryUsage(): MemoryUsage;
+    /**
+     * @return int the peak memory usage in bytes
+     */
+    public function peakMemoryUsage(): int;
 }
