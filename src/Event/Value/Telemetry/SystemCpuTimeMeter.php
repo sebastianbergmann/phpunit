@@ -23,27 +23,10 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
 {
     /**
      * @throws RuntimeException
-     */
-    public function userCpuTime(): CpuTime
-    {
-        return $this->cpuTime('ru_utime.tv_sec', 'ru_utime.tv_usec');
-    }
-
-    /**
-     * @throws RuntimeException
-     */
-    public function systemCpuTime(): CpuTime
-    {
-        return $this->cpuTime('ru_stime.tv_sec', 'ru_stime.tv_usec');
-    }
-
-    /**
-     * @param 'ru_stime.tv_sec'|'ru_utime.tv_sec'   $secondsKey
-     * @param 'ru_stime.tv_usec'|'ru_utime.tv_usec' $microsecondsKey
      *
-     * @throws RuntimeException
+     * @return array{CpuTime, CpuTime}
      */
-    private function cpuTime(string $secondsKey, string $microsecondsKey): CpuTime
+    public function cpuTimes(): array
     {
         $usage = getrusage();
 
@@ -53,6 +36,21 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
             // @codeCoverageIgnoreEnd
         }
 
+        return [
+            $this->cpuTime($usage, 'ru_utime.tv_sec', 'ru_utime.tv_usec'),
+            $this->cpuTime($usage, 'ru_stime.tv_sec', 'ru_stime.tv_usec'),
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed>               $usage
+     * @param 'ru_stime.tv_sec'|'ru_utime.tv_sec'   $secondsKey
+     * @param 'ru_stime.tv_usec'|'ru_utime.tv_usec' $microsecondsKey
+     *
+     * @throws RuntimeException
+     */
+    private function cpuTime(array $usage, string $secondsKey, string $microsecondsKey): CpuTime
+    {
         if (!isset($usage[$secondsKey]) || !isset($usage[$microsecondsKey])) {
             // @codeCoverageIgnoreStart
             throw new RuntimeException(

@@ -11,7 +11,6 @@ namespace PHPUnit\Event;
 
 use function getmypid;
 use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
 use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
@@ -196,16 +195,6 @@ final class DirectDispatcherTest extends TestCase
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
             ),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
             $processId,
         );
     }

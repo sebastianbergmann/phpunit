@@ -22,19 +22,19 @@ final class SystemCpuTimeMeterTest extends TestCase
 {
     public function testUserCpuTimeReturnsCpuTime(): void
     {
-        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->userCpuTime());
+        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->cpuTimes()[0]);
     }
 
     public function testSystemCpuTimeReturnsCpuTime(): void
     {
-        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->systemCpuTime());
+        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->cpuTimes()[1]);
     }
 
     public function testUserCpuTimeIsMonotonicallyNonDecreasing(): void
     {
         $meter = new SystemCpuTimeMeter;
 
-        $first = $meter->userCpuTime();
+        $first = $meter->cpuTimes()[0];
 
         $sink = 0;
 
@@ -42,7 +42,7 @@ final class SystemCpuTimeMeterTest extends TestCase
             $sink += $i;
         }
 
-        $second = $meter->userCpuTime();
+        $second = $meter->cpuTimes()[0];
 
         $this->assertGreaterThan(0, $sink);
         $this->assertGreaterThanOrEqual($first->asFloat(), $second->asFloat());

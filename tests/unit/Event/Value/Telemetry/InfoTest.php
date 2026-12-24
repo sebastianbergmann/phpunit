@@ -124,22 +124,44 @@ final class InfoTest extends TestCase
         );
     }
 
+    public function testDifferencesAreRelativeToTheOriginalSnapshots(): void
+    {
+        $snapshot = static function (int $seconds): Snapshot
+        {
+            $user   = CpuTime::fromSecondsAndNanoseconds($seconds, 0);
+            $system = CpuTime::fromSecondsAndNanoseconds(2 * $seconds, 0);
+
+            return new Snapshot(
+                HRTime::fromSecondsAndNanoseconds($seconds, 0),
+                MemoryUsage::fromBytes(100 - $seconds),
+                MemoryUsage::fromBytes(100),
+                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
+                $user,
+                $system,
+                $user->add($system),
+            );
+        };
+
+        $info = new Info($snapshot(7), 12345, $snapshot(2), $snapshot(6));
+
+        $this->assertSame(5, $info->durationSinceStart()->seconds());
+        $this->assertSame(1, $info->durationSincePrevious()->seconds());
+        $this->assertSame(-5, $info->memoryUsageSinceStart()->bytes());
+        $this->assertSame(-1, $info->memoryUsageSincePrevious()->bytes());
+        $this->assertSame(5, $info->userCpuTimeSinceStart()->seconds());
+        $this->assertSame(1, $info->userCpuTimeSincePrevious()->seconds());
+        $this->assertSame(10, $info->systemCpuTimeSinceStart()->seconds());
+        $this->assertSame(2, $info->systemCpuTimeSincePrevious()->seconds());
+        $this->assertSame(15, $info->totalCpuTimeSinceStart()->seconds());
+        $this->assertSame(3, $info->totalCpuTimeSincePrevious()->seconds());
+    }
+
     private function info(): Info
     {
         $current = $this->telemetrySystem()->snapshot();
 
         return new Info(
             $current,
-            $current->time()->duration($current->time()),
-            $current->memoryUsage()->diff($current->memoryUsage()),
-            $current->time()->duration($current->time()),
-            $current->memoryUsage()->diff($current->memoryUsage()),
-            $current->userCpuTime()->diff($current->userCpuTime()),
-            $current->systemCpuTime()->diff($current->systemCpuTime()),
-            $current->totalCpuTime()->diff($current->totalCpuTime()),
-            $current->userCpuTime()->diff($current->userCpuTime()),
-            $current->systemCpuTime()->diff($current->systemCpuTime()),
-            $current->totalCpuTime()->diff($current->totalCpuTime()),
             12345,
         );
     }

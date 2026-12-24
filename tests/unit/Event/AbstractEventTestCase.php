@@ -13,7 +13,6 @@ use function hrtime;
 use PHPUnit\Event\Code\TestCollection;
 use PHPUnit\Event\Code\TestDoxBuilder;
 use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\TestData\TestDataCollection;
 use PHPUnit\Event\TestSuite\TestSuiteWithName;
@@ -34,16 +33,6 @@ abstract class AbstractEventTestCase extends TestCase
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
             ),
-            Duration::fromSecondsAndNanoseconds(123, 456),
-            Telemetry\MemoryUsage::fromBytes(2000),
-            Duration::fromSecondsAndNanoseconds(234, 567),
-            Telemetry\MemoryUsage::fromBytes(3000),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
             12345,
         );
     }

@@ -22,7 +22,6 @@ use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
 use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
 use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
@@ -638,16 +637,6 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
                 $cpuTime,
                 $cpuTime,
             ),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
             0,
         );
     }

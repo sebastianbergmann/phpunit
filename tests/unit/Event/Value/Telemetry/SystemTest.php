@@ -96,14 +96,9 @@ final class SystemTest extends TestCase
                 $this->systemCpuTime = $systemCpuTime;
             }
 
-            public function userCpuTime(): CpuTime
+            public function cpuTimes(): array
             {
-                return $this->userCpuTime;
-            }
-
-            public function systemCpuTime(): CpuTime
-            {
-                return $this->systemCpuTime;
+                return [$this->userCpuTime, $this->systemCpuTime];
             }
         };
 

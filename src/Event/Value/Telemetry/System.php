@@ -34,8 +34,7 @@ final readonly class System
 
     public function snapshot(): Snapshot
     {
-        $userCpuTime   = $this->cpuTimeMeter->userCpuTime();
-        $systemCpuTime = $this->cpuTimeMeter->systemCpuTime();
+        [$userCpuTime, $systemCpuTime] = $this->cpuTimeMeter->cpuTimes();
 
         return new Snapshot(
             $this->stopWatch->current(),

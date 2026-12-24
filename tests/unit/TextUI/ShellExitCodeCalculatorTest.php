@@ -14,7 +14,6 @@ use PHPUnit\Event\Code\TestDoxBuilder;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
 use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
@@ -311,16 +310,6 @@ final class ShellExitCodeCalculatorTest extends TestCase
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
             ),
-            Duration::fromSecondsAndNanoseconds(123, 456),
-            MemoryUsage::fromBytes(2000),
-            Duration::fromSecondsAndNanoseconds(234, 567),
-            MemoryUsage::fromBytes(3000),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
             12345,
         );
     }

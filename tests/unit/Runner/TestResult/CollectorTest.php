@@ -403,16 +403,6 @@ final class CollectorTest extends TestCase
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
                 CpuTime::fromSecondsAndNanoseconds(0, 0),
             ),
-            Duration::fromSecondsAndNanoseconds(123, 456),
-            MemoryUsage::fromBytes(2000),
-            Duration::fromSecondsAndNanoseconds(234, 567),
-            MemoryUsage::fromBytes(3000),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
             12345,
         );
     }
