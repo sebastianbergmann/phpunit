@@ -347,6 +347,32 @@ final class DeferringDispatcherTest extends TestCase
         $this->assertTrue($deferringDispatcher->requires(DummyEvent::class));
     }
 
+    public function testRequiresEveryEventFromChildProcessesUntilFlushedAndWhileCollectionIsActive(): void
+    {
+        $subscribableDispatcher = $this->createStub(SubscribableDispatcher::class);
+
+        $subscribableDispatcher
+            ->method('eventsRequiredFromChildProcesses')
+            ->willReturn([DummyEvent::class])
+            ->seal();
+
+        $deferringDispatcher = new DeferringDispatcher($subscribableDispatcher, $this->createStub(SubscribableDispatcher::class));
+
+        $this->assertNull($deferringDispatcher->eventsRequiredFromChildProcesses());
+
+        $deferringDispatcher->flush();
+
+        $this->assertSame([DummyEvent::class], $deferringDispatcher->eventsRequiredFromChildProcesses());
+
+        $deferringDispatcher->startCollectingEvents();
+
+        $this->assertNull($deferringDispatcher->eventsRequiredFromChildProcesses());
+
+        $deferringDispatcher->stopCollectingEvents();
+
+        $this->assertSame([DummyEvent::class], $deferringDispatcher->eventsRequiredFromChildProcesses());
+    }
+
     public function testRequiresTelemetryOfSkippedEventsWhenTheOtherDispatcherDoes(): void
     {
         $subscribableDispatcher = $this->createMock(SubscribableDispatcher::class);

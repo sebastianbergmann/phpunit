@@ -11,6 +11,7 @@ namespace PHPUnit\TextUI;
 
 use function array_any;
 use function array_map;
+use function array_merge;
 use function assert;
 use function class_exists;
 use function count;
@@ -1256,10 +1257,16 @@ final class ParallelTestRunner
 
         $jobRunner = new JobRunner($processor, Event\Facade::emitter());
 
-        $workers = [new PersistentWorker($jobRunner, 0, $requiresXdebug)];
+        $requiredEvents = Event\Facade::instance()->eventsRequiredFromChildProcesses();
+
+        if ($requiredEvents !== null) {
+            $requiredEvents = array_merge($requiredEvents, ResultAggregator::REQUIRED_EVENTS);
+        }
+
+        $workers = [new PersistentWorker($jobRunner, 0, $requiresXdebug, $requiredEvents)];
 
         for ($id = 1; $id < $numberOfWorkers; $id++) {
-            $workers[] = new PersistentWorker($jobRunner, $id, $requiresXdebug);
+            $workers[] = new PersistentWorker($jobRunner, $id, $requiresXdebug, $requiredEvents);
         }
 
         return new WorkerPool($workers, $budget, $numberOfUnitsBeforeRecycling);

@@ -203,13 +203,23 @@ final class PersistentWorker
     private readonly bool $requiresXdebug;
 
     /**
-     * @param non-negative-int $id
+     * The classes of the events that the worker process has to send, or null
+     * when it has to send every event.
+     *
+     * @var ?list<class-string>
      */
-    public function __construct(JobRunner $jobRunner, int $id = 0, bool $requiresXdebug = false)
+    private readonly ?array $requiredEvents;
+
+    /**
+     * @param non-negative-int    $id
+     * @param ?list<class-string> $requiredEvents
+     */
+    public function __construct(JobRunner $jobRunner, int $id = 0, bool $requiresXdebug = false, ?array $requiredEvents = null)
     {
         $this->jobRunner      = $jobRunner->capturingOutputInFiles();
         $this->id             = $id;
         $this->requiresXdebug = $requiresXdebug;
+        $this->requiredEvents = $requiredEvents;
         $this->token          = $this->newToken();
     }
 
@@ -703,18 +713,19 @@ final class PersistentWorker
         }
 
         return [
-            'command'           => 'runUnit',
-            'file'              => $file,
-            'className'         => $unit->className(),
-            'tests'             => $tests,
-            'isPart'            => $unit->part() !== null,
-            'offsetSeconds'     => $offset[0],
-            'offsetNanoseconds' => $offset[1],
-            'resultFile'        => $resultFile,
-            'doneFile'          => $doneFile,
-            'streamFile'        => $streamFile,
-            'haltFile'          => $haltFile,
-            'nonce'             => $nonce,
+            'command'                       => 'runUnit',
+            'file'                          => $file,
+            'className'                     => $unit->className(),
+            'tests'                         => $tests,
+            'isPart'                        => $unit->part() !== null,
+            'offsetSeconds'                 => $offset[0],
+            'offsetNanoseconds'             => $offset[1],
+            'eventsRequiredByParentProcess' => $this->requiredEvents,
+            'resultFile'                    => $resultFile,
+            'doneFile'                      => $doneFile,
+            'streamFile'                    => $streamFile,
+            'haltFile'                      => $haltFile,
+            'nonce'                         => $nonce,
         ];
     }
 

@@ -213,6 +213,7 @@ function __phpunit_worker_run_unit(array $command, array $extensionSubscribers, 
             $command['offsetSeconds'],
             $command['offsetNanoseconds']
         ),
+        $command['eventsRequiredByParentProcess'],
     );
 
     // The subscribers of the extensions bootstrapped in this worker receive

@@ -27,4 +27,13 @@ interface SubscribableDispatcher extends Dispatcher
     public function registerSubscriberForEventsOfThisProcess(Subscriber $subscriber): void;
 
     public function registerTracer(Tracer\Tracer $tracer): void;
+
+    /**
+     * The classes of the events that a child process has to send to this
+     * process because something receives them here, or null when it has to
+     * send every event.
+     *
+     * @return ?list<class-string>
+     */
+    public function eventsRequiredFromChildProcesses(): ?array;
 }

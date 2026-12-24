@@ -121,6 +121,30 @@ final class DirectDispatcher implements SubscribableDispatcher
     }
 
     /**
+     * @return ?list<class-string>
+     */
+    public function eventsRequiredFromChildProcesses(): ?array
+    {
+        if ($this->tracers !== []) {
+            return null;
+        }
+
+        $events = [];
+
+        foreach ($this->subscribers as $eventClassName => $registrations) {
+            foreach ($registrations as $registration) {
+                if (!$registration['eventsOfThisProcessOnly']) {
+                    $events[] = $eventClassName;
+
+                    break;
+                }
+            }
+        }
+
+        return $events;
+    }
+
+    /**
      * PHPUnit's own subscribers do not read what an event reports as being
      * since the previous event, but those of third parties may do so.
      */

@@ -185,6 +185,38 @@ final class DirectDispatcherTest extends TestCase
         $this->assertTrue($dispatcher->requires(Started::class));
     }
 
+    public function testRequiresOnlyEventsFromChildProcessesThatRegisteredSubscriberReceives(): void
+    {
+        $typeMap = $this->typeMap();
+
+        $typeMap->addMapping(StartedSubscriber::class, Started::class);
+
+        $dispatcher = new DirectDispatcher($typeMap);
+
+        $this->assertSame([], $dispatcher->eventsRequiredFromChildProcesses());
+
+        $dispatcher->registerSubscriberForEventsOfThisProcess($this->createStub(StartedSubscriber::class));
+
+        $this->assertSame([], $dispatcher->eventsRequiredFromChildProcesses());
+
+        $dispatcher->registerSubscriber($this->createStub(DummySubscriber::class));
+
+        $this->assertSame([DummyEvent::class], $dispatcher->eventsRequiredFromChildProcesses());
+
+        $dispatcher->registerSubscriber($this->createStub(StartedSubscriber::class));
+
+        $this->assertSame([Started::class, DummyEvent::class], $dispatcher->eventsRequiredFromChildProcesses());
+    }
+
+    public function testRequiresEveryEventFromChildProcessesWhenTracerIsRegistered(): void
+    {
+        $dispatcher = new DirectDispatcher($this->typeMap());
+
+        $dispatcher->registerTracer($this->createStub(Tracer::class));
+
+        $this->assertNull($dispatcher->eventsRequiredFromChildProcesses());
+    }
+
     public function testRequiresTelemetryOfSkippedEventsWhenSubscriberOfThirdPartyIsRegistered(): void
     {
         $typeMap = new TypeMap;

@@ -9,6 +9,8 @@
  */
 namespace PHPUnit\Event;
 
+use function array_fill_keys;
+use function array_key_exists;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollector;
 use PHPUnit\Runner\DeprecationCollector\TestTriggeredDeprecationSubscriber;
 
@@ -24,11 +26,28 @@ final class CollectingDispatcher implements Dispatcher
     private readonly DirectDispatcher $isolatedDirectDispatcher;
     private readonly DirectDispatcher $collectedEventsDispatcher;
 
-    public function __construct(DirectDispatcher $directDispatcher, DirectDispatcher $collectedEventsDispatcher)
+    /**
+     * The classes of the events that are collected, or null when every event
+     * is collected.
+     *
+     * @var ?array<class-string, true>
+     */
+    private readonly ?array $eventsToCollect;
+
+    /**
+     * @param ?list<class-string> $eventsToCollect the classes of the events that are collected, or null when every event is to be collected
+     */
+    public function __construct(DirectDispatcher $directDispatcher, DirectDispatcher $collectedEventsDispatcher, ?array $eventsToCollect = null)
     {
         $this->isolatedDirectDispatcher  = $directDispatcher;
         $this->collectedEventsDispatcher = $collectedEventsDispatcher;
         $this->events                    = new EventCollection;
+
+        if ($eventsToCollect !== null) {
+            $eventsToCollect = array_fill_keys($eventsToCollect, true);
+        }
+
+        $this->eventsToCollect = $eventsToCollect;
 
         $this->isolatedDirectDispatcher->registerSubscriber(new TestTriggeredDeprecationSubscriber(DeprecationCollector::collector()));
     }
@@ -45,7 +64,9 @@ final class CollectingDispatcher implements Dispatcher
             return;
         }
 
-        $this->events->add($event);
+        if ($this->isToBeCollected($event::class)) {
+            $this->events->add($event);
+        }
 
         try {
             $this->isolatedDirectDispatcher->dispatch($event);
@@ -54,14 +75,18 @@ final class CollectingDispatcher implements Dispatcher
         }
     }
 
-    /**
-     * What receives the collected events is not known here.
-     */
     public function requires(string $eventClassName): bool
     {
-        return true;
+        if ($this->isCollectingEvents() || $this->isToBeCollected($eventClassName)) {
+            return true;
+        }
+
+        return $this->isolatedDirectDispatcher->requires($eventClassName);
     }
 
+    /**
+     * What reads the telemetry of the collected events is not known here.
+     */
     public function requiresTelemetryOfSkippedEvents(): bool
     {
         return true;
@@ -108,5 +133,13 @@ final class CollectingDispatcher implements Dispatcher
         $this->events = new EventCollection;
 
         return $events;
+    }
+
+    /**
+     * @param class-string $eventClassName
+     */
+    private function isToBeCollected(string $eventClassName): bool
+    {
+        return $this->eventsToCollect === null || array_key_exists($eventClassName, $this->eventsToCollect);
     }
 }

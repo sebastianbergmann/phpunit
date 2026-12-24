@@ -140,15 +140,30 @@ final class Facade implements EventCollector
     }
 
     /**
+     * The classes of the events that a child process has to send to this
+     * process because something receives them here, or null when it has to
+     * send every event.
+     *
+     * @return ?list<class-string>
+     */
+    public function eventsRequiredFromChildProcesses(): ?array
+    {
+        return $this->deferredDispatcher()->eventsRequiredFromChildProcesses();
+    }
+
+    /**
+     * @param ?list<class-string> $eventsRequiredByParentProcess see eventsRequiredFromChildProcesses()
+     *
      * @codeCoverageIgnore
      *
      * @noinspection PhpUnused
      */
-    public function initForIsolation(HRTime $offset): CollectingDispatcher
+    public function initForIsolation(HRTime $offset, ?array $eventsRequiredByParentProcess = null): CollectingDispatcher
     {
         $dispatcher = new CollectingDispatcher(
             new DirectDispatcher($this->typeMap()),
             new DirectDispatcher($this->typeMap()),
+            $eventsRequiredByParentProcess,
         );
 
         DeprecationCollector::initForIsolation($dispatcher);

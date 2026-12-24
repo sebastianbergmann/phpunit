@@ -20,6 +20,7 @@ use function tempnam;
 use function var_export;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
+use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Event\TestRunner\ChildProcessReason;
 use PHPUnit\Framework\AssertionFailedError;
@@ -163,6 +164,7 @@ final readonly class SeparateProcessTestRunner
             'name'                           => $test->name(),
             'offsetSeconds'                  => (string) $offset[0],
             'offsetNanoseconds'              => (string) $offset[1],
+            'eventsRequiredByParentProcess'  => var_export(EventFacade::instance()->eventsRequiredFromChildProcesses(), true),
             'processResultFile'              => ChildProcessBootstrap::stringLiteralFragment($processResultFile),
             'processResultNonce'             => $processResultNonce,
         ];

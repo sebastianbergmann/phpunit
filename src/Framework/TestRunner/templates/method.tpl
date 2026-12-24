@@ -21,6 +21,7 @@ function __phpunit_run_isolated_test()
             {offsetSeconds},
             {offsetNanoseconds}
         ),
+        {eventsRequiredByParentProcess},
     );
 
     require_once '{filename}';
