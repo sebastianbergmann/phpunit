@@ -178,6 +178,7 @@ final class Help
                 ['arg' => '--no-configuration', 'desc' => 'Ignore default configuration file (phpunit.xml)'],
                 ['arg' => '--extension <class>', 'desc' => 'Register test runner extension with bootstrap <class>'],
                 ['arg' => '--no-extensions', 'desc' => 'Do not register test runner extensions'],
+                ['arg' => '--no-preload', 'desc' => 'Load PHPUnit classes on demand'],
                 ['arg' => '--include-path <path(s)>', 'desc' => 'Prepend PHP\'s include_path with given path(s)'],
                 ['arg' => '-d <key[=value]>', 'desc' => 'Sets a php.ini value'],
                 ['arg' => '--cache-directory <dir>', 'desc' => 'Specify cache directory'],

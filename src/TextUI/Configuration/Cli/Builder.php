@@ -133,6 +133,7 @@ final class Builder
         'no-logging',
         'no-extensions',
         'no-output',
+        'no-preload',
         'no-progress',
         'no-results',
         'order-by=',
@@ -447,6 +448,7 @@ final class Builder
         $noCoverage                               = null;
         $noExtensions                             = null;
         $noOutput                                 = null;
+        $noPreload                                = false;
         $noProgress                               = null;
         $noResults                                = null;
         $noLogging                                = null;
@@ -1245,6 +1247,11 @@ final class Builder
 
                     break;
 
+                case '--no-preload':
+                    $noPreload = true;
+
+                    break;
+
                 case '--no-progress':
                     $noProgress = true;
 
@@ -1824,6 +1831,7 @@ final class Builder
             $impactedByFile,
             $numberOfParallelWorkers,
             $numberOfTestClassesBeforeWorkerRecycling,
+            $noPreload,
         );
     }
 

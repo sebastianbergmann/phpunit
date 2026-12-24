@@ -10,6 +10,7 @@ Configuration:
   --no-configuration                   Ignore default configuration file (phpunit.xml)
   --extension <class>                  Register test runner extension with bootstrap <class>
   --no-extensions                      Do not register test runner extensions
+  --no-preload                         Load PHPUnit classes on demand
   --include-path <path(s)>             Prepend PHP's include_path with given path(s)
   -d <key[=value]>                     Sets a php.ini value
   --cache-directory <dir>              Specify cache directory

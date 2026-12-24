@@ -49,6 +49,7 @@ use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Preloader;
 use PHPUnit\Runner\TestSuiteLoader;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
+use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\PHP\CommandLineIniSettings;
 use PHPUnit\Util\PHP\Job;
 use PHPUnit\Util\PHP\JobRunner;
@@ -1070,7 +1071,9 @@ final class PersistentWorker
             $beforeBootstrap .= '\\' . CodeCoverage::class . '::instance()->createDriverForCodeCoverageReport(ConfigurationRegistry::get(), \\' . CodeCoverageFilterRegistry::class . '::instance());' . PHP_EOL;
         }
 
-        $beforeBootstrap .= '\\' . Preloader::class . '::preload();';
+        if (!ConfigurationRegistry::get()->noPreload()) {
+            $beforeBootstrap .= '\\' . Preloader::class . '::preload();';
+        }
 
         if (CodeCoverage::instance()->testRunConsistsOfASingleTest()) {
             $testRunConsistsOfASingleTest = 'true';

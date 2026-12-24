@@ -1656,6 +1656,7 @@ final readonly class Merger
             $xmlConfiguration->testImpactAnalysis(),
             $numberOfParallelWorkers,
             $numberOfTestClassesBeforeWorkerRecycling,
+            $cliConfiguration->noPreload(),
         );
     }
 

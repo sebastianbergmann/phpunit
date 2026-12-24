@@ -280,7 +280,9 @@ final readonly class Application
              */
             CodeCoverage::instance()->createDriverForCodeCoverageReport($configuration, CodeCoverageFilterRegistry::instance());
 
-            Preloader::preload();
+            if (!$configuration->noPreload()) {
+                Preloader::preload();
+            }
 
             $this->reportTestRunThatDoesNotReachItsEndUsing(
                 'Fatal error: Premature end of PHP process while the bootstrap script was loaded.',
