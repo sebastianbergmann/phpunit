@@ -10,7 +10,6 @@
 namespace PHPUnit\Event\Telemetry;
 
 use function hrtime;
-use PHPUnit\Event\InvalidArgumentException;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -21,20 +20,23 @@ use PHPUnit\Event\InvalidArgumentException;
  */
 final class SystemStopWatchWithOffset implements StopWatch
 {
-    private ?HRTime $offset;
+    /**
+     * @var ?non-negative-int
+     */
+    private ?int $offset;
 
     /**
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
     public function __construct(HRTime $offset)
     {
-        $this->offset = $offset;
+        $this->offset = $offset->seconds() * 1000000000 + $offset->nanoseconds();
     }
 
     /**
-     * @throws InvalidArgumentException
+     * @return non-negative-int the time in nanoseconds
      */
-    public function current(): HRTime
+    public function current(): int
     {
         if ($this->offset !== null) {
             $offset = $this->offset;
@@ -44,6 +46,6 @@ final class SystemStopWatchWithOffset implements StopWatch
             return $offset;
         }
 
-        return HRTime::fromSecondsAndNanoseconds(...hrtime());
+        return hrtime(true);
     }
 }

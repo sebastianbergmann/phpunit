@@ -9,11 +9,11 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
+use function gc_status;
 use function hrtime;
 use function iterator_to_array;
 use PHPUnit\Event\EventCollection;
 use PHPUnit\Event\Telemetry;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\TestRunner\PhpunitWarningTriggered;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -149,32 +149,12 @@ final class EventSpoolTest extends TestCase
 
     private function events(string $message): EventCollection
     {
-        $events = new EventCollection;
+        $snapshot = new Telemetry\Snapshot(hrtime(true), 1000, 2000, gc_status(), 0, 0);
+        $events   = new EventCollection;
 
         $events->add(
             new PhpunitWarningTriggered(
-                new Telemetry\Info(
-                    new Telemetry\Snapshot(
-                        HRTime::fromSecondsAndNanoseconds(...hrtime(false)),
-                        Telemetry\MemoryUsage::fromBytes(1000),
-                        Telemetry\MemoryUsage::fromBytes(2000),
-                        new Telemetry\GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                        Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                        Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                        Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    ),
-                    Telemetry\Duration::fromSecondsAndNanoseconds(123, 456),
-                    Telemetry\MemoryUsage::fromBytes(2000),
-                    Telemetry\Duration::fromSecondsAndNanoseconds(234, 567),
-                    Telemetry\MemoryUsage::fromBytes(3000),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    Telemetry\CpuTime::fromSecondsAndNanoseconds(0, 0),
-                    12345,
-                ),
+                new Telemetry\Info($snapshot, $snapshot, $snapshot, 12345),
                 $message,
             ),
         );

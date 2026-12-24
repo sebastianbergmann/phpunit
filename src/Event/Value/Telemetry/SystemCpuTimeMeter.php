@@ -23,27 +23,10 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
 {
     /**
      * @throws RuntimeException
-     */
-    public function userCpuTime(): CpuTime
-    {
-        return $this->cpuTime('ru_utime.tv_sec', 'ru_utime.tv_usec');
-    }
-
-    /**
-     * @throws RuntimeException
-     */
-    public function systemCpuTime(): CpuTime
-    {
-        return $this->cpuTime('ru_stime.tv_sec', 'ru_stime.tv_usec');
-    }
-
-    /**
-     * @param 'ru_stime.tv_sec'|'ru_utime.tv_sec'   $secondsKey
-     * @param 'ru_stime.tv_usec'|'ru_utime.tv_usec' $microsecondsKey
      *
-     * @throws RuntimeException
+     * @return array{user: non-negative-int, system: non-negative-int} the CPU times in microseconds
      */
-    private function cpuTime(string $secondsKey, string $microsecondsKey): CpuTime
+    public function cpuTime(): array
     {
         $usage = getrusage();
 
@@ -53,6 +36,23 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
             // @codeCoverageIgnoreEnd
         }
 
+        return [
+            'user'   => $this->microseconds($usage, 'ru_utime.tv_sec', 'ru_utime.tv_usec'),
+            'system' => $this->microseconds($usage, 'ru_stime.tv_sec', 'ru_stime.tv_usec'),
+        ];
+    }
+
+    /**
+     * @param array<mixed>                          $usage
+     * @param 'ru_stime.tv_sec'|'ru_utime.tv_sec'   $secondsKey
+     * @param 'ru_stime.tv_usec'|'ru_utime.tv_usec' $microsecondsKey
+     *
+     * @throws RuntimeException
+     *
+     * @return non-negative-int
+     */
+    private function microseconds(array $usage, string $secondsKey, string $microsecondsKey): int
+    {
         if (!isset($usage[$secondsKey]) || !isset($usage[$microsecondsKey])) {
             // @codeCoverageIgnoreStart
             throw new RuntimeException(
@@ -68,11 +68,11 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
         $seconds      = $usage[$secondsKey];
         $microseconds = $usage[$microsecondsKey];
 
-        if (!is_int($seconds) || !is_int($microseconds)) {
+        if (!is_int($seconds) || !is_int($microseconds) || $seconds < 0 || $microseconds < 0) {
             // @codeCoverageIgnoreStart
             throw new RuntimeException(
                 sprintf(
-                    'getrusage() returned non-integer values for "%s" and/or "%s".',
+                    'getrusage() did not return non-negative integers for "%s" and/or "%s".',
                     $secondsKey,
                     $microsecondsKey,
                 ),
@@ -80,6 +80,6 @@ final readonly class SystemCpuTimeMeter implements CpuTimeMeter
             // @codeCoverageIgnoreEnd
         }
 
-        return CpuTime::fromSecondsAndNanoseconds($seconds, $microseconds * 1000);
+        return $seconds * 1000000 + $microseconds;
     }
 }

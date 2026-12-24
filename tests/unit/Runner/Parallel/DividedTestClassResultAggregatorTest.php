@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
+use function gc_status;
 use function in_array;
 use function serialize;
 use function sprintf;
@@ -24,12 +25,7 @@ use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Event;
 use PHPUnit\Event\EventCollection;
 use PHPUnit\Event\Facade;
-use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
-use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
-use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
 use PHPUnit\Event\Test\BeforeFirstTestMethodFailed;
@@ -777,32 +773,8 @@ final class DividedTestClassResultAggregatorTest extends TestCase
 
     private function telemetryInfo(): Info
     {
-        $time    = HRTime::fromSecondsAndNanoseconds(0, 0);
-        $elapsed = Duration::fromSecondsAndNanoseconds(0, 0);
-        $memory  = MemoryUsage::fromBytes(0);
-        $cpuTime = CpuTime::fromSecondsAndNanoseconds(0, 0);
+        $snapshot = new Snapshot(0, 0, 0, gc_status(), 0, 0);
 
-        return new Info(
-            new Snapshot(
-                $time,
-                $memory,
-                $memory,
-                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                $cpuTime,
-                $cpuTime,
-                $cpuTime,
-            ),
-            $elapsed,
-            $memory,
-            $elapsed,
-            $memory,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            0,
-        );
+        return new Info($snapshot, $snapshot, $snapshot, 0);
     }
 }

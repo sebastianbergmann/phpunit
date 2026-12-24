@@ -16,5 +16,8 @@ namespace PHPUnit\Event\Telemetry;
  */
 interface StopWatch
 {
-    public function current(): HRTime;
+    /**
+     * @return non-negative-int the time in nanoseconds
+     */
+    public function current(): int;
 }

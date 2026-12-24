@@ -19,13 +19,19 @@ use function memory_get_usage;
  */
 final readonly class SystemMemoryMeter implements MemoryMeter
 {
-    public function memoryUsage(): MemoryUsage
+    /**
+     * @return int the memory usage in bytes
+     */
+    public function memoryUsage(): int
     {
-        return MemoryUsage::fromBytes(memory_get_usage());
+        return memory_get_usage();
     }
 
-    public function peakMemoryUsage(): MemoryUsage
+    /**
+     * @return int the peak memory usage in bytes
+     */
+    public function peakMemoryUsage(): int
     {
-        return MemoryUsage::fromBytes(memory_get_peak_usage());
+        return memory_get_peak_usage();
     }
 }

@@ -9,13 +9,9 @@
  */
 namespace PHPUnit\Event;
 
+use function gc_status;
 use function getmypid;
-use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
-use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
-use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Event\TestRunner\Started;
 use PHPUnit\Event\TestRunner\StartedSubscriber;
@@ -186,27 +182,8 @@ final class DirectDispatcherTest extends TestCase
      */
     private function telemetryInfo(int $processId): Info
     {
-        return new Info(
-            new Snapshot(
-                HRTime::fromSecondsAndNanoseconds(0, 0),
-                MemoryUsage::fromBytes(0),
-                MemoryUsage::fromBytes(0),
-                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-            ),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            $processId,
-        );
+        $snapshot = new Snapshot(0, 0, 0, gc_status(), 0, 0);
+
+        return new Info($snapshot, $snapshot, $snapshot, $processId);
     }
 }

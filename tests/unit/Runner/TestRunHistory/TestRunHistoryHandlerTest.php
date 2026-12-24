@@ -10,6 +10,7 @@
 namespace PHPUnit\Runner\TestRunHistory;
 
 use const DIRECTORY_SEPARATOR;
+use function gc_status;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -21,12 +22,7 @@ use PHPUnit\Event\Code\OtherFalsification;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Event\Facade;
-use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
-use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
-use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Event\Test\AfterLastTestMethodCalled;
 use PHPUnit\Event\Test\AfterLastTestMethodFinished;
@@ -641,29 +637,8 @@ final class TestRunHistoryHandlerTest extends AbstractEventTestCase
      */
     private function telemetryInfoAt(int $seconds): Info
     {
-        $cpuTime = CpuTime::fromSecondsAndNanoseconds(0, 0);
+        $snapshot = new Snapshot($seconds * 1000000000, 1000, 2000, gc_status(), 0, 0);
 
-        return new Info(
-            new Snapshot(
-                HRTime::fromSecondsAndNanoseconds($seconds, 0),
-                MemoryUsage::fromBytes(1000),
-                MemoryUsage::fromBytes(2000),
-                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                $cpuTime,
-                $cpuTime,
-                $cpuTime,
-            ),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            Duration::fromSecondsAndNanoseconds(0, 0),
-            MemoryUsage::fromBytes(0),
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            $cpuTime,
-            0,
-        );
+        return new Info($snapshot, $snapshot, $snapshot, 0);
     }
 }

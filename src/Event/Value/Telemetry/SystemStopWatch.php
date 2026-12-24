@@ -10,7 +10,6 @@
 namespace PHPUnit\Event\Telemetry;
 
 use function hrtime;
-use PHPUnit\Event\InvalidArgumentException;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -20,10 +19,10 @@ use PHPUnit\Event\InvalidArgumentException;
 final readonly class SystemStopWatch implements StopWatch
 {
     /**
-     * @throws InvalidArgumentException
+     * @return non-negative-int the time in nanoseconds
      */
-    public function current(): HRTime
+    public function current(): int
     {
-        return HRTime::fromSecondsAndNanoseconds(...hrtime());
+        return hrtime(true);
     }
 }

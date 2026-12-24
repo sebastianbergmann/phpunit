@@ -21,24 +21,13 @@ use PHPUnit\Framework\TestCase;
 #[Group('event-system/value-objects')]
 final class SystemStopWatchTest extends TestCase
 {
-    public function testNowReturnsDateTimeImmutable(): void
+    public function testReturnsCurrentTimeInNanoseconds(): void
     {
-        $clock = new SystemStopWatch;
+        $before  = hrtime(true);
+        $current = new SystemStopWatch()->current();
+        $after   = hrtime(true);
 
-        $before = HRTime::fromSecondsAndNanoseconds(...hrtime(false));
-
-        $current = $clock->current();
-
-        $after = HRTime::fromSecondsAndNanoseconds(...hrtime(false));
-
-        $durationBetweenCurrentAndBefore = $current->duration($before);
-
-        $this->assertSame(0, $durationBetweenCurrentAndBefore->seconds());
-        $this->assertGreaterThan(0, $durationBetweenCurrentAndBefore->nanoseconds());
-
-        $durationBetweenAfterAndCurrent = $after->duration($current);
-
-        $this->assertSame(0, $durationBetweenAfterAndCurrent->seconds());
-        $this->assertGreaterThan(0, $durationBetweenAfterAndCurrent->nanoseconds());
+        $this->assertGreaterThanOrEqual($before, $current);
+        $this->assertLessThanOrEqual($after, $current);
     }
 }

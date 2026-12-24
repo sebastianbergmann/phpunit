@@ -9,14 +9,10 @@
  */
 namespace PHPUnit\TextUI\Output\Default;
 
+use function gc_status;
 use function hrtime;
 use PHPUnit\Event\Facade as EventFacade;
-use PHPUnit\Event\Telemetry\CpuTime;
-use PHPUnit\Event\Telemetry\Duration;
-use PHPUnit\Event\Telemetry\GarbageCollectorStatus;
-use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\Info;
-use PHPUnit\Event\Telemetry\MemoryUsage;
 use PHPUnit\Event\Telemetry\Snapshot;
 use PHPUnit\Event\Test\PrintedUnexpectedOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -42,27 +38,8 @@ final class UnexpectedOutputPrinterTest extends TestCase
 
     private function telemetryInfo(): Info
     {
-        return new Info(
-            new Snapshot(
-                HRTime::fromSecondsAndNanoseconds(...hrtime(false)),
-                MemoryUsage::fromBytes(1000),
-                MemoryUsage::fromBytes(2000),
-                new GarbageCollectorStatus(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, false, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-                CpuTime::fromSecondsAndNanoseconds(0, 0),
-            ),
-            Duration::fromSecondsAndNanoseconds(123, 456),
-            MemoryUsage::fromBytes(2000),
-            Duration::fromSecondsAndNanoseconds(234, 567),
-            MemoryUsage::fromBytes(3000),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            CpuTime::fromSecondsAndNanoseconds(0, 0),
-            12345,
-        );
+        $snapshot = new Snapshot(hrtime(true), 1000, 2000, gc_status(), 0, 0);
+
+        return new Info($snapshot, $snapshot, $snapshot, 12345);
     }
 }

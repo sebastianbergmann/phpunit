@@ -20,21 +20,19 @@ use PHPUnit\Framework\TestCase;
 #[Group('event-system/value-objects')]
 final class SystemCpuTimeMeterTest extends TestCase
 {
-    public function testUserCpuTimeReturnsCpuTime(): void
+    public function testCpuTimesAreNotNegative(): void
     {
-        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->userCpuTime());
-    }
+        $cpuTime = new SystemCpuTimeMeter()->cpuTime();
 
-    public function testSystemCpuTimeReturnsCpuTime(): void
-    {
-        $this->assertInstanceOf(CpuTime::class, new SystemCpuTimeMeter()->systemCpuTime());
+        $this->assertGreaterThanOrEqual(0, $cpuTime['user']);
+        $this->assertGreaterThanOrEqual(0, $cpuTime['system']);
     }
 
     public function testUserCpuTimeIsMonotonicallyNonDecreasing(): void
     {
         $meter = new SystemCpuTimeMeter;
 
-        $first = $meter->userCpuTime();
+        $first = $meter->cpuTime()['user'];
 
         $sink = 0;
 
@@ -42,9 +40,9 @@ final class SystemCpuTimeMeterTest extends TestCase
             $sink += $i;
         }
 
-        $second = $meter->userCpuTime();
+        $second = $meter->cpuTime()['user'];
 
         $this->assertGreaterThan(0, $sink);
-        $this->assertGreaterThanOrEqual($first->asFloat(), $second->asFloat());
+        $this->assertGreaterThanOrEqual($first, $second);
     }
 }
