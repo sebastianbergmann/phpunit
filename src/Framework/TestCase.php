@@ -1906,6 +1906,9 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
     {
         $excludeList = new GlobalStateExcludeList;
 
+        $excludeList->addClassNamePrefix('Composer\Autoload');
+        $excludeList->addClassNamePrefix('ComposerAutoloaderInit');
+
         foreach ($this->backupGlobalsExcludeList as $globalVariable) {
             $excludeList->addGlobalVariable($globalVariable);
         }
