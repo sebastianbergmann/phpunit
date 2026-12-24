@@ -1438,8 +1438,6 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         $this->globalStateCapture->restoreGlobals($this, $this->emitter);
         $this->customRegistrations->unregisterAll();
         libxml_clear_errors();
-
-        $this->testValueObjectForEvents = null;
     }
 
     /**
