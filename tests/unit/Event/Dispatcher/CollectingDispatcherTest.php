@@ -78,6 +78,66 @@ final class CollectingDispatcherTest extends AbstractEventTestCase
         $this->assertTrue($dispatcher->requiresTelemetryOfSkippedEvents());
     }
 
+    public function testRequiresOnlyEventsThatAreToBeCollectedOrForWhichSubscriberIsRegistered(): void
+    {
+        $typeMap = new TypeMap;
+        $typeMap->addMapping(Test\DeprecationTriggeredSubscriber::class, Test\DeprecationTriggered::class);
+        $typeMap->addMapping(DummySubscriber::class, DummyEvent::class);
+
+        $dispatcher = new CollectingDispatcher(new DirectDispatcher($typeMap), new DirectDispatcher($typeMap), [Test\Finished::class]);
+
+        $this->assertTrue($dispatcher->requires(Test\Finished::class));
+        $this->assertFalse($dispatcher->requires(DummyEvent::class));
+
+        $dispatcher->registerSubscriber($this->createStub(DummySubscriber::class));
+
+        $this->assertTrue($dispatcher->requires(DummyEvent::class));
+        $this->assertFalse($dispatcher->requires(Test\Prepared::class));
+    }
+
+    public function testRequiresEveryEventWhileCollectionWindowIsOpen(): void
+    {
+        $typeMap = new TypeMap;
+        $typeMap->addMapping(Test\DeprecationTriggeredSubscriber::class, Test\DeprecationTriggered::class);
+
+        $dispatcher = new CollectingDispatcher(new DirectDispatcher($typeMap), new DirectDispatcher($typeMap), []);
+
+        $this->assertFalse($dispatcher->requires(DummyEvent::class));
+
+        $dispatcher->startCollectingEvents();
+
+        $this->assertTrue($dispatcher->requires(DummyEvent::class));
+
+        $dispatcher->stopCollectingEvents();
+
+        $this->assertFalse($dispatcher->requires(DummyEvent::class));
+    }
+
+    public function testCollectsOnlyEventsThatAreToBeCollectedButDispatchesAllOfThemToRegisteredSubscribers(): void
+    {
+        $typeMap = new TypeMap;
+        $typeMap->addMapping(Test\DeprecationTriggeredSubscriber::class, Test\DeprecationTriggered::class);
+        $typeMap->addMapping(DummySubscriber::class, DummyEvent::class);
+
+        $dispatcher   = new CollectingDispatcher(new DirectDispatcher($typeMap), new DirectDispatcher($typeMap), [Application\Started::class]);
+        $collected    = new Application\Started($this->telemetryInfo(), new Runtime\Runtime);
+        $notCollected = new DummyEvent;
+        $subscriber   = $this->createMock(DummySubscriber::class);
+
+        $subscriber
+            ->expects($this->once())
+            ->method('notify')
+            ->with($this->identicalTo($notCollected))
+            ->seal();
+
+        $dispatcher->registerSubscriber($subscriber);
+
+        $dispatcher->dispatch($collected);
+        $dispatcher->dispatch($notCollected);
+
+        $this->assertSame([$collected], $dispatcher->flush()->asArray());
+    }
+
     public function testRejectsSubscriberOfUnknownType(): void
     {
         $typeMap = new TypeMap;

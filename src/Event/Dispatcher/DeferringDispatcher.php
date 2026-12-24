@@ -89,6 +89,18 @@ final class DeferringDispatcher implements SubscribableDispatcher
         return $this->dispatcher->requires($eventClassName);
     }
 
+    /**
+     * @return ?list<class-string>
+     */
+    public function eventsRequiredFromChildProcesses(): ?array
+    {
+        if ($this->recording || $this->isCollectingEvents()) {
+            return null;
+        }
+
+        return $this->dispatcher->eventsRequiredFromChildProcesses();
+    }
+
     public function requiresTelemetryOfSkippedEvents(): bool
     {
         return $this->dispatcher->requiresTelemetryOfSkippedEvents();

@@ -265,6 +265,26 @@ final class FacadeTest extends TestCase
         $this->assertNotSame($first, $second);
     }
 
+    public function testRequiresOnlyEventsFromChildProcessesThatAreReceivedOnceItIsSealed(): void
+    {
+        $facade = new Facade;
+
+        $facade->registerSubscriber(
+            new class implements Test\PreparationStartedSubscriber
+            {
+                public function notify(Test\PreparationStarted $event): void
+                {
+                }
+            },
+        );
+
+        $this->assertNull($facade->eventsRequiredFromChildProcesses());
+
+        $facade->seal();
+
+        $this->assertSame([Test\PreparationStarted::class], $facade->eventsRequiredFromChildProcesses());
+    }
+
     /**
      * An event that is not known is never required, as no subscriber can be
      * registered for it, and would thus never be emitted.

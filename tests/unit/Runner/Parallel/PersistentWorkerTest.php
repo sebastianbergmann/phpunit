@@ -100,6 +100,24 @@ final class PersistentWorkerTest extends TestCase
         $this->assertFalse($this->failedOrErrored($second));
     }
 
+    public function testSendsOnlyTheEventsThatAreRequired(): void
+    {
+        $worker = $this->worker([Finished::class]);
+
+        $worker->start();
+
+        $completed = $this->runToCompletion(
+            $worker,
+            new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')]),
+        );
+
+        $worker->stop();
+
+        $this->assertDidNotCrash($completed);
+        $this->assertCount(1, $this->allEventsOf($completed));
+        $this->assertContainsOnlyInstancesOf(Finished::class, $this->allEventsOf($completed));
+    }
+
     public function testShipsOnlyTheUnitsOwnPassesInItsResultEnvelope(): void
     {
         $worker = $this->worker();
@@ -948,7 +966,10 @@ final class PersistentWorkerTest extends TestCase
         return $envelope->events;
     }
 
-    private function worker(): PersistentWorker
+    /**
+     * @param ?list<class-string> $requiredEvents
+     */
+    private function worker(?array $requiredEvents = null): PersistentWorker
     {
         $processor = new ChildProcessResultProcessor(
             new Facade,
@@ -957,6 +978,6 @@ final class PersistentWorkerTest extends TestCase
             new CodeCoverage($this->createStub(Emitter::class)),
         );
 
-        return new PersistentWorker(new JobRunner($processor, $this->createStub(Emitter::class)));
+        return new PersistentWorker(new JobRunner($processor, $this->createStub(Emitter::class)), requiredEvents: $requiredEvents);
     }
 }

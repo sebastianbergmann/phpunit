@@ -106,6 +106,20 @@ use stdClass;
  */
 final class ResultAggregator
 {
+    /**
+     * The events that the aggregator itself needs to group the events of a
+     * unit by test, to complete the event stream of a unit that did not
+     * produce a trustworthy result, and to report the tests of a part of a
+     * test class that were not run (see eventsOfPart()).
+     */
+    public const array REQUIRED_EVENTS = [
+        BeforeFirstTestMethodErrored::class,
+        BeforeFirstTestMethodFailed::class,
+        TestFinished::class,
+        TestSuiteFinished::class,
+        TestSuiteSkipped::class,
+        TestSuiteStarted::class,
+    ];
     private readonly Facade $eventFacade;
     private readonly Emitter $emitter;
     private readonly PassedTests $passedTests;
