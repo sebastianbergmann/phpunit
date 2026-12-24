@@ -46,6 +46,7 @@ use function preg_replace;
 use function putenv;
 use function restore_error_handler;
 use function restore_exception_handler;
+use function serialize;
 use function set_error_handler;
 use function set_exception_handler;
 use function sprintf;
@@ -1997,7 +1998,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
      */
     private function compareGlobalStateSnapshotPart(array $before, array $after, string $header): void
     {
-        if ($before === $after) {
+        if ($this->isSameGlobalState($before, $after)) {
             return;
         }
 
@@ -2013,6 +2014,26 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
                 ),
             ),
         );
+    }
+
+    /**
+     * A snapshot holds copies of objects, and two copies of an object are never
+     * identical. This is why the serialized representations are compared.
+     *
+     * @param array<mixed> $before
+     * @param array<mixed> $after
+     */
+    private function isSameGlobalState(array $before, array $after): bool
+    {
+        if ($before === $after) {
+            return true;
+        }
+
+        try {
+            return serialize($before) === serialize($after);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function handleEnvironmentVariables(): void
