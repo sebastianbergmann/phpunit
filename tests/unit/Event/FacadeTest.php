@@ -286,6 +286,28 @@ final class FacadeTest extends TestCase
     }
 
     /**
+     * The mapping of the default types is not validated when the event facade
+     * is created.
+     */
+    public function testMappingOfDefaultTypesIsValid(): void
+    {
+        $mapping = new ReflectionProperty(TypeMap::class, 'mapping')->getValue(
+            new ReflectionMethod(Facade::class, 'typeMap')->invoke(new Facade),
+        );
+
+        $this->assertIsArray($mapping);
+        $this->assertNotEmpty($mapping);
+
+        $typeMap = new TypeMap;
+
+        foreach ($mapping as $subscriberInterface => $eventClass) {
+            $typeMap->addMapping($subscriberInterface, $eventClass);
+        }
+
+        $this->assertEquals($mapping, new ReflectionProperty(TypeMap::class, 'mapping')->getValue($typeMap));
+    }
+
+    /**
      * An event that is not known is never required, as no subscriber can be
      * registered for it, and would thus never be emitted.
      *

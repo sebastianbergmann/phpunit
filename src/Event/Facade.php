@@ -9,8 +9,6 @@
  */
 namespace PHPUnit\Event;
 
-use function assert;
-use function interface_exists;
 use Closure;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Telemetry\SystemGarbageCollectorStatusProvider;
@@ -160,6 +158,11 @@ final class Facade implements EventCollector
      */
     public function initForIsolation(HRTime $offset, ?array $eventsRequiredByParentProcess = null): CollectingDispatcher
     {
+        // A test may change how, or whether, code can be loaded. The classes
+        // of the events that can be emitted while it is running are therefore
+        // loaded before it is run.
+        $this->typeMap()->loadEventClasses($eventsRequiredByParentProcess);
+
         $dispatcher = new CollectingDispatcher(
             new DirectDispatcher($this->typeMap()),
             new DirectDispatcher($this->typeMap()),
@@ -459,11 +462,10 @@ final class Facade implements EventCollector
         ];
 
         foreach ($defaultEvents as $eventClass) {
+            /** @var class-string $subscriberInterface */
             $subscriberInterface = $eventClass . 'Subscriber';
 
-            assert(interface_exists($subscriberInterface));
-
-            $typeMap->addMapping($subscriberInterface, $eventClass);
+            $typeMap->addMappingWithoutValidation($subscriberInterface, $eventClass);
         }
     }
 }
