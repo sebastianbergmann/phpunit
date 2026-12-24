@@ -16,6 +16,9 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\TestFixture\Metadata\Attribute\ForAllClosureTest;
 use PHPUnit\TestFixture\Metadata\Attribute\ForAllTest;
+use PHPUnit\TestFixture\TestWithDifferentNames;
+use SebastianBergmann\Exporter\ObjectExporter;
+use stdClass;
 
 #[CoversClass(TestMethodBuilder::class)]
 #[Small]
@@ -34,5 +37,32 @@ final class TestMethodBuilderTest extends TestCase
     public function testTheMetadataOfATestMethodDoesNotIncludeTheGeneratorsThatAreSpecifiedWithAClosure(): void
     {
         $this->assertCount(0, TestMethodBuilder::fromTestCase(new ForAllClosureTest('testOne'))->metadata()->isForAll());
+    }
+
+    public function testDataSetIsExportedOnce(): void
+    {
+        $objectExporter = $this->createMock(ObjectExporter::class);
+
+        $objectExporter
+            ->method('handles')
+            ->willReturn(true);
+
+        $objectExporter
+            ->expects($this->once())
+            ->method('export')
+            ->willReturn('exported object')
+            ->seal();
+
+        $this->registerObjectExporter($objectExporter);
+
+        $testCase = new TestWithDifferentNames('testWithName');
+
+        $testCase->setData('name', [new stdClass, 1]);
+
+        $data = TestMethodBuilder::fromTestCase($testCase)->testData()->dataFromDataProvider();
+
+        $this->assertSame('name', $data->dataSetName());
+        $this->assertSame('exported object, 1', $data->data());
+        $this->assertSame('@name with data (exported object, 1)', $data->dataAsStringForResultOutput());
     }
 }
