@@ -10,6 +10,8 @@
 namespace PHPUnit\Framework;
 
 use const PHP_EOL;
+use function array_diff;
+use function array_key_exists;
 use function array_keys;
 use function array_merge;
 use function array_reverse;
@@ -1986,7 +1988,7 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         if ($this->backupStaticProperties) {
             $this->compareGlobalStateSnapshotPart(
                 $before->staticProperties(),
-                $after->staticProperties(),
+                $this->staticPropertiesWithoutUnmodifiedNewClasses($before, $after),
                 "--- Static properties before the test\n+++ Static properties after the test\n",
             );
         }
@@ -2014,6 +2016,39 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
                 ),
             ),
         );
+    }
+
+    /**
+     * A class that was loaded while the test was running is only part of the
+     * second snapshot. Its static properties are only considered to be modified
+     * when they do not have their default value. Inherited static properties are
+     * compared for the class that declares them.
+     *
+     * @return array<class-string, array<non-empty-string, mixed>>
+     */
+    private function staticPropertiesWithoutUnmodifiedNewClasses(Snapshot $before, Snapshot $after): array
+    {
+        $staticProperties = $after->staticProperties();
+
+        foreach (array_diff(array_keys($staticProperties), $before->classes()) as $className) {
+            $class    = new ReflectionClass($className);
+            $defaults = $class->getDefaultProperties();
+
+            foreach ($staticProperties[$className] as $name => $value) {
+                $isInherited     = $class->getProperty($name)->getDeclaringClass()->getName() !== $className;
+                $hasDefaultValue = array_key_exists($name, $defaults) && $value === $defaults[$name];
+
+                if ($isInherited || $hasDefaultValue) {
+                    unset($staticProperties[$className][$name]);
+                }
+            }
+
+            if ($staticProperties[$className] === []) {
+                unset($staticProperties[$className]);
+            }
+        }
+
+        return $staticProperties;
     }
 
     /**
