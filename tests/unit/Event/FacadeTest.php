@@ -9,23 +9,52 @@
  */
 namespace PHPUnit\Event;
 
+use function assert;
+use function is_subclass_of;
+use FilesystemIterator;
 use LogicException;
 use PHPUnit\Event\Telemetry\HRTime;
 use PHPUnit\Event\Tracer\Tracer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollector;
 use PHPUnit\TestFixture\RecordingSubscriber;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use ReflectionMethod;
 use ReflectionProperty;
+use SplFileInfo;
 
 #[CoversClass(Facade::class)]
 #[Small]
 #[Group('event-system')]
 final class FacadeTest extends TestCase
 {
+    /**
+     * @return iterable<non-empty-string, array{non-empty-string}>
+     */
+    public static function subscriberInterfaceProvider(): iterable
+    {
+        foreach (['Application', 'Test', 'TestRunner', 'TestSuite'] as $topic) {
+            $files = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator(__DIR__ . '/../../../src/Event/Events/' . $topic, FilesystemIterator::SKIP_DOTS),
+            );
+
+            foreach ($files as $file) {
+                assert($file instanceof SplFileInfo);
+
+                $eventClass = __NAMESPACE__ . '\\' . $topic . '\\' . $file->getBasename('.php');
+
+                if (is_subclass_of($eventClass, Event::class)) {
+                    yield $eventClass => [$eventClass . 'Subscriber'];
+                }
+            }
+        }
+    }
+
     public function testSubscriberRegistrationDoesNotWorkWhenEventFacadeIsSealed(): void
     {
         $this->expectException(EventFacadeIsSealedException::class);
@@ -234,6 +263,18 @@ final class FacadeTest extends TestCase
 
         $this->assertSame($emitter, $property->getValue($facade));
         $this->assertNotSame($first, $second);
+    }
+
+    /**
+     * An event that is not known is never required, as no subscriber can be
+     * registered for it, and would thus never be emitted.
+     *
+     * @param class-string<Subscriber> $subscriberInterface
+     */
+    #[DataProvider('subscriberInterfaceProvider')]
+    public function testKnowsEveryEvent(string $subscriberInterface): void
+    {
+        $this->assertTrue(new Facade()->isKnownSubscriberType($this->createStub($subscriberInterface)));
     }
 
     public function testKnowsWhetherEventsCanBeDispatchedToASubscriber(): void

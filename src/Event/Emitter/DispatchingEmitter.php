@@ -97,6 +97,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function applicationStarted(): void
     {
+        if (!$this->isRequired(Application\Started::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Application\Started(
                 $this->telemetryInfo(),
@@ -111,6 +115,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerStarted(): void
     {
+        if (!$this->isRequired(TestRunner\Started::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\Started(
                 $this->telemetryInfo(),
@@ -124,6 +132,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerConfigured(Configuration $configuration): void
     {
+        if (!$this->isRequired(TestRunner\Configured::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\Configured(
                 $this->telemetryInfo(),
@@ -140,6 +152,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerBootstrapFinished(string $filename): void
     {
+        if (!$this->isRequired(TestRunner\BootstrapFinished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\BootstrapFinished(
                 $this->telemetryInfo(),
@@ -157,6 +173,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerBootstrappedExtension(string $className, array $parameters): void
     {
+        if (!$this->isRequired(TestRunner\ExtensionBootstrapped::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ExtensionBootstrapped(
                 $this->telemetryInfo(),
@@ -175,6 +195,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function dataProviderMethodCalled(string $testClassName, string $testMethodName, DataProvider $dataProvider): void
     {
+        if (!$this->isRequired(DataProviderMethodCalled::class)) {
+            return;
+        }
+
         $testMethod         = new ClassMethod($testClassName, $testMethodName);
         $dataProviderMethod = new ClassMethod($dataProvider->className(), $dataProvider->methodName());
 
@@ -196,6 +220,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function dataProviderMethodFinished(string $testClassName, string $testMethodName, DataProvider ...$calledDataProviders): void
     {
+        if (!$this->isRequired(DataProviderMethodFinished::class)) {
+            return;
+        }
+
         $testMethod    = new ClassMethod($testClassName, $testMethodName);
         $calledMethods = [];
 
@@ -218,6 +246,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteLoaded(TestSuite $testSuite): void
     {
+        if (!$this->isRequired(TestSuiteLoaded::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestSuiteLoaded(
                 $this->telemetryInfo(),
@@ -233,6 +265,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteFiltered(FrameworkTestSuite $testSuite): void
     {
+        if (!$this->isRequired(TestSuiteFiltered::class)) {
+            return;
+        }
+
         $testSuiteValueObject = TestSuiteBuilder::from($testSuite);
 
         $this->dispatcher->dispatch(
@@ -251,6 +287,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteSorted(array $pipeline): void
     {
+        if (!$this->isRequired(TestSuiteSorted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestSuiteSorted(
                 $this->telemetryInfo(),
@@ -265,6 +305,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerEventFacadeSealed(): void
     {
+        if (!$this->isRequired(TestRunner\EventFacadeSealed::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\EventFacadeSealed(
                 $this->telemetryInfo(),
@@ -278,6 +322,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerExecutionStarted(TestSuite $testSuite): void
     {
+        if (!$this->isRequired(TestRunner\ExecutionStarted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ExecutionStarted(
                 $this->telemetryInfo(),
@@ -292,6 +340,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerDisabledGarbageCollection(): void
     {
+        if (!$this->isRequired(TestRunner\GarbageCollectionDisabled::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\GarbageCollectionDisabled($this->telemetryInfo()),
         );
@@ -303,6 +355,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredGarbageCollection(): void
     {
+        if (!$this->isRequired(TestRunner\GarbageCollectionTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\GarbageCollectionTriggered($this->telemetryInfo()),
         );
@@ -310,6 +366,10 @@ final class DispatchingEmitter implements Emitter
 
     public function childProcessStarted(TestRunner\ChildProcessReason $reason): void
     {
+        if (!$this->isRequired(TestRunner\ChildProcessStarted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ChildProcessStarted(
                 $this->telemetryInfo(),
@@ -323,6 +383,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function childProcessErrored(TestRunner\ChildProcessReason $reason, string $message, ?int $exitCode, ?int $signal): void
     {
+        if (!$this->isRequired(TestRunner\ChildProcessErrored::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ChildProcessErrored(
                 $this->telemetryInfo(),
@@ -336,6 +400,10 @@ final class DispatchingEmitter implements Emitter
 
     public function childProcessFinished(TestRunner\ChildProcessReason $reason, string $stdout, string $stderr, ?int $exitCode, ?int $signal): void
     {
+        if (!$this->isRequired(TestRunner\ChildProcessFinished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ChildProcessFinished(
                 $this->telemetryInfo(),
@@ -354,6 +422,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteSkipped(TestSuite $testSuite, string $message): void
     {
+        if (!$this->isRequired(TestSuiteSkipped::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestSuiteSkipped(
                 $this->telemetryInfo(),
@@ -369,6 +441,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteStarted(TestSuite $testSuite): void
     {
+        if (!$this->isRequired(TestSuiteStarted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestSuiteStarted(
                 $this->telemetryInfo(),
@@ -383,6 +459,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPreparationStarted(Code\Test $test): void
     {
+        if (!$this->isRequired(Test\PreparationStarted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PreparationStarted(
                 $this->telemetryInfo(),
@@ -397,6 +477,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPreparationErrored(Code\Test $test, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PreparationErrored::class)) {
+            return;
+        }
+
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
         $this->dispatcher->dispatch(
@@ -414,6 +498,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPreparationFailed(Code\Test $test, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PreparationFailed::class)) {
+            return;
+        }
+
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
         $this->dispatcher->dispatch(
@@ -434,6 +522,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeFirstTestMethodCalled(string $testClassName, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\BeforeFirstTestMethodCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($testClassName, $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -454,6 +546,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeFirstTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\BeforeFirstTestMethodErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -476,6 +572,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeFirstTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\BeforeFirstTestMethodFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -498,6 +598,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeFirstTestMethodFinished(string $testClassName, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\BeforeFirstTestMethodFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($testClassName, $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -517,6 +621,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeTestMethodCalled(TestMethod $test, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\BeforeTestMethodCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($test->className(), $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -536,6 +644,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\BeforeTestMethodErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -557,6 +669,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\BeforeTestMethodFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -578,6 +694,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function beforeTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\BeforeTestMethodFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -597,6 +717,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function preConditionCalled(TestMethod $test, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\PreConditionCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($test->className(), $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -616,6 +740,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function preConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PreConditionErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -637,6 +765,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function preConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PreConditionFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -658,6 +790,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function preConditionFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\PreConditionFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -677,6 +813,10 @@ final class DispatchingEmitter implements Emitter
     {
         memory_reset_peak_usage();
 
+        if (!$this->isRequired(Test\Prepared::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Prepared(
                 $this->telemetryInfo(),
@@ -693,6 +833,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRegisteredComparator(string $className): void
     {
+        if (!$this->isRequired(Test\ComparatorRegistered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\ComparatorRegistered(
                 $this->telemetryInfo(),
@@ -710,6 +854,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testUsedCustomMethodInvocation(TestMethod $test, string $className, string $methodName): void
     {
+        if (!$this->isRequired(Test\CustomTestMethodInvocationUsed::class)) {
+            return;
+        }
+
         $customTestMethodInvocation = new ClassMethod($className, $methodName);
 
         $this->dispatcher->dispatch(
@@ -729,6 +877,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testCreatedMockObject(string $className): void
     {
+        if (!$this->isRequired(Test\MockObjectCreated::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\MockObjectCreated(
                 $this->telemetryInfo(),
@@ -745,6 +897,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testCreatedMockObjectForIntersectionOfInterfaces(array $interfaces): void
     {
+        if (!$this->isRequired(Test\MockObjectForIntersectionOfInterfacesCreated::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\MockObjectForIntersectionOfInterfacesCreated(
                 $this->telemetryInfo(),
@@ -761,6 +917,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testCreatedPartialMockObject(string $className, string ...$methodNames): void
     {
+        if (!$this->isRequired(Test\PartialMockObjectCreated::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PartialMockObjectCreated(
                 $this->telemetryInfo(),
@@ -778,6 +938,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testCreatedStub(string $className): void
     {
+        if (!$this->isRequired(Test\TestStubCreated::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\TestStubCreated(
                 $this->telemetryInfo(),
@@ -794,6 +958,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testCreatedStubForIntersectionOfInterfaces(array $interfaces): void
     {
+        if (!$this->isRequired(Test\TestStubForIntersectionOfInterfacesCreated::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\TestStubForIntersectionOfInterfacesCreated(
                 $this->telemetryInfo(),
@@ -808,6 +976,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testErrored(Code\Test $test, Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\Errored::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Errored(
                 $this->telemetryInfo(),
@@ -823,6 +995,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testFailed(Code\Test $test, Throwable $throwable, ?ComparisonFailure $comparisonFailure): void
     {
+        if (!$this->isRequired(Test\Failed::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Failed(
                 $this->telemetryInfo(),
@@ -839,6 +1015,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testAttemptErrored(Code\Test $test, Throwable $throwable, Telemetry\Duration $duration): void
     {
+        if (!$this->isRequired(Test\AttemptErrored::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\AttemptErrored(
                 $this->telemetryInfo(),
@@ -855,6 +1035,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testAttemptFailed(Code\Test $test, Throwable $throwable, ?ComparisonFailure $comparisonFailure, Telemetry\Duration $duration): void
     {
+        if (!$this->isRequired(Test\AttemptFailed::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\AttemptFailed(
                 $this->telemetryInfo(),
@@ -872,6 +1056,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPassed(Code\Test $test): void
     {
+        if (!$this->isRequired(Test\Passed::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Passed(
                 $this->telemetryInfo(),
@@ -894,6 +1082,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPropertyChecked(Code\Test $test, int $seed, int $numberOfExamplesChecked, int $numberOfExplicitExamplesChecked, int $numberOfExamplesRejected, array $classifications, array $observations, array $targets): void
     {
+        if (!$this->isRequired(Test\PropertyChecked::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PropertyChecked(
                 $this->telemetryInfo(),
@@ -923,6 +1115,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPropertyFalsified(Code\Test $test, int $seed, int $numberOfExamplesChecked, int $numberOfShrinkingAttempts, int $numberOfShrinkingSteps, bool $shrinkingBudgetExhausted, bool $shrinkingInterrupted, Code\Counterexample $counterexample, array $otherFalsifications, int $numberOfReplays, int $numberOfReproductions): void
     {
+        if (!$this->isRequired(Test\PropertyFalsified::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PropertyFalsified(
                 $this->telemetryInfo(),
@@ -947,6 +1143,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testConsideredRisky(Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\ConsideredRisky::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\ConsideredRisky(
                 $this->telemetryInfo(),
@@ -964,6 +1164,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testExceededTimeLimit(Code\Test $test, int $timeLimit): void
     {
+        if (!$this->isRequired(Test\TimeLimitExceeded::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\TimeLimitExceeded(
                 $this->telemetryInfo(),
@@ -979,6 +1183,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testMarkedAsIncomplete(Code\Test $test, Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\MarkedIncomplete::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\MarkedIncomplete(
                 $this->telemetryInfo(),
@@ -994,6 +1202,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSkipped(Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\Skipped::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Skipped(
                 $this->telemetryInfo(),
@@ -1012,6 +1224,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpunitDeprecation(?Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\PhpunitDeprecationTriggered::class)) {
+            return;
+        }
+
         if ($test === null) {
             $test = TestMethodBuilder::fromCallStack();
         }
@@ -1042,6 +1258,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpunitNotice(Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\PhpunitNoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PhpunitNoticeTriggered(
                 $this->telemetryInfo(),
@@ -1061,6 +1281,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpDeprecation(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline, bool $ignoredByTest, bool $ignoredByFilter, IssueTrigger $trigger): void
     {
+        if (!$this->isRequired(Test\PhpDeprecationTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PhpDeprecationTriggered(
                 $this->telemetryInfo(),
@@ -1088,6 +1312,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredDeprecation(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline, bool $ignoredByTest, bool $ignoredByFilter, IssueTrigger $trigger, string $stackTrace): void
     {
+        if (!$this->isRequired(Test\DeprecationTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\DeprecationTriggered(
                 $this->telemetryInfo(),
@@ -1115,6 +1343,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredError(Code\Test $test, string $message, string $file, int $line, bool $suppressed): void
     {
+        if (!$this->isRequired(Test\ErrorTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\ErrorTriggered(
                 $this->telemetryInfo(),
@@ -1137,6 +1369,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredNotice(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(Test\NoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\NoticeTriggered(
                 $this->telemetryInfo(),
@@ -1160,6 +1396,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpNotice(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(Test\PhpNoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PhpNoticeTriggered(
                 $this->telemetryInfo(),
@@ -1183,6 +1423,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredWarning(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(Test\WarningTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\WarningTriggered(
                 $this->telemetryInfo(),
@@ -1206,6 +1450,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpWarning(Code\Test $test, string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(Test\PhpWarningTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PhpWarningTriggered(
                 $this->telemetryInfo(),
@@ -1227,6 +1475,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpunitError(Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\PhpunitErrorTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PhpunitErrorTriggered(
                 $this->telemetryInfo(),
@@ -1244,6 +1496,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testTriggeredPhpunitWarning(Code\Test $test, string $message): void
     {
+        if (!$this->isRequired(Test\PhpunitWarningTriggered::class)) {
+            return;
+        }
+
         $ignoredByTest = false;
 
         if ($test->isTestMethod()) {
@@ -1280,6 +1536,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testPrintedUnexpectedOutput(string $output): void
     {
+        if (!$this->isRequired(Test\PrintedUnexpectedOutput::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\PrintedUnexpectedOutput(
                 $this->telemetryInfo(),
@@ -1296,6 +1556,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testProvidedAdditionalInformation(TestMethod $test, string $additionalInformation): void
     {
+        if (!$this->isRequired(Test\AdditionalInformationProvided::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\AdditionalInformationProvided(
                 $this->telemetryInfo(),
@@ -1313,6 +1577,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testFinished(Code\Test $test, int $numberOfAssertionsPerformed): void
     {
+        if (!$this->isRequired(Test\Finished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Test\Finished(
                 $this->telemetryInfo(),
@@ -1330,6 +1598,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function postConditionCalled(TestMethod $test, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\PostConditionCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($test->className(), $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -1349,6 +1621,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function postConditionErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PostConditionErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1370,6 +1646,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function postConditionFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\PostConditionFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1391,6 +1671,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function postConditionFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\PostConditionFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -1410,6 +1694,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterTestMethodCalled(TestMethod $test, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\AfterTestMethodCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($test->className(), $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -1429,6 +1717,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterTestMethodErrored(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\AfterTestMethodErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1450,6 +1742,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterTestMethodFailed(TestMethod $test, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\AfterTestMethodFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($test->className(), $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1471,6 +1767,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterTestMethodFinished(TestMethod $test, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\AfterTestMethodFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($test->className(), $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -1491,6 +1791,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterLastTestMethodCalled(string $testClassName, string $calledMethodName): void
     {
+        if (!$this->isRequired(Test\AfterLastTestMethodCalled::class)) {
+            return;
+        }
+
         $calledMethod = new ClassMethod($testClassName, $calledMethodName);
 
         $this->dispatcher->dispatch(
@@ -1511,6 +1815,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterLastTestMethodErrored(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\AfterLastTestMethodErrored::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1533,6 +1841,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterLastTestMethodFailed(string $testClassName, string $calledMethodName, \Throwable $throwable): void
     {
+        if (!$this->isRequired(Test\AfterLastTestMethodFailed::class)) {
+            return;
+        }
+
         $calledMethod         = new ClassMethod($testClassName, $calledMethodName);
         $throwableValueObject = ThrowableBuilder::from($throwable);
 
@@ -1555,6 +1867,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function afterLastTestMethodFinished(string $testClassName, string ...$calledMethodNames): void
     {
+        if (!$this->isRequired(Test\AfterLastTestMethodFinished::class)) {
+            return;
+        }
+
         $calledMethods = $this->calledMethods($testClassName, $calledMethodNames);
 
         $this->dispatcher->dispatch(
@@ -1572,6 +1888,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testSuiteFinished(TestSuite $testSuite): void
     {
+        if (!$this->isRequired(TestSuiteFinished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestSuiteFinished(
                 $this->telemetryInfo(),
@@ -1586,6 +1906,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerStartedStaticAnalysisForCodeCoverage(): void
     {
+        if (!$this->isRequired(TestRunner\StaticAnalysisForCodeCoverageStarted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\StaticAnalysisForCodeCoverageStarted(
                 $this->telemetryInfo(),
@@ -1602,6 +1926,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerFinishedStaticAnalysisForCodeCoverage(int $cacheHits, int $cacheMisses): void
     {
+        if (!$this->isRequired(TestRunner\StaticAnalysisForCodeCoverageFinished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\StaticAnalysisForCodeCoverageFinished(
                 $this->telemetryInfo(),
@@ -1619,6 +1947,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpunitDeprecation(string $message): void
     {
+        if (!$this->isRequired(TestRunner\PhpunitDeprecationTriggered::class)) {
+            return;
+        }
+
         try {
             if (TestMethodBuilder::fromCallStack()->metadata()->isIgnorePhpunitDeprecations()->isNotEmpty()) {
                 return;
@@ -1642,6 +1974,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpunitNotice(string $message): void
     {
+        if (!$this->isRequired(TestRunner\PhpunitNoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\PhpunitNoticeTriggered(
                 $this->telemetryInfo(),
@@ -1658,6 +1994,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpunitWarning(string $message): void
     {
+        if (!$this->isRequired(TestRunner\PhpunitWarningTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\PhpunitWarningTriggered(
                 $this->telemetryInfo(),
@@ -1676,6 +2016,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpNotice(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(TestRunner\PhpNoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\PhpNoticeTriggered(
                 $this->telemetryInfo(),
@@ -1698,6 +2042,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredNotice(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(TestRunner\NoticeTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\NoticeTriggered(
                 $this->telemetryInfo(),
@@ -1720,6 +2068,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpWarning(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(TestRunner\PhpWarningTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\PhpWarningTriggered(
                 $this->telemetryInfo(),
@@ -1742,6 +2094,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredWarning(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline): void
     {
+        if (!$this->isRequired(TestRunner\WarningTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\WarningTriggered(
                 $this->telemetryInfo(),
@@ -1764,6 +2120,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredPhpDeprecation(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline, bool $ignoredByFilter, IssueTrigger $trigger): void
     {
+        if (!$this->isRequired(TestRunner\PhpDeprecationTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\PhpDeprecationTriggered(
                 $this->telemetryInfo(),
@@ -1789,6 +2149,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredDeprecation(string $message, string $file, int $line, bool $suppressed, bool $ignoredByBaseline, bool $ignoredByFilter, IssueTrigger $trigger, string $stackTrace): void
     {
+        if (!$this->isRequired(TestRunner\DeprecationTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\DeprecationTriggered(
                 $this->telemetryInfo(),
@@ -1814,6 +2178,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTriggeredError(string $message, string $file, int $line, bool $suppressed): void
     {
+        if (!$this->isRequired(TestRunner\ErrorTriggered::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ErrorTriggered(
                 $this->telemetryInfo(),
@@ -1831,6 +2199,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerEnabledGarbageCollection(): void
     {
+        if (!$this->isRequired(TestRunner\GarbageCollectionEnabled::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\GarbageCollectionEnabled($this->telemetryInfo()),
         );
@@ -1842,6 +2214,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerExecutionAborted(): void
     {
+        if (!$this->isRequired(TestRunner\ExecutionAborted::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ExecutionAborted($this->telemetryInfo()),
         );
@@ -1853,6 +2229,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerExecutionFinished(): void
     {
+        if (!$this->isRequired(TestRunner\ExecutionFinished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\ExecutionFinished($this->telemetryInfo()),
         );
@@ -1864,6 +2244,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerFinished(): void
     {
+        if (!$this->isRequired(TestRunner\Finished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\Finished($this->telemetryInfo()),
         );
@@ -1877,6 +2261,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function testRunnerTimeLimitExceeded(int $timeLimit): void
     {
+        if (!$this->isRequired(TestRunner\TimeLimitExceeded::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new TestRunner\TimeLimitExceeded($this->telemetryInfo(), $timeLimit),
         );
@@ -1888,6 +2276,10 @@ final class DispatchingEmitter implements Emitter
      */
     public function applicationFinished(Outcome $outcome): void
     {
+        if (!$this->isRequired(Application\Finished::class)) {
+            return;
+        }
+
         $this->dispatcher->dispatch(
             new Application\Finished(
                 $this->telemetryInfo(),
@@ -1914,6 +2306,29 @@ final class DispatchingEmitter implements Emitter
         }
 
         return $calledMethods;
+    }
+
+    /**
+     * Whether an event of the given class has to be created, which is only
+     * the case when there is something that receives it.
+     *
+     * An event reports the time and the memory since the previous event, no
+     * matter whether that event was created. The telemetry of an event that is
+     * not created is therefore measured when these values may be read.
+     *
+     * @param class-string<Event> $eventClassName
+     */
+    private function isRequired(string $eventClassName): bool
+    {
+        if ($this->dispatcher->requires($eventClassName)) {
+            return true;
+        }
+
+        if ($this->measuresTelemetry && $this->dispatcher->requiresTelemetryOfSkippedEvents()) {
+            $this->previousSnapshot = $this->system->snapshot();
+        }
+
+        return false;
     }
 
     private function telemetryInfo(): Telemetry\Info

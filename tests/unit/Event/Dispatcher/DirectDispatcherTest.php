@@ -13,6 +13,8 @@ use function gc_status;
 use function getmypid;
 use PHPUnit\Event\Telemetry\Info;
 use PHPUnit\Event\Telemetry\Snapshot;
+use PHPUnit\Event\Test\DeprecationTriggered;
+use PHPUnit\Event\Test\DeprecationTriggeredSubscriber;
 use PHPUnit\Event\TestRunner\Started;
 use PHPUnit\Event\TestRunner\StartedSubscriber;
 use PHPUnit\Event\Tracer\Tracer;
@@ -20,6 +22,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollector;
+use PHPUnit\Runner\DeprecationCollector\TestTriggeredDeprecationSubscriber;
 use PHPUnit\TestFixture\DummyEvent;
 use PHPUnit\TestFixture\DummySubscriber;
 use RuntimeException;
@@ -157,6 +161,55 @@ final class DirectDispatcherTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         $dispatcher->dispatch($event);
+    }
+
+    public function testRequiresOnlyEventsForWhichSubscriberIsRegistered(): void
+    {
+        $dispatcher = new DirectDispatcher($this->typeMap());
+
+        $this->assertFalse($dispatcher->requires(DummyEvent::class));
+
+        $dispatcher->registerSubscriber($this->createStub(DummySubscriber::class));
+
+        $this->assertTrue($dispatcher->requires(DummyEvent::class));
+        $this->assertFalse($dispatcher->requires(Started::class));
+    }
+
+    public function testRequiresEveryEventWhenTracerIsRegistered(): void
+    {
+        $dispatcher = new DirectDispatcher($this->typeMap());
+
+        $dispatcher->registerTracer($this->createStub(Tracer::class));
+
+        $this->assertTrue($dispatcher->requires(DummyEvent::class));
+        $this->assertTrue($dispatcher->requires(Started::class));
+    }
+
+    public function testRequiresTelemetryOfSkippedEventsWhenSubscriberOfThirdPartyIsRegistered(): void
+    {
+        $typeMap = new TypeMap;
+
+        $typeMap->addMapping(DeprecationTriggeredSubscriber::class, DeprecationTriggered::class);
+        $typeMap->addMapping(StartedSubscriber::class, Started::class);
+
+        $dispatcher = new DirectDispatcher($typeMap);
+
+        $this->assertFalse($dispatcher->requiresTelemetryOfSkippedEvents());
+
+        $dispatcher->registerSubscriber(new TestTriggeredDeprecationSubscriber(DeprecationCollector::collector()));
+
+        $this->assertFalse($dispatcher->requiresTelemetryOfSkippedEvents());
+
+        $dispatcher->registerSubscriber(
+            new class implements StartedSubscriber
+            {
+                public function notify(Started $event): void
+                {
+                }
+            },
+        );
+
+        $this->assertTrue($dispatcher->requiresTelemetryOfSkippedEvents());
     }
 
     private function typeMap(): TypeMap

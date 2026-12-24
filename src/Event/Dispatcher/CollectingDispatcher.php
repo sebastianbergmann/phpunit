@@ -55,6 +55,19 @@ final class CollectingDispatcher implements Dispatcher
     }
 
     /**
+     * What receives the collected events is not known here.
+     */
+    public function requires(string $eventClassName): bool
+    {
+        return true;
+    }
+
+    public function requiresTelemetryOfSkippedEvents(): bool
+    {
+        return true;
+    }
+
+    /**
      * Registers a subscriber with the direct dispatcher that events are
      * dispatched to as they are collected, so that it receives the events of
      * the test that a child process runs while the test is running. The

@@ -55,6 +55,11 @@ trait CollectionWindow
         return $events;
     }
 
+    private function isCollectingEvents(): bool
+    {
+        return $this->collectedEvents !== null;
+    }
+
     /**
      * Divert the event into the open collection window; false when no window
      * is open and the dispatcher processes the event as usual.

@@ -67,6 +67,17 @@ final class CollectingDispatcherTest extends AbstractEventTestCase
         $this->assertSame([$event], $dispatcher->flush()->asArray());
     }
 
+    public function testRequiresEveryEventAndItsTelemetry(): void
+    {
+        $typeMap = new TypeMap;
+        $typeMap->addMapping(Test\DeprecationTriggeredSubscriber::class, Test\DeprecationTriggered::class);
+
+        $dispatcher = new CollectingDispatcher(new DirectDispatcher($typeMap), new DirectDispatcher($typeMap));
+
+        $this->assertTrue($dispatcher->requires(DummyEvent::class));
+        $this->assertTrue($dispatcher->requiresTelemetryOfSkippedEvents());
+    }
+
     public function testRejectsSubscriberOfUnknownType(): void
     {
         $typeMap = new TypeMap;
