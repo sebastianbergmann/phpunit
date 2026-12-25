@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "76267447253a3f086e6bfe92519e05cb",
+    "content-hash": "bb8d39698abb3bdbe5baff8f06eca462",
     "packages": [
         {
             "name": "fidry/cpu-core-counter",
@@ -1190,16 +1190,16 @@
         },
         {
             "name": "sebastian/global-state",
-            "version": "9.0.2",
+            "version": "9.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/global-state.git",
-                "reference": "6026c8b884623edb576036349532a674fc8b78c8"
+                "reference": "4ea9e9a1af3cdab9ed0129c6e96fe10af5e0a946"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/global-state/zipball/6026c8b884623edb576036349532a674fc8b78c8",
-                "reference": "6026c8b884623edb576036349532a674fc8b78c8",
+                "url": "https://api.github.com/repos/sebastianbergmann/global-state/zipball/4ea9e9a1af3cdab9ed0129c6e96fe10af5e0a946",
+                "reference": "4ea9e9a1af3cdab9ed0129c6e96fe10af5e0a946",
                 "shasum": ""
             },
             "require": {
@@ -1240,7 +1240,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/global-state/issues",
                 "security": "https://github.com/sebastianbergmann/global-state/security/policy",
-                "source": "https://github.com/sebastianbergmann/global-state/tree/9.0.2"
+                "source": "https://github.com/sebastianbergmann/global-state/tree/9.0.3"
             },
             "funding": [
                 {
@@ -1256,8 +1256,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-25T08:17:15+00:00",
-            "published-time": "2026-12-25T08:18:23+00:00"
+            "time": "2026-12-25T11:13:07+00:00",
+            "published-time": "2026-12-25T11:15:26+00:00"
         },
         {
             "name": "sebastian/lines-of-code",
