@@ -10,6 +10,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * When `backupStaticProperties="true"` is configured, the class loader of Composer is replaced with a copy after a test: `vendor/autoload.php` and `Composer\Autoload\ClassLoader::getRegisteredLoaders()` then return an object that is not registered as an autoloader, and a test that looks for a class that does not exist, for instance using `class_exists()`, is considered risky when `beStrictAboutChangesToGlobalState="true"` is configured, too
 * When `beStrictAboutChangesToGlobalState="true"` is configured, a test that does not modify global state is considered risky when a global variable or static property that is backed up references an object: when static properties are backed up and the autoloader of Composer is used, this is the case for every test
 * When `backupStaticProperties="true"` and `beStrictAboutChangesToGlobalState="true"` are configured, a test is considered risky when a class that has static properties is loaded while the test is running, even when these static properties still have their default values
+* When `backupStaticProperties="true"` and `beStrictAboutChangesToGlobalState="true"` are configured, every test that uses `Composer\InstalledVersions` is considered risky
 
 ## [12.5.50] - 2026-12-16
 

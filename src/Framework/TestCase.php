@@ -59,6 +59,7 @@ use function stream_get_meta_data;
 use function tmpfile;
 use function trim;
 use AssertionError;
+use Composer\InstalledVersions;
 use PHPUnit\Event;
 use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Constraint\Exception as ExceptionConstraint;
@@ -1986,9 +1987,18 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         }
 
         if ($this->backupStaticProperties) {
+            $staticPropertiesBefore = $before->staticProperties();
+            $staticPropertiesAfter  = $this->staticPropertiesWithoutUnmodifiedNewClasses($before, $after);
+
+            // This class uses static properties to cache the data that it has read
+            unset(
+                $staticPropertiesBefore[InstalledVersions::class],
+                $staticPropertiesAfter[InstalledVersions::class],
+            );
+
             $this->compareGlobalStateSnapshotPart(
-                $before->staticProperties(),
-                $this->staticPropertiesWithoutUnmodifiedNewClasses($before, $after),
+                $staticPropertiesBefore,
+                $staticPropertiesAfter,
                 "--- Static properties before the test\n+++ Static properties after the test\n",
             );
         }
