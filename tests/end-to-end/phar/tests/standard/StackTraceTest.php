@@ -27,4 +27,26 @@ final class StackTraceTest extends TestCase
 
         $this->assertStringNotContainsString('phar://', Filter::stackTraceFromThrowableAsString(new Exception));
     }
+
+    #[RunInSeparateProcess]
+    public function testDoesNotContainFramesOfTheClassLoaderOfComposer(): void
+    {
+        // the exclude list only looks for the class loader of Composer once,
+        // which is why this test cannot be run in the main process
+        $classLoader = require __DIR__ . '/../../../../../build/scripts/phar-set-timestamps/vendor/autoload.php';
+
+        $classLoader->addClassMap([ClassThatCannotBeLoaded::class => __DIR__ . '/_files/ClassThatCannotBeLoaded.php']);
+
+        $stackTrace = '';
+
+        try {
+            new ClassThatCannotBeLoaded;
+        } catch (Exception $e) {
+            $stackTrace = Filter::stackTraceFromThrowableAsString($e);
+        }
+
+        $this->assertStringContainsString('ClassThatCannotBeLoaded.php', $stackTrace);
+        $this->assertStringContainsString('StackTraceTest.php', $stackTrace);
+        $this->assertStringNotContainsString('ClassLoader.php', $stackTrace);
+    }
 }

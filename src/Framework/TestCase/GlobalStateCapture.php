@@ -9,21 +9,27 @@
  */
 namespace PHPUnit\Framework\TestCase;
 
+use function array_diff;
+use function array_key_exists;
 use function array_keys;
 use function array_reverse;
 use function count;
 use function defined;
+use function in_array;
 use function is_string;
 use function restore_exception_handler;
+use function serialize;
 use function set_exception_handler;
 use function str_starts_with;
 use function trim;
+use Composer\InstalledVersions;
 use PHPUnit\Event;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\ErrorHandler;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\DifferBuilder;
 use PHPUnit\Util\Exporter;
+use ReflectionClass;
 use SebastianBergmann\Comparator\Factory as ComparatorFactory;
 use SebastianBergmann\GlobalState\ExcludeList as GlobalStateExcludeList;
 use SebastianBergmann\GlobalState\Restorer;
@@ -192,6 +198,9 @@ final class GlobalStateCapture
     {
         $excludeList = new GlobalStateExcludeList;
 
+        $excludeList->addClassNamePrefix('Composer\Autoload');
+        $excludeList->addClassNamePrefix('ComposerAutoloaderInit');
+
         foreach ($this->backupGlobalsExcludeList as $globalVariable) {
             if ($globalVariable !== '') {
                 $excludeList->addGlobalVariable($globalVariable);
@@ -209,6 +218,7 @@ final class GlobalStateCapture
             $excludeList->addClassNamePrefix('SebastianBergmann\CodeCoverage');
             $excludeList->addClassNamePrefix('SebastianBergmann\FileIterator');
             $excludeList->addClassNamePrefix('SebastianBergmann\Invoker');
+            $excludeList->addClassNamePrefix('SebastianBergmann\ObjectReflector');
             $excludeList->addClassNamePrefix('SebastianBergmann\Template');
             $excludeList->addClassNamePrefix('SebastianBergmann\Timer');
 
@@ -272,11 +282,20 @@ final class GlobalStateCapture
         }
 
         if ($this->backupStaticProperties === true) {
+            $staticPropertiesBefore = $before->staticProperties();
+            $staticPropertiesAfter  = self::staticPropertiesWithoutUnmodifiedNewClasses($before, $after);
+
+            // This class uses static properties to cache the data that it has read
+            unset(
+                $staticPropertiesBefore[InstalledVersions::class],
+                $staticPropertiesAfter[InstalledVersions::class],
+            );
+
             self::compareSnapshotPart(
                 $test,
                 $emitter,
-                $before->staticProperties(),
-                $after->staticProperties(),
+                $staticPropertiesBefore,
+                $staticPropertiesAfter,
                 "--- Static properties before the test\n+++ Static properties after the test\n",
             );
         }
@@ -289,7 +308,7 @@ final class GlobalStateCapture
      */
     private static function compareSnapshotPart(TestCase $test, Event\Emitter $emitter, array $before, array $after, string $header): void
     {
-        if ($before === $after) {
+        if (self::isSameGlobalState($before, $after)) {
             return;
         }
 
@@ -305,6 +324,76 @@ final class GlobalStateCapture
                 ),
             ),
         );
+    }
+
+    /**
+     * A class that was loaded while the test was running is only part of the
+     * second snapshot. Its static properties are only considered to be modified
+     * when they do not have their default value.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function staticPropertiesWithoutUnmodifiedNewClasses(Snapshot $before, Snapshot $after): array
+    {
+        $staticProperties = [];
+        $newClasses       = array_diff($after->classes(), $before->classes());
+
+        foreach ($after->staticProperties() as $className => $properties) {
+            if (in_array($className, $newClasses, true)) {
+                $properties = self::withoutUnmodifiedStaticProperties($className, $properties);
+            }
+
+            if ($properties !== []) {
+                $staticProperties[$className] = $properties;
+            }
+        }
+
+        return $staticProperties;
+    }
+
+    /**
+     * Inherited static properties are compared for the class that declares them.
+     *
+     * @param class-string         $className
+     * @param array<string, mixed> $properties
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutUnmodifiedStaticProperties(string $className, array $properties): array
+    {
+        $class    = new ReflectionClass($className);
+        $defaults = $class->getDefaultProperties();
+
+        foreach ($properties as $name => $value) {
+            $isInherited     = $class->getProperty($name)->getDeclaringClass()->getName() !== $className;
+            $hasDefaultValue = array_key_exists($name, $defaults) && $value === $defaults[$name];
+
+            if ($isInherited || $hasDefaultValue) {
+                unset($properties[$name]);
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
+     * A snapshot holds copies of objects, and two copies of an object are never
+     * identical. This is why the serialized representations are compared.
+     *
+     * @param array<mixed> $before
+     * @param array<mixed> $after
+     */
+    private static function isSameGlobalState(array $before, array $after): bool
+    {
+        if ($before === $after) {
+            return true;
+        }
+
+        try {
+            return serialize($before) === serialize($after);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**
