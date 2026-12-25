@@ -204,8 +204,16 @@
         <xs:attributeGroup ref="configAttributeGroup"/>
     </xs:complexType>
     <xs:attributeGroup name="configAttributeGroup">
-        <xs:attribute name="backupGlobals" type="xs:boolean" default="false"/>
-        <xs:attribute name="backupStaticProperties" type="xs:boolean" default="false"/>
+        <xs:attribute name="backupGlobals" type="xs:boolean" default="false">
+            <xs:annotation>
+                <xs:documentation>Deprecated, will be removed in PHPUnit 15</xs:documentation>
+            </xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="backupStaticProperties" type="xs:boolean" default="false">
+            <xs:annotation>
+                <xs:documentation>Deprecated, will be removed in PHPUnit 15</xs:documentation>
+            </xs:annotation>
+        </xs:attribute>
         <xs:attribute name="bootstrap" type="xs:anyURI"/>
         <xs:attribute name="cacheDirectory" type="xs:anyURI"/>
         <xs:attribute name="recordTestRunHistory" type="xs:boolean" default="true"/>
@@ -247,7 +255,11 @@
         <xs:attribute name="stopOnRisky" type="xs:boolean" default="false"/>
         <xs:attribute name="stopOnSkipped" type="xs:boolean" default="false"/>
         <xs:attribute name="stopOnWarning" type="xs:boolean" default="false"/>
-        <xs:attribute name="beStrictAboutChangesToGlobalState" type="xs:boolean" default="false"/>
+        <xs:attribute name="beStrictAboutChangesToGlobalState" type="xs:boolean" default="false">
+            <xs:annotation>
+                <xs:documentation>Deprecated, will be removed in PHPUnit 15</xs:documentation>
+            </xs:annotation>
+        </xs:attribute>
         <xs:attribute name="beStrictAboutOutputDuringTests" type="xs:boolean" default="false"/>
         <xs:attribute name="beStrictAboutTestsThatDoNotTestAnything" type="xs:boolean" default="true"/>
         <xs:attribute name="beStrictAboutCoverageMetadata" type="xs:boolean" default="false"/>

@@ -19,6 +19,7 @@ use function realpath;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
+use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -71,6 +72,9 @@ final class LoaderTest extends TestCase
             'displayPropertyStatistics'          => ['displayPropertyStatistics', 'true', true],
             'diffContext'                        => ['diffContext', '5', 5],
             'triggeringTestsLimit'               => ['triggeringTestsLimit', '5', 5],
+            'backupGlobals'                      => ['backupGlobals', 'true', true],
+            'backupStaticProperties'             => ['backupStaticProperties', 'true', true],
+            'beStrictAboutChangesToGlobalState'  => ['beStrictAboutChangesToGlobalState', 'true', true],
         ];
     }
 
@@ -104,6 +108,21 @@ final class LoaderTest extends TestCase
                 'random,reverse',
                 'Cannot use more than one order for the executionOrder attribute: "random" and "reverse"',
             ],
+        ];
+    }
+
+    /**
+     * @return array<non-empty-string, array{non-empty-string, 'false'|'true'}>
+     */
+    public static function deprecatedAttributesForGlobalStateProvider(): array
+    {
+        return [
+            'backupGlobals=false'                     => ['backupGlobals', 'false'],
+            'backupGlobals=true'                      => ['backupGlobals', 'true'],
+            'backupStaticProperties=false'            => ['backupStaticProperties', 'false'],
+            'backupStaticProperties=true'             => ['backupStaticProperties', 'true'],
+            'beStrictAboutChangesToGlobalState=false' => ['beStrictAboutChangesToGlobalState', 'false'],
+            'beStrictAboutChangesToGlobalState=true'  => ['beStrictAboutChangesToGlobalState', 'true'],
         ];
     }
 
@@ -174,7 +193,7 @@ final class LoaderTest extends TestCase
         $xml         = "<phpunit {$optionName}='{$optionValue}'></phpunit>" . PHP_EOL;
         file_put_contents($tmpFilename, $xml);
 
-        $configuration = (new Loader)->load($tmpFilename);
+        $configuration = new Loader($this->createStub(Emitter::class))->load($tmpFilename);
 
         $this->assertFalse($configuration->hasValidationErrors());
 
@@ -183,13 +202,38 @@ final class LoaderTest extends TestCase
         @unlink($tmpFilename);
     }
 
+    #[DataProvider('deprecatedAttributesForGlobalStateProvider')]
+    #[TestDox('Triggers a deprecation for $attribute="$value"')]
+    public function testTriggersDeprecationForAttributeForGlobalState(string $attribute, string $value): void
+    {
+        $filename = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit.' . $attribute . uniqid('', true) . '.xml';
+
+        file_put_contents($filename, "<phpunit {$attribute}='{$value}'></phpunit>\n");
+
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitDeprecation')
+            ->with('The "' . $attribute . '" attribute is deprecated and will be removed in PHPUnit 15.')
+            ->seal();
+
+        try {
+            $configuration = new Loader($emitter)->load($filename);
+        } finally {
+            @unlink($filename);
+        }
+
+        $this->assertFalse($configuration->hasValidationErrors());
+    }
+
     public function testShouldParseXmlConfigurationExecutionOrderWithDefectsAfterOrder(): void
     {
         $tmpFilename = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit.' . uniqid('', true) . '.xml';
         $xml         = "<phpunit executionOrder='duration-ascending,defects'></phpunit>" . PHP_EOL;
         file_put_contents($tmpFilename, $xml);
 
-        $configuration = (new Loader)->load($tmpFilename);
+        $configuration = new Loader($this->createStub(Emitter::class))->load($tmpFilename);
 
         $this->assertFalse($configuration->hasValidationErrors());
 
@@ -208,7 +252,7 @@ final class LoaderTest extends TestCase
         $xml         = "<phpunit executionOrder='defects,duration-ascending'></phpunit>" . PHP_EOL;
         file_put_contents($tmpFilename, $xml);
 
-        $configuration = (new Loader)->load($tmpFilename);
+        $configuration = new Loader($this->createStub(Emitter::class))->load($tmpFilename);
 
         $this->assertSame(
             [Order::Defects, Order::DurationAscending],
@@ -233,7 +277,7 @@ final class LoaderTest extends TestCase
             $this->expectException(Exception::class);
             $this->expectExceptionMessageIsOrContains($message);
 
-            (new Loader)->load($tmpFilename);
+            new Loader($this->createStub(Emitter::class))->load($tmpFilename);
         } finally {
             @unlink($tmpFilename);
         }
@@ -816,6 +860,6 @@ final class LoaderTest extends TestCase
 
     private function configuration(string $filename): LoadedFromFileConfiguration
     {
-        return (new Loader)->load(TEST_FILES_PATH . $filename);
+        return new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . $filename);
     }
 }

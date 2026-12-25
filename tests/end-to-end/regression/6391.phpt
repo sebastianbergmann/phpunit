@@ -13,6 +13,7 @@ require_once __DIR__ . '/../../bootstrap.php';
 (new PHPUnit\TextUI\Application)->run($_SERVER['argv']);
 --EXPECTF--
 PHPUnit Started (PHPUnit %s using %s)
+Test Runner Triggered PHPUnit Deprecation (The "--static-backup" CLI option is deprecated and will be removed in PHPUnit 15.)
 Test Runner Configured
 Event Facade Sealed
 Test Suite Loaded (1 test)

@@ -1256,11 +1256,19 @@ final class Builder
                     break;
 
                 case '--globals-backup':
+                    $this->emitter->testRunnerTriggeredPhpunitDeprecation(
+                        'The "--globals-backup" CLI option is deprecated and will be removed in PHPUnit 15.',
+                    );
+
                     $backupGlobals = true;
 
                     break;
 
                 case '--static-backup':
+                    $this->emitter->testRunnerTriggeredPhpunitDeprecation(
+                        'The "--static-backup" CLI option is deprecated and will be removed in PHPUnit 15.',
+                    );
+
                     $backupStaticProperties = true;
 
                     break;
@@ -1301,6 +1309,10 @@ final class Builder
                     break;
 
                 case '--strict-global-state':
+                    $this->emitter->testRunnerTriggeredPhpunitDeprecation(
+                        'The "--strict-global-state" CLI option is deprecated and will be removed in PHPUnit 15.',
+                    );
+
                     $beStrictAboutChangesToGlobalState = true;
 
                     break;

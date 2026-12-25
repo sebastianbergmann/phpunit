@@ -12,6 +12,7 @@ namespace PHPUnit\Framework\TestRunner;
 use const DIRECTORY_SEPARATOR;
 use function array_diff_assoc;
 use function array_intersect;
+use function array_keys;
 use function array_unique;
 use function assert;
 use function extension_loaded;
@@ -214,7 +215,8 @@ final readonly class TestRunner
         // is collected is not looked at: this is an example of a property
         // that is run while the property is shrunk, or for the final replay of
         // its minimal counterexample, and the examples of the property that
-        // were checked before report the issues with this metadata
+        // were checked before report the issues with this metadata, and the
+        // deprecated attributes that are used
         if ($collectCodeCoverageForTest) {
             $coversNothingContradiction = false;
 
@@ -243,6 +245,7 @@ final readonly class TestRunner
 
             $this->performSanityChecks($test, $coversTargets, $usesTargets, $coversNothingContradiction);
             $this->warnAboutFixturesThatCannotBeUsed($test);
+            $this->reportDeprecatedAttributes($test);
         }
 
         $error      = false;
@@ -539,6 +542,39 @@ final readonly class TestRunner
                 sprintf(
                     'Fixture "%s" does not exist, the attribute is ignored',
                     $path,
+                ),
+            );
+        }
+    }
+
+    /**
+     * An attribute that is used on both the test class and the test method, or
+     * that is repeated, is reported once for the test.
+     */
+    private function reportDeprecatedAttributes(TestCase $test): void
+    {
+        $deprecatedAttributes = [];
+
+        foreach (MetadataRegistry::parser()->forClassAndMethod($test::class, $test->name()) as $metadata) {
+            if ($metadata->isBackupGlobals()) {
+                $deprecatedAttributes['BackupGlobals'] = true;
+            } elseif ($metadata->isBackupStaticProperties()) {
+                $deprecatedAttributes['BackupStaticProperties'] = true;
+            } elseif ($metadata->isExcludeGlobalVariableFromBackup()) {
+                $deprecatedAttributes['ExcludeGlobalVariableFromBackup'] = true;
+            } elseif ($metadata->isExcludeStaticPropertyFromBackup()) {
+                $deprecatedAttributes['ExcludeStaticPropertyFromBackup'] = true;
+            } elseif ($metadata->isPreserveGlobalState()) {
+                $deprecatedAttributes['PreserveGlobalState'] = true;
+            }
+        }
+
+        foreach (array_keys($deprecatedAttributes) as $deprecatedAttribute) {
+            $this->emitter->testTriggeredPhpunitDeprecation(
+                $test->valueObjectForEvents(),
+                sprintf(
+                    'The #[%s] attribute is deprecated and will be removed in PHPUnit 15.',
+                    $deprecatedAttribute,
                 ),
             );
         }

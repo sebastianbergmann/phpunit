@@ -31,6 +31,7 @@ use DOMElement;
 use DOMNode;
 use DOMNodeList;
 use DOMXPath;
+use PHPUnit\Event\Emitter;
 use PHPUnit\Runner\Version;
 use PHPUnit\TextUI\Configuration\AddedFilesAreReachedThroughChanges;
 use PHPUnit\TextUI\Configuration\Configuration;
@@ -95,6 +96,13 @@ use Throwable;
  */
 final readonly class Loader
 {
+    private Emitter $emitter;
+
+    public function __construct(Emitter $emitter)
+    {
+        $this->emitter = $emitter;
+    }
+
     /**
      * @throws Exception
      */
@@ -1188,6 +1196,19 @@ final readonly class Loader
 
         if ($bootstrap !== null) {
             $bootstrap = $this->toAbsolutePath($filename, $bootstrap);
+        }
+
+        foreach (['backupGlobals', 'backupStaticProperties', 'beStrictAboutChangesToGlobalState'] as $deprecatedAttribute) {
+            if (!$documentElement->hasAttribute($deprecatedAttribute)) {
+                continue;
+            }
+
+            $this->emitter->testRunnerTriggeredPhpunitDeprecation(
+                sprintf(
+                    'The "%s" attribute is deprecated and will be removed in PHPUnit 15.',
+                    $deprecatedAttribute,
+                ),
+            );
         }
 
         $backupStaticProperties = false;

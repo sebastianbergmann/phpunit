@@ -33,6 +33,7 @@ All notable changes of the PHPUnit 14.0 release series are documented in this fi
 * [#6538](https://github.com/sebastianbergmann/phpunit/issues/6538): `id()` and `after()` for mock object expectations
 * [#6561](https://github.com/sebastianbergmann/phpunit/issues/6561): `expectExceptionMessage()`
 * [#7218](https://github.com/sebastianbergmann/phpunit/issues/7218): `expectNotToPerformAssertions()`
+* [#7297](https://github.com/sebastianbergmann/phpunit/issues/7297): `#[BackupGlobals]`, `#[BackupStaticProperties]`, `#[ExcludeGlobalVariableFromBackup]`, `#[ExcludeStaticPropertyFromBackup]`, and `#[PreserveGlobalState]` attributes, `--globals-backup`, `--static-backup`, and `--strict-global-state` CLI options, and `backupGlobals`, `backupStaticProperties`, and `beStrictAboutChangesToGlobalState` XML configuration attributes
 
 ### Removed
 

@@ -36,4 +36,4 @@ This test modified global state but was not expected to do so
 %s:%d
 
 OK, but there were issues!
-Tests: 3, Assertions: 3, Risky: 1.
+Tests: 3, Assertions: 3, PHPUnit Deprecations: 2, Risky: 1.

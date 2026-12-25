@@ -20,4 +20,5 @@ Runtime: %s
 
 Time: %s, Memory: %s
 
-OK (3 tests, 3 assertions)
+OK, but there were issues!
+Tests: 3, Assertions: 3, PHPUnit Deprecations: 2.

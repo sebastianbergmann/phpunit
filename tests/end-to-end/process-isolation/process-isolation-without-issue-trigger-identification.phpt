@@ -31,4 +31,4 @@ Triggered by:
   %sprocess-isolation-without-issue-trigger-identification%etests%eDeprecatorTest.php:20
 
 OK, but there were issues!
-Tests: 1, Assertions: 1, Deprecations: 1.
+Tests: 1, Assertions: 1, Deprecations: 1, PHPUnit Deprecations: 1.

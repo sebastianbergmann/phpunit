@@ -1150,7 +1150,7 @@ final class PropertyRunner
         if ($pathToXmlConfigurationFile === false) {
             $xmlConfiguration = DefaultConfiguration::create();
         } else {
-            $xmlConfiguration = new Loader()->load($pathToXmlConfigurationFile);
+            $xmlConfiguration = new Loader($emitter)->load($pathToXmlConfigurationFile);
         }
 
         // PHPUnit's global state is changed from here on: a boot that failed

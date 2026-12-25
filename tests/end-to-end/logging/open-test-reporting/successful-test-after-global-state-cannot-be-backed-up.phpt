@@ -63,6 +63,11 @@ unlink($logfile);
    <phpunit:methodSource className="PHPUnit\TestFixture\Logging\GlobalStateOfFirstTestCannotBeBackedUpTest" methodName="testOne"/>
   </sources>
  </e:started>
+ <e:reported id="2" time="%s">
+  <attachments>
+   <phpunit:issue type="phpunit-deprecation" message="The #[BackupGlobals] attribute is deprecated and will be removed in PHPUnit 15."/>
+  </attachments>
+ </e:reported>
  <e:finished id="2" time="%s">
   <attachments>
    <phpunit:resourceUsage time="%f" memoryUsage="%d" peakMemoryUsage="%d" userCpuTime="%f" systemCpuTime="%f" cpuTime="%f"/>
@@ -102,7 +107,7 @@ unlink($logfile);
   <attachments>
    <phpunit:outcome status="completed" shellExitCode="2" time="%s" duration="%s">
     <phpunit:tests run="2" assertions="1" errored="1" failed="0" skipped="0" incomplete="0" risky="0"/>
-    <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
+    <phpunit:issuesTriggeredByTests errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="1" phpunitNotices="0" phpunitWarnings="0"/>
     <phpunit:issuesTriggeredByTestRunner errors="0" deprecations="0" notices="0" warnings="0" phpunitErrors="0" phpunitDeprecations="0" phpunitNotices="0" phpunitWarnings="0"/>
    </phpunit:outcome>
   </attachments>

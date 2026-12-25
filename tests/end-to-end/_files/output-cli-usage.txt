@@ -49,12 +49,9 @@ Execution:
   --process-isolation                  Run each test in a separate PHP process
   --parallel <n>                       Run test classes in parallel using <n> worker processes ("auto" for one worker process per available CPU core)
   --recycle-workers-after <n>          Replace a parallel worker process with a fresh one after it has run <n> test classes (0 for never)
-  --globals-backup                     Backup and restore $GLOBALS for each test
-  --static-backup                      Backup and restore static properties for each test
 
   --strict-coverage                    Be strict about code coverage metadata
   --require-coverage-contribution      Be strict about tests that do not contribute to code coverage
-  --strict-global-state                Be strict about changes to global state
   --disallow-test-output               Be strict about output during tests
   --enforce-time-limit                 Enforce time limit based on test size
   --default-time-limit <sec>           Timeout in seconds for tests that have no declared size

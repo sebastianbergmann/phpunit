@@ -217,13 +217,10 @@ final class Help
                 ['arg' => '--process-isolation', 'desc' => 'Run each test in a separate PHP process'],
                 ['arg' => '--parallel <n>', 'desc' => 'Run test classes in parallel using <n> worker processes ("auto" for one worker process per available CPU core)'],
                 ['arg' => '--recycle-workers-after <n>', 'desc' => 'Replace a parallel worker process with a fresh one after it has run <n> test classes (0 for never)'],
-                ['arg' => '--globals-backup', 'desc' => 'Backup and restore $GLOBALS for each test'],
-                ['arg' => '--static-backup', 'desc' => 'Backup and restore static properties for each test'],
                 ['spacer' => ''],
 
                 ['arg' => '--strict-coverage', 'desc' => 'Be strict about code coverage metadata'],
                 ['arg' => '--require-coverage-contribution', 'desc' => 'Be strict about tests that do not contribute to code coverage'],
-                ['arg' => '--strict-global-state', 'desc' => 'Be strict about changes to global state'],
                 ['arg' => '--disallow-test-output', 'desc' => 'Be strict about output during tests'],
                 ['arg' => '--enforce-time-limit', 'desc' => 'Enforce time limit based on test size'],
                 ['arg' => '--default-time-limit <sec>', 'desc' => 'Timeout in seconds for tests that have no declared size'],

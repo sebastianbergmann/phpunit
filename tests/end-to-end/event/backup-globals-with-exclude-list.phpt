@@ -20,10 +20,18 @@ Test Suite Sorted
 Test Runner Execution Started (2 tests)
 Test Suite Started (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest, 2 tests)
 Test Preparation Started (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
+The #[BackupGlobals] attribute is deprecated and will be removed in PHPUnit 15.
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
+The #[ExcludeGlobalVariableFromBackup] attribute is deprecated and will be removed in PHPUnit 15.
 Test Prepared (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
 Test Passed (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
 Test Finished (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testOne)
 Test Preparation Started (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)
+The #[BackupGlobals] attribute is deprecated and will be removed in PHPUnit 15.
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)
+The #[ExcludeGlobalVariableFromBackup] attribute is deprecated and will be removed in PHPUnit 15.
 Test Prepared (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)
 Test Passed (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)
 Test Finished (PHPUnit\TestFixture\Event\BackupGlobalsWithExcludeListTest::testTwo)

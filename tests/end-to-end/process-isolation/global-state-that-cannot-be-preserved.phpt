@@ -25,6 +25,8 @@ Test Triggered PHPUnit Warning (PHPUnit\TestFixture\GlobalState\GlobalStateThatC
 Global variable $GLOBALS['globalClosure'] was not preserved because it is a Closure
 Child Process Started (test requiring process isolation)
 Child Process Finished (test requiring process isolation)
+Test Triggered PHPUnit Deprecation (PHPUnit\TestFixture\GlobalState\GlobalStateThatCannotBePreservedTest::testOne)
+The #[PreserveGlobalState] attribute is deprecated and will be removed in PHPUnit 15.
 Test Prepared (PHPUnit\TestFixture\GlobalState\GlobalStateThatCannotBePreservedTest::testOne)
 Test Passed (PHPUnit\TestFixture\GlobalState\GlobalStateThatCannotBePreservedTest::testOne)
 Test Finished (PHPUnit\TestFixture\GlobalState\GlobalStateThatCannotBePreservedTest::testOne)

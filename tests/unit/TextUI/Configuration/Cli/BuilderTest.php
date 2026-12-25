@@ -2752,7 +2752,15 @@ final class BuilderTest extends TestCase
     #[TestDox('--globals-backup')]
     public function testGlobalsBackup(): void
     {
-        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--globals-backup']);
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitDeprecation')
+            ->with('The "--globals-backup" CLI option is deprecated and will be removed in PHPUnit 15.')
+            ->seal();
+
+        $configuration = new Builder($emitter)->fromParameters(['--globals-backup']);
 
         $this->assertTrue($configuration->hasBackupGlobals());
         $this->assertTrue($configuration->backupGlobals());
@@ -2772,7 +2780,15 @@ final class BuilderTest extends TestCase
     #[TestDox('--static-backup')]
     public function testStaticBackup(): void
     {
-        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--static-backup']);
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitDeprecation')
+            ->with('The "--static-backup" CLI option is deprecated and will be removed in PHPUnit 15.')
+            ->seal();
+
+        $configuration = new Builder($emitter)->fromParameters(['--static-backup']);
 
         $this->assertTrue($configuration->hasBackupStaticProperties());
         $this->assertTrue($configuration->backupStaticProperties());
@@ -2900,7 +2916,15 @@ final class BuilderTest extends TestCase
     #[TestDox('--strict-global-state')]
     public function testStrictGlobalState(): void
     {
-        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--strict-global-state']);
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitDeprecation')
+            ->with('The "--strict-global-state" CLI option is deprecated and will be removed in PHPUnit 15.')
+            ->seal();
+
+        $configuration = new Builder($emitter)->fromParameters(['--strict-global-state']);
 
         $this->assertTrue($configuration->hasBeStrictAboutChangesToGlobalState());
         $this->assertTrue($configuration->beStrictAboutChangesToGlobalState());

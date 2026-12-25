@@ -37,4 +37,4 @@ This test modified global state but was not expected to do so
 %sGlobalStateDiffContextTest.php:%d
 
 OK, but there were issues!
-Tests: 1, Assertions: 1, Risky: 1.
+Tests: 1, Assertions: 1, PHPUnit Deprecations: 2, Risky: 1.

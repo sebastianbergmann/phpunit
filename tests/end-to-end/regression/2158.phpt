@@ -13,8 +13,9 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime: %s
 
-..                                                                  2 / 2 (100%)
+DD                                                                  2 / 2 (100%)
 
 Time: %s, Memory: %s
 
-OK (2 tests, 2 assertions)
+OK, but there were issues!
+Tests: 2, Assertions: 2, PHPUnit Deprecations: 2.
