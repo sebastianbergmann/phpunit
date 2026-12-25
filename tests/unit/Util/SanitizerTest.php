@@ -13,7 +13,6 @@ use function ini_set;
 use function is_string;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -108,7 +107,6 @@ final class SanitizerTest extends TestCase
      * be restored before this test method returns.
      */
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testReturnsValueUnchangedWhenSanitizationFails(): void
     {
         ini_set('pcre.jit', '0');

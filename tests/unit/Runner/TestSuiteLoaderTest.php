@@ -12,7 +12,6 @@ namespace PHPUnit\Runner;
 use function class_exists;
 use function realpath;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +43,6 @@ final class TestSuiteLoaderTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testLoadsTestCaseClassThatWasDeclaredBeforeTheFileWasLoaded(): void
     {
         require_once __DIR__ . '/../../_files/BankAccountTest.php';
@@ -65,7 +63,6 @@ final class TestSuiteLoaderTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testRecordsTheLoadedTestClassFilesInTheOrderInWhichTheyWereLoaded(): void
     {
         $loader = new TestSuiteLoader;
@@ -83,7 +80,6 @@ final class TestSuiteLoaderTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testRecordsATestClassFileWhoseClassWasAutoloadedAfterAnotherTestClassFileWasLoaded(): void
     {
         $loader = new TestSuiteLoader;

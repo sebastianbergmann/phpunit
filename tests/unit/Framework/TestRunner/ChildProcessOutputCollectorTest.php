@@ -10,7 +10,6 @@
 namespace PHPUnit\Framework;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -25,7 +24,6 @@ final class ChildProcessOutputCollectorTest extends TestCase
 {
     #[TestDox('Returns empty string when test expects output and STDOUT is not rewindable')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testReturnsEmptyStringWhenTestExpectsOutput(): void
     {
         $test = new Success('testOne');
@@ -38,7 +36,6 @@ final class ChildProcessOutputCollectorTest extends TestCase
 
     #[TestDox('Returns test output when test does not expect output and STDOUT is not rewindable')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testReturnsTestOutputWhenTestDoesNotExpectOutput(): void
     {
         $test = new Success('testOne');

@@ -16,7 +16,6 @@ use function tempnam;
 use function unlink;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\ExpectationFailedException;
@@ -45,7 +44,6 @@ final class ErrorLogCaptureTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testVerifyPassesWhenErrorLogWasCalledAndExpected(): void
     {
         $capture = new ErrorLogCapture;
@@ -59,7 +57,6 @@ final class ErrorLogCaptureTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testExpectingErrorLogOutputMoreThanOnceHasNoEffect(): void
     {
         $capture = new ErrorLogCapture;
@@ -74,7 +71,6 @@ final class ErrorLogCaptureTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testConfiguresShutdownMessageWhenDisplayErrorsIsDisabled(): void
     {
         ini_set('display_errors', '0');
@@ -94,7 +90,6 @@ final class ErrorLogCaptureTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testVerifyFailsWhenErrorLogWasExpectedButNotCalled(): void
     {
         $capture = new ErrorLogCapture;
@@ -112,7 +107,6 @@ final class ErrorLogCaptureTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testErrorLogOutputWrittenBeforeExpectationIsNotConsidered(): void
     {
         $logTarget = tempnam(sys_get_temp_dir(), 'phpunit_');

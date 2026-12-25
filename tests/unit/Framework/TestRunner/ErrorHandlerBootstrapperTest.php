@@ -11,7 +11,6 @@ namespace PHPUnit\Framework;
 
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -36,7 +35,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 {
     #[TestDox('Configures empty deprecation triggers and leaves only the default issue trigger resolver registered when configuration is empty')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testBootstrapsWithEmptyConfiguration(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('empty-source.xml'));
@@ -54,7 +52,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Parses function and Class::method deprecation triggers from configuration')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testBootstrapsDeprecationTriggers(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-triggers.xml'));
@@ -75,7 +72,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Registers configured issue trigger resolvers in the configured order, ahead of the default resolver')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testBootstrapsIssueTriggerResolversInConfiguredOrder(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-resolvers.xml'));
@@ -94,7 +90,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured method deprecation trigger that does not have a class name or a method name')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresMethodDeprecationTriggerThatIsNotClassNameAndMethodName(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-invalid-method-triggers.xml'));
@@ -107,7 +102,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured issue trigger resolver class that does not exist')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresNonexistentIssueTriggerResolverClass(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-nonexistent-issue-trigger-resolver.xml'));
@@ -120,7 +114,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured issue trigger resolver class that does not implement the interface')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresIssueTriggerResolverNotImplementingTheInterface(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-invalid-issue-trigger-resolver.xml'));
@@ -133,7 +126,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Leaves no deprecation filters registered when configuration is empty')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testBootstrapsWithoutDeprecationFilters(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('empty-source.xml'));
@@ -143,7 +135,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Registers configured deprecation filters in the configured order')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testBootstrapsDeprecationFiltersInConfiguredOrder(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-deprecation-filters.xml'));
@@ -161,7 +152,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured deprecation filter class that does not exist')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresNonexistentDeprecationFilterClass(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-nonexistent-deprecation-filter.xml'));
@@ -171,7 +161,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured deprecation filter class that does not implement the interface')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresDeprecationFilterNotImplementingTheInterface(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-invalid-deprecation-filter.xml'));
@@ -181,7 +170,6 @@ final class ErrorHandlerBootstrapperTest extends TestCase
 
     #[TestDox('Ignores a configured deprecation filter with an empty class name')]
     #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testIgnoresDeprecationFilterWithEmptyClassName(): void
     {
         ErrorHandlerBootstrapper::bootstrap($this->configurationFromFixture('with-empty-deprecation-filter-classname.xml'));

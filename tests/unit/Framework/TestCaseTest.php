@@ -13,15 +13,12 @@ use function sprintf;
 use PHPUnit\Event;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\ExcludeGlobalVariableFromBackup;
 use PHPUnit\Framework\TestCase\GlobalStateCapture;
 use PHPUnit\TestFixture\ExpectsOutput;
 use PHPUnit\TestFixture\TestWithDifferentNames;
 use ReflectionProperty;
 
 #[CoversClass(TestCase::class)]
-#[ExcludeGlobalVariableFromBackup('i')]
-#[ExcludeGlobalVariableFromBackup('singleton')]
 final class TestCaseTest extends TestCase
 {
     /** @phpstan-ignore ergebnis.privateInFinalClass */

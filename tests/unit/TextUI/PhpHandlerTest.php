@@ -18,7 +18,6 @@ use function ini_get;
 use function ini_set;
 use function putenv;
 use PHPUnit\Event\Emitter;
-use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DoNotRunInParallel;
 use PHPUnit\Framework\Attributes\Group;
@@ -33,7 +32,33 @@ use PHPUnit\TextUI\XmlConfiguration\Loader;
 #[DoNotRunInParallel]
 final class PhpHandlerTest extends TestCase
 {
-    #[BackupGlobals(true)]
+    /**
+     * @var array<non-empty-string, array<mixed>>
+     */
+    private array $superGlobalVariables = [];
+
+    protected function setUp(): void
+    {
+        $this->superGlobalVariables = [
+            '_ENV'     => $_ENV,
+            '_POST'    => $_POST,
+            '_GET'     => $_GET,
+            '_COOKIE'  => $_COOKIE,
+            '_SERVER'  => $_SERVER,
+            '_FILES'   => $_FILES,
+            '_REQUEST' => $_REQUEST,
+        ];
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->superGlobalVariables as $name => $value) {
+            $GLOBALS[$name] = $value;
+        }
+
+        unset($GLOBALS['foo']);
+    }
+
     public function testPHPConfigurationIsHandledCorrectly(): void
     {
         $savedIniHighlightKeyword = ini_get('highlight.keyword');
@@ -58,7 +83,6 @@ final class PhpHandlerTest extends TestCase
         ini_set('highlight.keyword', $savedIniHighlightKeyword);
     }
 
-    #[BackupGlobals(true)]
     #[Group('regression')]
     #[Group('regression/1181')]
     public function testHandlePHPConfigurationDoesNotOverwriteExistingEnvArrayVariables(): void
@@ -71,7 +95,6 @@ final class PhpHandlerTest extends TestCase
         $this->assertEquals('forced', getenv('foo_force'));
     }
 
-    #[BackupGlobals(true)]
     #[Group('regression')]
     #[Group('regression/1181')]
     public function testHandlePHPConfigurationDoesNotOverwriteVariablesFromPutEnv(): void
@@ -92,7 +115,6 @@ final class PhpHandlerTest extends TestCase
         }
     }
 
-    #[BackupGlobals(true)]
     #[Group('regression')]
     #[Group('regression/1181')]
     public function testHandlePHPConfigurationDoesOverwriteVariablesFromPutEnvWhenForced(): void
@@ -105,7 +127,6 @@ final class PhpHandlerTest extends TestCase
         $this->assertEquals('forced', getenv('foo_force'));
     }
 
-    #[BackupGlobals(true)]
     #[Group('regression')]
     #[Group('regression/2353')]
     public function testHandlePHPConfigurationDoesForceOverwrittenExistingEnvArrayVariables(): void
@@ -154,7 +175,6 @@ final class PhpHandlerTest extends TestCase
         $this->assertSame($savedIniMemoryLimit, ini_get('memory_limit'));
     }
 
-    #[BackupGlobals(true)]
     public function testEnvironmentVariableWithValueThatIsNotScalarIsIgnored(): void
     {
         new PhpHandler($this->createStub(Emitter::class))->handle(

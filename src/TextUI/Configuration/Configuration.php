@@ -1760,16 +1760,25 @@ final readonly class Configuration
         return $this->extensionBootstrappers;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function backupGlobals(): bool
     {
         return $this->backupGlobals;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function backupStaticProperties(): bool
     {
         return $this->backupStaticProperties;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function beStrictAboutChangesToGlobalState(): bool
     {
         return $this->beStrictAboutChangesToGlobalState;

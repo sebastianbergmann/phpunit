@@ -1069,6 +1069,8 @@ abstract readonly class Metadata
 
     /**
      * @phpstan-assert-if-true BackupGlobals $this
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
      */
     public function isBackupGlobals(): bool
     {
@@ -1077,6 +1079,8 @@ abstract readonly class Metadata
 
     /**
      * @phpstan-assert-if-true BackupStaticProperties $this
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
      */
     public function isBackupStaticProperties(): bool
     {
@@ -1253,6 +1257,8 @@ abstract readonly class Metadata
 
     /**
      * @phpstan-assert-if-true ExcludeGlobalVariableFromBackup $this
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
      */
     public function isExcludeGlobalVariableFromBackup(): bool
     {
@@ -1261,6 +1267,8 @@ abstract readonly class Metadata
 
     /**
      * @phpstan-assert-if-true ExcludeStaticPropertyFromBackup $this
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
      */
     public function isExcludeStaticPropertyFromBackup(): bool
     {
@@ -1383,6 +1391,8 @@ abstract readonly class Metadata
 
     /**
      * @phpstan-assert-if-true PreserveGlobalState $this
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
      */
     public function isPreserveGlobalState(): bool
     {
