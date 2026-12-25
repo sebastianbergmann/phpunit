@@ -10,6 +10,7 @@
 namespace PHPUnit\TestFixture\ParallelExclusivity;
 
 use const FILE_APPEND;
+use const LOCK_EX;
 use function file_put_contents;
 use function getenv;
 
@@ -17,6 +18,6 @@ final class Log
 {
     public static function write(string $message): void
     {
-        file_put_contents((string) getenv('PHPUNIT_TEST_LOG'), $message . "\n", FILE_APPEND);
+        file_put_contents((string) getenv('PHPUNIT_TEST_LOG'), $message . "\n", FILE_APPEND | LOCK_EX);
     }
 }
