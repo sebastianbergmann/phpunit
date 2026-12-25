@@ -20,6 +20,8 @@ All notable changes of the PHPUnit 14.0 release series are documented in this fi
 * [#6956](https://github.com/sebastianbergmann/phpunit/issues/6956): Redesign the test reordering subsystem
 * [#6998](https://github.com/sebastianbergmann/phpunit/issues/6998): Inherit class-level `#[Group]`, `#[Ticket]`, `#[Small]`, `#[Medium]`, and `#[Large]` from parent classes of test classes
 * [#7004](https://github.com/sebastianbergmann/phpunit/issues/7004): Guarantee that tests, test suites, and hook methods are bracketed by events
+* [#7259](https://github.com/sebastianbergmann/phpunit/pull/7259): Store the test run history in an SQLite database
+* [#7294](https://github.com/sebastianbergmann/phpunit/pull/7294): Create events only when something receives them
 * A test that runs another test, for instance by calling `run()` on a `TestCase` object, now errors
 * `default` in the value of the `--order-by` CLI option or the `executionOrder` XML configuration attribute no longer turns the resolution of dependencies between tests back on: `--ignore-dependencies` and `resolveDependencies="false"` now take effect regardless of `default`
 * The duration of a test that is recorded in the test run history, and that is used for ordering tests by duration, now includes the time that is spent in before-test methods, for instance `setUp()`
