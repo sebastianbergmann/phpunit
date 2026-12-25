@@ -14,13 +14,13 @@ use PHPUnit\Framework\Assert;
 use stdClass;
 
 /**
- * @param array<mixed> $expected
+ * @param array<int> $expected
  * @param array<mixed> $actual
  */
 function assertArraysAreIdentical(array $expected, array $actual): void
 {
     Assert::assertArraysAreIdentical($expected, $actual);
-    assertType('array<mixed>', $actual);
+    assertType('array<int>', $actual);
 }
 
 function assertContains(mixed $needle, iterable $haystack): void
