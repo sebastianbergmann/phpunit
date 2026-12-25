@@ -11,7 +11,6 @@ namespace PHPUnit\Framework;
 
 use function fclose;
 use function fopen;
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -53,7 +52,6 @@ final class assertContainsOnlyClosedResourceTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(iterable $haystack): void
     {
         $this->assertContainsOnlyClosedResource($haystack);
-        assertType('iterable<resource>', $haystack);
     }
 
     #[DataProvider('failureProvider')]

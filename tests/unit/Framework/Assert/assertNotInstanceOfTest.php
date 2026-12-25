@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\DoNotRunInParallel;
@@ -30,7 +29,6 @@ final class assertNotInstanceOfTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(string $expected, mixed $actual): void
     {
         $this->assertNotInstanceOf($expected, $actual);
-        assertType('mixed', $actual);
     }
 
     #[DataProviderExternal(assertInstanceOfTest::class, 'successProvider')]

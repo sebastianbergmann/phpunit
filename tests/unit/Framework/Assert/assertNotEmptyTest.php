@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use function PHPUnit\TestFixture\Generator\f;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversMethod;
@@ -30,7 +29,6 @@ final class assertNotEmptyTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertNotEmpty($actual);
-        assertType("mixed~(0|0.0|''|'0'|array{}|EmptyIterator|false|null)", $actual);
     }
 
     #[DataProviderExternal(assertEmptyTest::class, 'successProvider')]

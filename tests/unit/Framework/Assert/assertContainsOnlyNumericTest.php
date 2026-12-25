@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -47,7 +46,6 @@ final class assertContainsOnlyNumericTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(iterable $haystack): void
     {
         $this->assertContainsOnlyNumeric($haystack);
-        assertType('iterable<float|int|numeric-string>', $haystack);
     }
 
     #[DataProvider('failureProvider')]

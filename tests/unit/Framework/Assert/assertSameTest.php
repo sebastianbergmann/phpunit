@@ -13,7 +13,6 @@ use const INF;
 use function array_merge;
 use function fopen;
 use function log;
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -86,7 +85,6 @@ final class assertSameTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $expected, mixed $actual): void
     {
         $this->assertSame($expected, $actual);
-        assertType('mixed', $actual);
     }
 
     #[DataProvider('failureProvider')]

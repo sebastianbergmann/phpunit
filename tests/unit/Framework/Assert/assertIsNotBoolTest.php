@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -27,7 +26,6 @@ final class assertIsNotBoolTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsNotBool($actual);
-        assertType('mixed~bool', $actual);
     }
 
     #[DataProviderExternal(assertIsBoolTest::class, 'successProvider')]

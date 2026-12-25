@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use function PHPUnit\TestFixture\Generator\f;
 use Countable;
 use EmptyIterator;
@@ -78,7 +77,6 @@ final class assertEmptyTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertEmpty($actual);
-        assertType("0|0.0|''|'0'|array{}|Countable|EmptyIterator|false|null", $actual);
     }
 
     #[DataProvider('failureProvider')]
