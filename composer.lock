@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "76267447253a3f086e6bfe92519e05cb",
+    "content-hash": "e70eef8af7572d56d4a91ddf6cfcc7b5",
     "packages": [
         {
             "name": "fidry/cpu-core-counter",
@@ -129,16 +129,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.7.1",
+            "version": "14.7.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "943c0bb7ac62111ebbe92c63c86c36d00dc12527"
+                "reference": "022e3b1a89074124fb67c4f5fb64bfe93ba6b3b1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/943c0bb7ac62111ebbe92c63c86c36d00dc12527",
-                "reference": "943c0bb7ac62111ebbe92c63c86c36d00dc12527",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/022e3b1a89074124fb67c4f5fb64bfe93ba6b3b1",
+                "reference": "022e3b1a89074124fb67c4f5fb64bfe93ba6b3b1",
                 "shasum": ""
             },
             "require": {
@@ -194,7 +194,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.7.1"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.7.2"
             },
             "funding": [
                 {
@@ -210,8 +210,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-25T08:19:20+00:00",
-            "published-time": "2026-12-25T08:20:26+00:00"
+            "time": "2026-12-25T11:13:58+00:00",
+            "published-time": "2026-12-25T11:15:41+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
