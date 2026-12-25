@@ -27,6 +27,7 @@ use const E_WARNING;
 use function array_slice;
 use function array_values;
 use function assert;
+use function class_exists;
 use function debug_backtrace;
 use function defined;
 use function error_reporting;
@@ -34,6 +35,7 @@ use function preg_match;
 use function restore_error_handler;
 use function set_error_handler;
 use function sprintf;
+use Composer\Autoload\ClassLoader;
 use PHPUnit\Event;
 use PHPUnit\Event\Code\IssueTrigger\Code;
 use PHPUnit\Event\Code\IssueTrigger\IssueTrigger;
@@ -47,6 +49,7 @@ use PHPUnit\Runner\Baseline\Issue;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\TextUI\Configuration\SourceFilter;
 use PHPUnit\Util\ExcludeList;
+use ReflectionClass;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -369,11 +372,46 @@ final class ErrorHandler
             $callee = $this->categorizeFile($trace[0]['file'], $test);
         }
 
-        if (isset($trace[1]['file'])) {
-            $caller = $this->categorizeFile($trace[1]['file'], $test);
+        $callerFramePosition = $this->callerFramePosition($trace);
+
+        if (isset($trace[$callerFramePosition]['file'])) {
+            $caller = $this->categorizeFile($trace[$callerFramePosition]['file'], $test);
         }
 
         return IssueTrigger::from($callee, $caller);
+    }
+
+    /**
+     * A deprecation that is triggered outside of a function or method, usually
+     * because the class that is declared in the same file is deprecated, is
+     * triggered when Composer's class loader loads this file. The caller is
+     * then not the class loader but the code that uses the class.
+     *
+     * The frame for the call of the class loader does not have a file when the
+     * class loader is called by a function of PHP, class_exists() for instance.
+     *
+     * @param list<array{file?: string, line?: int, class?: class-string, function?: string, type?: string, ...}> $trace
+     *
+     * @return positive-int
+     */
+    private function callerFramePosition(array $trace): int
+    {
+        $position = 1;
+
+        if (!isset($trace[$position]['file']) || !$this->isComposerClassLoader($trace[$position]['file'])) {
+            return $position;
+        }
+
+        do {
+            $position++;
+        } while (isset($trace[$position]) && (!isset($trace[$position]['file']) || $this->isComposerClassLoader($trace[$position]['file'])));
+
+        return $position;
+    }
+
+    private function isComposerClassLoader(string $file): bool
+    {
+        return class_exists(ClassLoader::class, false) && (new ReflectionClass(ClassLoader::class))->getFileName() === $file;
     }
 
     /**
