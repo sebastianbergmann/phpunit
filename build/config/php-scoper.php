@@ -12,6 +12,10 @@ return [
 
     'exclude-namespaces' => [
         'PHPUnit',
+
+        // The PHAR does not contain any code of Composer: PHPUnit refers to the
+        // classes that Composer installs in the project that is tested
+        'Composer',
     ],
 
     'expose-constants' => [
