@@ -1,11 +1,17 @@
 <?php declare(strict_types=1);
-
+/*
+ * This file is part of PHPUnit.
+ *
+ * (c) Sebastian Bergmann <sebastian@phpunit.de>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
 namespace PHPUnit\StaticAnalysis;
 
+use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Assert;
 use stdClass;
-
-use function PHPStan\Testing\assertType;
 
 /**
  * @param array<mixed> $expected
@@ -132,6 +138,12 @@ function assertFinite(float|int $actual): void
 {
     Assert::assertFinite($actual);
     assertType('float<-1.7976931348623157E+308, 1.7976931348623157E+308>|int', $actual);
+}
+
+function assertInfinite(mixed $actual): void
+{
+    Assert::assertInfinite($actual);
+    assertType('float', $actual);
 }
 
 /**
@@ -287,6 +299,18 @@ function assertIsString(mixed $actual): void
     assertType('string', $actual);
 }
 
+function assertJson(string $actual): void
+{
+    Assert::assertJson($actual);
+    assertType('non-empty-string', $actual);
+}
+
+function assertNan(mixed $actual): void
+{
+    Assert::assertNan($actual);
+    assertType('float', $actual);
+}
+
 function assertNotEmpty(mixed $actual): void
 {
     Assert::assertNotEmpty($actual);
@@ -329,10 +353,58 @@ function assertSame(mixed $expected, mixed $actual): void
     assertType('mixed', $actual);
 }
 
+/**
+ * @param non-empty-string $needle
+ */
+function assertStringContainsStringWithNonEmptyNeedle(string $needle, string $haystack): void
+{
+    Assert::assertStringContainsString($needle, $haystack);
+    assertType('non-empty-string', $haystack);
+}
+
+function assertStringContainsStringWithEmptyNeedle(string $needle, string $haystack): void
+{
+    Assert::assertStringContainsString($needle, $haystack);
+    assertType('string', $haystack);
+}
+
+/**
+ * @param non-empty-string $needle
+ */
+function assertStringContainsStringIgnoringCaseWithNonEmptyNeedle(string $needle, string $haystack): void
+{
+    Assert::assertStringContainsStringIgnoringCase($needle, $haystack);
+    assertType('non-empty-string', $haystack);
+}
+
+function assertStringContainsStringIgnoringCaseWithEmptyNeedle(string $needle, string $haystack): void
+{
+    Assert::assertStringContainsStringIgnoringCase($needle, $haystack);
+    assertType('string', $haystack);
+}
+
 function assertStringContainsStringIgnoringLineEndings(string $needle, string $haystack): void
 {
     Assert::assertStringContainsStringIgnoringLineEndings($needle, $haystack);
     assertType('string', $haystack);
+}
+
+/**
+ * @param non-empty-string $prefix
+ */
+function assertStringStartsWith(string $prefix, string $string): void
+{
+    Assert::assertStringStartsWith($prefix, $string);
+    assertType('non-empty-string', $string);
+}
+
+/**
+ * @param non-empty-string $suffix
+ */
+function assertStringEndsWith(string $suffix, string $string): void
+{
+    Assert::assertStringEndsWith($suffix, $string);
+    assertType('non-empty-string', $string);
 }
 
 function assertTrue(mixed $actual): void
