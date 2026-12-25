@@ -11,7 +11,6 @@ namespace PHPUnit\Framework;
 
 use function fclose;
 use function fopen;
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -62,6 +61,5 @@ final class assertIsListTest extends TestCase
         $this->expectException(AssertionFailedError::class);
 
         $this->assertIsList($actual);
-        assertType('list<mixed>', $actual);
     }
 }

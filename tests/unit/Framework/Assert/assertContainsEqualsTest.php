@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use DateInterval;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,7 +76,6 @@ final class assertContainsEqualsTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $needle, iterable $haystack): void
     {
         $this->assertContainsEquals($needle, $haystack);
-        assertType('Traversable|non-empty-array', $haystack);
     }
 
     #[DataProvider('failureProvider')]

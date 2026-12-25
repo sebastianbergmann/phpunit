@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Framework;
 
-use function PHPStan\Testing\assertType;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -27,7 +26,6 @@ final class assertIsNotNumericTest extends TestCase
     public function testSucceedsWhenConstraintEvaluatesToTrue(mixed $actual): void
     {
         $this->assertIsNotNumeric($actual);
-        assertType('mixed~(float|int|numeric-string)', $actual);
     }
 
     #[DataProviderExternal(assertIsNumericTest::class, 'successProvider')]

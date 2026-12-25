@@ -312,6 +312,9 @@ jobs:
       - name: Run PHPStan on Tests
         run: ./tools/phpstan analyse -c phpstan-tests.neon --no-progress --error-format=github
 
+      - name: Run PHPStan on Assertion Type Tests
+        run: ./tools/phpstan analyse -c phpstan-static-analysis.neon --no-progress --error-format=github
+
   unit-tests:
     name: Unit Tests
 

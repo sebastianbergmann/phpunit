@@ -1,0 +1,14 @@
+parameters:
+    level: 10
+
+    paths:
+        - tests/static-analysis
+
+    resultCachePath: %tmpDir%/phpunit-14.0-static-analysis.php
+
+    ignoreErrors:
+        -
+            identifier: missingType.iterableValue
+
+includes:
+    - phar://phpstan.phar/conf/bleedingEdge.neon
