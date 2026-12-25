@@ -146,6 +146,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function isBackupGlobals(): self
     {
         return new self(
@@ -156,6 +159,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function isBackupStaticProperties(): self
     {
         return new self(
@@ -286,6 +292,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function isExcludeGlobalVariableFromBackup(): self
     {
         return new self(
@@ -296,6 +305,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function isExcludeStaticPropertyFromBackup(): self
     {
         return new self(
@@ -509,6 +521,9 @@ final readonly class MetadataCollection implements Countable, IteratorAggregate
         );
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/7296
+     */
     public function isPreserveGlobalState(): self
     {
         return new self(
