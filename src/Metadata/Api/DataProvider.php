@@ -115,12 +115,11 @@ final readonly class DataProvider
      */
     private function dataProvidedByMethods(string $testClassName, ReflectionMethod $testMethod, MetadataCollection $dataProvider, MetadataCollection $dataProviderClosure): array
     {
-        $testMethodName               = $testMethod->getName();
-        $calledDataProviders          = [];
-        $result                       = [];
-        $skipWhenEmpty                = false;
-        $testMethodNumberOfParameters = $testMethod->getNumberOfParameters();
-        $testMethodIsNonVariadic      = !$testMethod->isVariadic();
+        $testMethodName          = $testMethod->getName();
+        $calledDataProviders     = [];
+        $result                  = [];
+        $skipWhenEmpty           = false;
+        $testMethodIsNonVariadic = !$testMethod->isVariadic();
 
         foreach ($dataProvider as $_dataProvider) {
             assert($_dataProvider instanceof DataProviderMetadata);
@@ -212,61 +211,7 @@ final readonly class DataProvider
             }
 
             try {
-                foreach ($data as $key => $value) {
-                    if (!is_int($key) && !is_string($key)) {
-                        throw new InvalidDataProviderException(
-                            sprintf(
-                                'The key must be an integer or a string, %s given',
-                                get_debug_type($key),
-                            ),
-                        );
-                    }
-
-                    if ($key === '') {
-                        throw new InvalidDataProviderException(
-                            'The key must not be an empty string',
-                        );
-                    }
-
-                    if (!is_array($value)) {
-                        throw new InvalidDataProviderException(
-                            sprintf(
-                                'Data set %s provided by %s is invalid, expected array but got %s',
-                                $this->formatKey($key),
-                                $providerLabel,
-                                get_debug_type($value),
-                            ),
-                        );
-                    }
-
-                    if ($validateArgumentCount && $testMethodNumberOfParameters < count($value)) {
-                        $this->triggerWarningForArgumentCount(
-                            $testMethod,
-                            $this->formatKey($key),
-                            $providerLabel,
-                            count($value),
-                            $testMethodNumberOfParameters,
-                        );
-                    }
-
-                    if (is_int($key)) {
-                        $result[] = new ProvidedData($providerLabel, $value);
-
-                        continue;
-                    }
-
-                    if (array_key_exists($key, $result)) {
-                        throw new InvalidDataProviderException(
-                            sprintf(
-                                'The key "%s" has already been defined by provider %s',
-                                $key,
-                                $result[$key]->label(),
-                            ),
-                        );
-                    }
-
-                    $result[$key] = new ProvidedData($providerLabel, $value);
-                }
+                $result = $this->collect($testMethod, $data, $providerLabel, $validateArgumentCount, $result);
             } catch (Throwable $e) {
                 $this->emitter->dataProviderMethodFinished(
                     $testClassName,
@@ -310,84 +255,20 @@ final readonly class DataProvider
                 throw InvalidDataProviderException::forException($e, $providerLabel);
             }
 
-            foreach ($data as $key => $value) {
-                if (!is_int($key) && !is_string($key)) {
-                    $this->emitter->dataProviderMethodFinished(
-                        $testClassName,
-                        $testMethodName,
-                        ...$calledDataProviders,
-                    );
+            try {
+                $result = $this->collect($testMethod, $data, $providerLabel, $validateArgumentCount, $result);
+            } catch (Throwable $e) {
+                $this->emitter->dataProviderMethodFinished(
+                    $testClassName,
+                    $testMethodName,
+                    ...$calledDataProviders,
+                );
 
-                    throw new InvalidDataProviderException(
-                        sprintf(
-                            'The key must be an integer or a string, %s given',
-                            get_debug_type($key),
-                        ),
-                    );
-                }
-
-                if ($key === '') {
-                    $this->emitter->dataProviderMethodFinished(
-                        $testClassName,
-                        $testMethodName,
-                        ...$calledDataProviders,
-                    );
-
-                    throw new InvalidDataProviderException(
-                        'The key must not be an empty string',
-                    );
-                }
-
-                if (!is_array($value)) {
-                    $this->emitter->dataProviderMethodFinished(
-                        $testClassName,
-                        $testMethodName,
-                        ...$calledDataProviders,
-                    );
-
-                    throw new InvalidDataProviderException(
-                        sprintf(
-                            'Data set %s provided by %s is invalid, expected array but got %s',
-                            $this->formatKey($key),
-                            $providerLabel,
-                            get_debug_type($value),
-                        ),
-                    );
-                }
-
-                if ($validateArgumentCount && $testMethodNumberOfParameters < count($value)) {
-                    $this->triggerWarningForArgumentCount(
-                        $testMethod,
-                        $this->formatKey($key),
-                        $providerLabel,
-                        count($value),
-                        $testMethodNumberOfParameters,
-                    );
-                }
-
-                if (is_int($key)) {
-                    $result[] = new ProvidedData($providerLabel, $value);
-
-                    continue;
-                }
-
-                if (array_key_exists($key, $result)) {
-                    $this->emitter->dataProviderMethodFinished(
-                        $testClassName,
-                        $testMethodName,
-                        ...$calledDataProviders,
-                    );
-
-                    throw new InvalidDataProviderException(
-                        sprintf(
-                            'The key "%s" has already been defined by provider %s',
-                            $key,
-                            $result[$key]->label(),
-                        ),
-                    );
-                }
-
-                $result[$key] = new ProvidedData($providerLabel, $value);
+                throw new InvalidDataProviderException(
+                    $e->getMessage(),
+                    $e->getCode(),
+                    $e,
+                );
             }
         }
 
@@ -405,6 +286,78 @@ final readonly class DataProvider
             throw new InvalidDataProviderException(
                 'Empty data set provided by data provider',
             );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param iterable<mixed, mixed> $data
+     * @param non-empty-string       $providerLabel
+     * @param array<ProvidedData>    $result
+     *
+     * @throws InvalidDataProviderException
+     *
+     * @return array<ProvidedData>
+     */
+    private function collect(ReflectionMethod $testMethod, iterable $data, string $providerLabel, bool $validateArgumentCount, array $result): array
+    {
+        $testMethodNumberOfParameters = $testMethod->getNumberOfParameters();
+
+        foreach ($data as $key => $value) {
+            if (!is_int($key) && !is_string($key)) {
+                throw new InvalidDataProviderException(
+                    sprintf(
+                        'The key must be an integer or a string, %s given',
+                        get_debug_type($key),
+                    ),
+                );
+            }
+
+            if ($key === '') {
+                throw new InvalidDataProviderException(
+                    'The key must not be an empty string',
+                );
+            }
+
+            if (!is_array($value)) {
+                throw new InvalidDataProviderException(
+                    sprintf(
+                        'Data set %s provided by %s is invalid, expected array but got %s',
+                        $this->formatKey($key),
+                        $providerLabel,
+                        get_debug_type($value),
+                    ),
+                );
+            }
+
+            if ($validateArgumentCount && $testMethodNumberOfParameters < count($value)) {
+                $this->triggerWarningForArgumentCount(
+                    $testMethod,
+                    $this->formatKey($key),
+                    $providerLabel,
+                    count($value),
+                    $testMethodNumberOfParameters,
+                );
+            }
+
+            if (is_int($key)) {
+                $result[] = new ProvidedData($providerLabel, $value);
+
+                continue;
+            }
+
+            if (array_key_exists($key, $result)) {
+                throw new InvalidDataProviderException(
+                    sprintf(
+                        'The key "%s" has already been defined by provider %s',
+                        $key,
+                        $result[$key]->label(),
+                    ),
+                );
+            }
+
+            $result[$key] = new ProvidedData($providerLabel, $value);
         }
 
         return $result;
