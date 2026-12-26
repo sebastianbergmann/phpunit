@@ -2,7 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="phpunit.xsd"
          bootstrap="tests/bootstrap.php"
-         cacheResultFile=".phpunit.cache/test-results"
+         cacheResultFile=".phpunit.cache/9.6/test-results"
          beStrictAboutOutputDuringTests="true"
          convertDeprecationsToExceptions="true"
          colors="true"
@@ -34,7 +34,7 @@
         </testsuite>
     </testsuites>
 
-    <coverage cacheDirectory=".phpunit.cache/code-coverage"
+    <coverage cacheDirectory=".phpunit.cache/9.6/code-coverage"
               processUncoveredFiles="true">
         <include>
             <directory suffix=".php">src</directory>
