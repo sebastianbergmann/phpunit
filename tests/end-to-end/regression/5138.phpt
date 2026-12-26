@@ -18,9 +18,10 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\Issue5138Test::testOne
 The data provider PHPUnit\TestFixture\Issue5138Test::provideData specified for PHPUnit\TestFixture\Issue5138Test::testOne is invalid
-message
+RuntimeException: message
+%sIssue5138Test.php:20
 
-%s:%d
+%sIssue5138Test.php:24
 
 --
 
