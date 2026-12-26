@@ -16,4 +16,5 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 There were errors:
 
 The data provider PHPUnit\TestFixture\Issue5908\Issue5908Test::provider specified for PHPUnit\TestFixture\Issue5908\Issue5908Test::testOne is invalid
-message
+Exception: message
+%sIssue5908Test.php:20

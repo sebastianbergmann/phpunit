@@ -9,6 +9,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * [#5993](https://github.com/sebastianbergmann/phpunit/issues/5993): The test runner waits forever for a child process that writes large amounts of output to stderr (regression introduced in PHPUnit 12.5.22)
 * The test runner waits forever for a PHPT test with a large `--STDIN--` section that writes large amounts of output before it has read all of its input
 * The notice `fwrite(): Write of ... bytes failed with errno=32 Broken pipe` is printed when a PHPT test with a large `--STDIN--` section ends before it has read all of its input
+* The class name and stack trace of an exception that is thrown by a data provider are missing from the error that is reported for the test
 
 ## [12.5.51] - 2026-12-25
 

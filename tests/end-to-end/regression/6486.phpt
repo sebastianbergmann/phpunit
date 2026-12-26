@@ -24,7 +24,7 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\Issue6486\Issue6486Test::testWithDataProviderThatDoesNotExist
 The data provider PHPUnit\TestFixture\Issue6486\Issue6486Test::Abracadabra specified for PHPUnit\TestFixture\Issue6486\Issue6486Test::testWithDataProviderThatDoesNotExist is invalid
-Method PHPUnit\TestFixture\Issue6486\Issue6486Test::Abracadabra() does not exist
+ReflectionException: Method PHPUnit\TestFixture\Issue6486\Issue6486Test::Abracadabra() does not exist
 
 %sIssue6486Trait.php:22
 
