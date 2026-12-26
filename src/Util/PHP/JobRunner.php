@@ -28,6 +28,7 @@ use function is_file;
 use function is_resource;
 use function proc_close;
 use function proc_open;
+use function rewind;
 use function sprintf;
 use function str_contains;
 use function str_replace;
@@ -35,6 +36,7 @@ use function str_starts_with;
 use function stream_get_contents;
 use function sys_get_temp_dir;
 use function tempnam;
+use function tmpfile;
 use function trim;
 use function unlink;
 use function xdebug_is_debugger_active;
@@ -138,11 +140,27 @@ final readonly class JobRunner
         $pipeSpec = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
         ];
+
+        $errorFile = null;
 
         if ($job->redirectErrors()) {
             $pipeSpec[2] = ['redirect', 1];
+        } else {
+            // When both streams are pipes that are read one after the other
+            // then the child process blocks once the buffer of the pipe that
+            // is not being read from is full. It never blocks on a file.
+            $errorFile = tmpfile();
+
+            if ($errorFile === false) {
+                // @codeCoverageIgnoreStart
+                throw new PhpProcessException(
+                    'Unable to create temporary file for error output',
+                );
+                // @codeCoverageIgnoreEnd
+            }
+
+            $pipeSpec[2] = $errorFile;
         }
 
         $process = proc_open(
@@ -175,13 +193,15 @@ final readonly class JobRunner
             fclose($pipes[1]);
         }
 
-        if (isset($pipes[2])) {
-            $stderr = stream_get_contents($pipes[2]);
-
-            fclose($pipes[2]);
-        }
-
         proc_close($process);
+
+        if ($errorFile !== null) {
+            rewind($errorFile);
+
+            $stderr = stream_get_contents($errorFile);
+
+            fclose($errorFile);
+        }
 
         if ($temporaryFile !== null) {
             unlink($temporaryFile);
