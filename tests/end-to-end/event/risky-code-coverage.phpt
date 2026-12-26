@@ -4,6 +4,8 @@ The right events are emitted in the right order for a test that is considered ri
 <?php declare(strict_types=1);
 if (!extension_loaded('xdebug')) {
     print 'skip: Extension Xdebug must be loaded.';
+} elseif (!in_array('coverage', xdebug_info('mode'), true)) {
+    print 'skip: XDEBUG_MODE=coverage or xdebug.mode=coverage has to be set.';
 }
 --INI--
 xdebug.mode=coverage
