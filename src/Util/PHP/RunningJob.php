@@ -77,11 +77,6 @@ final class RunningJob
     /**
      * @var ?resource
      */
-    private $stderr;
-
-    /**
-     * @var ?resource
-     */
     private $mergedOutputStream;
 
     /**
@@ -95,7 +90,6 @@ final class RunningJob
     private $stderrFile;
     private ?string $temporaryFile;
     private string $stdoutBuffer       = '';
-    private string $stderrBuffer       = '';
     private bool $terminatedAtDeadline = false;
     private ?Result $result            = null;
 
@@ -120,10 +114,6 @@ final class RunningJob
 
         if (isset($pipes[1])) {
             $this->stdout = $pipes[1];
-        }
-
-        if (isset($pipes[2])) {
-            $this->stderr = $pipes[2];
         }
     }
 
@@ -171,10 +161,6 @@ final class RunningJob
             $streams[] = $this->stdout;
         }
 
-        if (is_resource($this->stderr)) {
-            $streams[] = $this->stderr;
-        }
-
         return $streams;
     }
 
@@ -186,7 +172,6 @@ final class RunningJob
     public function consume(): void
     {
         $this->stdoutBuffer .= $this->readAvailable($this->stdout);
-        $this->stderrBuffer .= $this->readAvailable($this->stderr);
     }
 
     /**
@@ -197,8 +182,8 @@ final class RunningJob
      * When a deadline, a point in time as returned by hrtime(true), is given
      * then a process that is still running at that point in time is
      * terminated. A deadline can only be honoured for a process that writes
-     * its output to files: output that is written to pipes is read until the
-     * pipes are closed, which cannot be interrupted, before the process is
+     * its output to files: output that is written to a pipe is read until the
+     * pipe is closed, which cannot be interrupted, before the process is
      * waited for.
      */
     public function wait(?int $deadline = null): Result
@@ -208,10 +193,8 @@ final class RunningJob
         }
 
         $this->stdoutBuffer .= $this->drain($this->stdout);
-        $this->stderrBuffer .= $this->drain($this->stderr);
 
         $this->stdout = null;
-        $this->stderr = null;
 
         $status   = $this->statusOnceEnded($deadline);
         $exitCode = null;
@@ -235,11 +218,10 @@ final class RunningJob
             assert($merged !== false);
 
             $this->stdoutBuffer = $merged;
-            $this->stderrBuffer = '';
         }
 
         $this->stdoutBuffer .= $this->contentsOf($this->stdoutFile);
-        $this->stderrBuffer .= $this->contentsOf($this->stderrFile);
+        $stderr = $this->contentsOf($this->stderrFile);
 
         $this->stdoutFile = null;
         $this->stderrFile = null;
@@ -248,7 +230,7 @@ final class RunningJob
             unlink($this->temporaryFile);
         }
 
-        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal, $this->terminatedAtDeadline);
+        $this->result = new Result($this->stdoutBuffer, $stderr, $exitCode, $signal, $this->terminatedAtDeadline);
 
         return $this->result;
     }
