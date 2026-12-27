@@ -25,12 +25,17 @@ final class TestThatDoesNotLetItselfBeAbortedTest extends TestCase
     {
         $end = hrtime(true) + 10_000_000_000;
 
-        while (hrtime(true) < $end) {
+        // The loop that waits is inside of the try block: the exception that
+        // aborts this test is thrown at any point in time, for instance while
+        // the condition of the loop is evaluated.
+        do {
             try {
-                usleep(1000);
+                while (hrtime(true) < $end) {
+                    usleep(1000);
+                }
             } catch (Throwable) {
             }
-        }
+        } while (hrtime(true) < $end);
 
         $this->assertTrue(true);
     }
