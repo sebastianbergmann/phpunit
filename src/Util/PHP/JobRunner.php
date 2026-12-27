@@ -60,9 +60,9 @@ final readonly class JobRunner
     private ?Closure $whileWaiting;
 
     /**
-     * Whether the standard output and the standard error of a process that
-     * start() or startAsync() starts are captured in files instead of pipes
-     * (see capturingOutputInFiles()).
+     * Whether the standard output of a process that start() or startAsync()
+     * starts is captured in a file, as its standard error always is, instead
+     * of a pipe (see capturingOutputInFiles()).
      */
     private bool $captureOutputInFiles;
 
@@ -89,10 +89,10 @@ final readonly class JobRunner
     }
 
     /**
-     * A copy of this job runner that captures the standard output and the
-     * standard error of a process that start() or startAsync() starts in temporary files
-     * instead of pipes, for a caller that polls many such processes in one
-     * loop (see PhptRunner).
+     * A copy of this job runner that captures the standard output of a process
+     * that start() or startAsync() starts in a temporary file, as its standard
+     * error always is, instead of a pipe, for a caller that polls many such
+     * processes in one loop (see PhptRunner).
      *
      * Reading what a process has written to a pipe so far, so that it does
      * not block on a full pipe buffer, cannot be done without blocking on
@@ -180,7 +180,7 @@ final readonly class JobRunner
         $deadline = TimeLimitHandler::deadlineForChildProcess();
 
         // a process can only be terminated at a deadline while it is waited
-        // for when its output does not have to be read from pipes
+        // for when its output does not have to be read from a pipe
         $running = $this->startOneShotProcess($job, $this->captureOutputInFiles || $deadline !== null);
 
         if ($this->whileWaiting !== null) {
@@ -323,9 +323,16 @@ final readonly class JobRunner
                 1 => $mergedOutputStream,
                 2 => $mergedOutputStream,
             ];
-        } elseif ($captureOutputInFiles) {
-            $outputFile = tmpfile();
-            $errorFile  = tmpfile();
+        } else {
+            // The standard error is never written to a pipe: when both streams
+            // are pipes that are read one after the other then the process
+            // blocks once the buffer of the pipe that is not being read from
+            // is full. It never blocks on a file.
+            $errorFile = tmpfile();
+
+            if ($captureOutputInFiles) {
+                $outputFile = tmpfile();
+            }
 
             if ($outputFile === false || $errorFile === false) {
                 // @codeCoverageIgnoreStart
@@ -335,15 +342,13 @@ final readonly class JobRunner
 
             $pipeSpec = [
                 0 => ['pipe', 'r'],
-                1 => $outputFile,
+                1 => ['pipe', 'w'],
                 2 => $errorFile,
             ];
-        } else {
-            $pipeSpec = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['pipe', 'w'],
-            ];
+
+            if ($outputFile !== null) {
+                $pipeSpec[1] = $outputFile;
+            }
         }
 
         $process = proc_open(

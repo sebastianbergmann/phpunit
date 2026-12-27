@@ -102,29 +102,27 @@ final class RunningJob
     /**
      * @var ?resource
      */
-    private $stderr;
-
-    /**
-     * @var ?resource
-     */
     private $mergedOutputStream;
 
     /**
-     * The files that capture the standard output and the standard error of
-     * a process that writes them to files instead of pipes, which are read
-     * once the process has ended (see JobRunner::capturingOutputInFiles()).
+     * The file that captures the standard output of a process that writes it
+     * to a file instead of a pipe, which is read once the process has ended
+     * (see JobRunner::capturingOutputInFiles()).
      *
      * @var ?resource
      */
     private $outputFile;
 
     /**
+     * The file that captures the standard error of a process whose standard
+     * error is not redirected to its standard output, which is read once the
+     * process has ended.
+     *
      * @var ?resource
      */
     private $errorFile;
     private readonly ?string $temporaryFile;
     private string $stdoutBuffer       = '';
-    private string $stderrBuffer       = '';
     private bool $terminatedAtDeadline = false;
     private ?Result $result            = null;
 
@@ -149,10 +147,6 @@ final class RunningJob
 
         if (isset($pipes[1])) {
             $this->stdout = $pipes[1];
-        }
-
-        if (isset($pipes[2])) {
-            $this->stderr = $pipes[2];
         }
     }
 
@@ -200,10 +194,6 @@ final class RunningJob
             $streams[] = $this->stdout;
         }
 
-        if (is_resource($this->stderr)) {
-            $streams[] = $this->stderr;
-        }
-
         return $streams;
     }
 
@@ -211,7 +201,7 @@ final class RunningJob
      * The number of bytes the process has written so far to its standard
      * output, for a job whose standard output is captured in a file, or to
      * its standard output and its standard error, for a job whose output is
-     * redirected to one file. For a job whose output is read from pipes, it
+     * redirected to one file. For a job whose output is read from a pipe, it
      * is 0. Once the process has been reaped, its output is available from
      * wait() instead.
      *
@@ -248,7 +238,7 @@ final class RunningJob
 
     /**
      * What the process wrote between the two given offsets of what
-     * outputLength() measures. For a job whose output is read from pipes,
+     * outputLength() measures. For a job whose output is read from a pipe,
      * and when the file cannot be read, it is the empty string.
      *
      * @param non-negative-int $from
@@ -309,7 +299,6 @@ final class RunningJob
     public function consume(): void
     {
         $this->stdoutBuffer .= $this->readAvailable($this->stdout);
-        $this->stderrBuffer .= $this->readAvailable($this->stderr);
     }
 
     /**
@@ -346,7 +335,7 @@ final class RunningJob
             $waited += self::TERMINATION_POLL_INTERVAL_MICROSECONDS;
         }
 
-        // The output pipes are closed without draining them: the process'
+        // The output pipe is closed without draining it: the process'
         // work is being abandoned, so its output is of no interest, and the
         // blocking read of a drain could wait forever on a pipe whose write
         // end was inherited by a child of the terminated process that
@@ -355,12 +344,6 @@ final class RunningJob
             fclose($this->stdout);
 
             $this->stdout = null;
-        }
-
-        if (is_resource($this->stderr)) {
-            fclose($this->stderr);
-
-            $this->stderr = null;
         }
 
         $this->wait();
@@ -374,8 +357,8 @@ final class RunningJob
      * When a deadline, a point in time as returned by hrtime(true), is given
      * then a process that is still running at that point in time is
      * terminated. A deadline can only be honoured for a process that writes
-     * its output to files: output that is written to pipes is read until the
-     * pipes are closed, which cannot be interrupted, before the process is
+     * its output to files: output that is written to a pipe is read until the
+     * pipe is closed, which cannot be interrupted, before the process is
      * waited for.
      */
     public function wait(?int $deadline = null): Result
@@ -385,10 +368,8 @@ final class RunningJob
         }
 
         $this->stdoutBuffer .= $this->drain($this->stdout);
-        $this->stderrBuffer .= $this->drain($this->stderr);
 
         $this->stdout = null;
-        $this->stderr = null;
 
         $status   = $this->statusOnceEnded($deadline);
         $exitCode = null;
@@ -412,17 +393,16 @@ final class RunningJob
             assert($merged !== false);
 
             $this->stdoutBuffer = $merged;
-            $this->stderrBuffer = '';
         }
 
         $this->stdoutBuffer .= $this->readCapturedOutput($this->outputFile);
-        $this->stderrBuffer .= $this->readCapturedOutput($this->errorFile);
+        $stderr = $this->readCapturedOutput($this->errorFile);
 
         if ($this->temporaryFile !== null) {
             unlink($this->temporaryFile);
         }
 
-        $this->result = new Result($this->stdoutBuffer, $this->stderrBuffer, $exitCode, $signal, $this->terminatedAtDeadline);
+        $this->result = new Result($this->stdoutBuffer, $stderr, $exitCode, $signal, $this->terminatedAtDeadline);
 
         return $this->result;
     }

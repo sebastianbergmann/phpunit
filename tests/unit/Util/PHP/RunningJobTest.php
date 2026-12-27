@@ -420,11 +420,11 @@ EOT,
     public function testReadsTheOutputOfTheProcessWhileWaitingForItToTerminate(): void
     {
         // The process writes more than a pipe's buffer holds to both of its
-        // output streams: were they not read while the process runs, it would
-        // block on a full pipe and never terminate. On Windows, where a pipe
-        // cannot be read without blocking, waitInvoking() waits as wait()
-        // does, which reads one stream to its end before the other, and the
-        // process blocks on the other stream's full pipe.
+        // output streams: were the pipe for its standard output not read while
+        // the process runs, it would block on a full pipe and never terminate.
+        // On Windows, where a pipe cannot be read without blocking,
+        // waitInvoking() waits as wait() does and does not invoke the callback
+        // that this test relies on to not wait forever.
         $job = $this->jobRunner()->startAsync(
             new Job(
                 <<<'EOT'

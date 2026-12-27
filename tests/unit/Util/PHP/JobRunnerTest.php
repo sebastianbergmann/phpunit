@@ -12,6 +12,7 @@ namespace PHPUnit\Util\PHP;
 use function hrtime;
 use function putenv;
 use function str_repeat;
+use function strlen;
 use function usleep;
 use Generator;
 use PHPUnit\Event\Emitter;
@@ -20,6 +21,7 @@ use PHPUnit\Event\TestRunner\ChildProcessReason;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -270,6 +272,53 @@ EOT,
         ];
     }
 
+    /**
+     * @return Generator<non-empty-string, array{non-negative-int, non-negative-int, bool, non-empty-string}>
+     */
+    public static function largeOutputProvider(): Generator
+    {
+        yield 'stderr' => [
+            0,
+            1048576,
+            false,
+            <<<'EOT'
+fwrite(STDERR, str_repeat('e', 1048576));
+EOT,
+        ];
+
+        yield 'stdout and stderr' => [
+            1048576,
+            1048576,
+            false,
+            <<<'EOT'
+for ($i = 0; $i < 128; $i++) {
+    fwrite(STDOUT, str_repeat('o', 8192));
+    fwrite(STDERR, str_repeat('e', 8192));
+}
+EOT,
+        ];
+
+        yield 'stderr after stdout was closed' => [
+            0,
+            1048576,
+            false,
+            <<<'EOT'
+fclose(STDOUT);
+usleep(100000);
+fwrite(STDERR, str_repeat('e', 1048576));
+EOT,
+        ];
+
+        yield 'stderr redirected to stdout' => [
+            1048576,
+            0,
+            true,
+            <<<'EOT'
+fwrite(STDERR, str_repeat('o', 1048576));
+EOT,
+        ];
+    }
+
     #[DataProvider('provider')]
     public function testRunsJobInSeparateProcess(Result $expected, Job $job): void
     {
@@ -393,6 +442,45 @@ EOT,
         );
 
         $this->assertSame('started', $result->stdout());
+    }
+
+    /**
+     * The child process writes more than fits into the buffer of a pipe. If it
+     * blocks because nobody reads from that pipe then SIGALRM terminates it so
+     * that this test fails instead of waiting forever.
+     *
+     * @see https://github.com/sebastianbergmann/phpunit/issues/5993
+     */
+    #[DataProvider('largeOutputProvider')]
+    #[RequiresPhpExtension('pcntl')]
+    public function testDoesNotDeadlockWhenJobWritesLargeAmountOfOutput(int $stdoutLength, int $stderrLength, bool $redirectErrors, string $code): void
+    {
+        $jobRunner = new JobRunner(
+            new ChildProcessResultProcessor(
+                new Facade,
+                $this->createStub(Emitter::class),
+                new PassedTests,
+                new CodeCoverage($this->createStub(Emitter::class)),
+            ),
+            $this->createStub(Emitter::class),
+        );
+
+        $job = new Job(
+            '<?php declare(strict_types=1); pcntl_alarm(10); ' . $code,
+            ChildProcessReason::TestRequiringProcessIsolation,
+            [],
+            [],
+            [],
+            null,
+            $redirectErrors,
+        );
+
+        $result = $jobRunner->run($job);
+
+        $this->assertSame($stdoutLength, strlen($result->stdout()));
+        $this->assertSame($stderrLength, strlen($result->stderr()));
+        $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
+        $this->assertSame(str_repeat('e', $stderrLength), $result->stderr());
     }
 
     #[RequiresOperatingSystem('Linux|Darwin')]
