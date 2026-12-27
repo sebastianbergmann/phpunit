@@ -241,10 +241,21 @@ final readonly class JobRunner
                 2 => $stderrFile,
             ];
         } else {
+            // When both streams are pipes that are read one after the other
+            // then the child process blocks once the buffer of the pipe that
+            // is not being read from is full. It never blocks on a file.
+            $stderrFile = tmpfile();
+
+            if ($stderrFile === false) {
+                // @codeCoverageIgnoreStart
+                throw new PhpProcessException('Unable to create temporary file for error output');
+                // @codeCoverageIgnoreEnd
+            }
+
             $pipeSpec = [
                 0 => ['pipe', 'r'],
                 1 => ['pipe', 'w'],
-                2 => ['pipe', 'w'],
+                2 => $stderrFile,
             ];
         }
 
