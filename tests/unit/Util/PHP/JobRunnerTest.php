@@ -9,6 +9,10 @@
  */
 namespace PHPUnit\Util\PHP;
 
+use const E_ALL;
+use function error_reporting;
+use function restore_error_handler;
+use function set_error_handler;
 use function str_repeat;
 use function strlen;
 use Generator;
@@ -354,6 +358,54 @@ EOT,
 
         $this->assertSame($stdoutLength, strlen($result->stdout()));
         $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
+    }
+
+    public function testDoesNotTriggerNoticeWhenJobEndsWithoutHavingReadItsInput(): void
+    {
+        $jobRunner = new JobRunner(
+            new ChildProcessResultProcessor(
+                new Facade,
+                $this->createStub(Emitter::class),
+                new PassedTests,
+                new CodeCoverage,
+            ),
+        );
+
+        $job = new Job(
+            '<?php declare(strict_types=1); print "done";',
+            [],
+            [],
+            [],
+            str_repeat('i', 1048576),
+            true,
+        );
+
+        $notices = [];
+
+        // PHPUnit's error handler reduces the level of error reporting, which
+        // makes every notice look as if it was suppressed
+        $errorReporting = error_reporting(E_ALL);
+
+        set_error_handler(
+            static function (int $level, string $message) use (&$notices): true
+            {
+                if ((error_reporting() & $level) !== 0) {
+                    $notices[] = $message;
+                }
+
+                return true;
+            },
+        );
+
+        try {
+            $result = $jobRunner->run($job);
+        } finally {
+            restore_error_handler();
+            error_reporting($errorReporting);
+        }
+
+        $this->assertSame('done', $result->stdout());
+        $this->assertSame([], $notices);
     }
 
     #[WithEnvironmentVariable('PHPUNIT_JOB_RUNNER_TEST', 'inherited')]

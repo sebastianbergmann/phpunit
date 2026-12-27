@@ -182,7 +182,9 @@ final readonly class JobRunner
 
         Facade::emitter()->childProcessStarted();
 
-        fwrite($pipes[0], $job->code());
+        // Writing fails when the child process ends before it has read
+        // everything that is written to its stdin. This is not an error.
+        @fwrite($pipes[0], $job->code());
         fclose($pipes[0]);
 
         $stdout = '';
