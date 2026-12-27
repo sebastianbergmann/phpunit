@@ -26,4 +26,4 @@ There were 3 PHPUnit test runner warnings:
 3) Incomplete version requirement "1" used by PHPUnit\TestFixture\Issue6451\Issue6451Test::testIncompletePhpExtensionVersion()
 
 OK, but there were issues!
-Tests: 4, Assertions: 4, PHPUnit Warnings: 6.
+Tests: 4, Assertions: 4, PHPUnit Warnings: 3.

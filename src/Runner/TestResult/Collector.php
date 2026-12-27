@@ -137,7 +137,7 @@ final class Collector
     private array $testRunnerTriggeredNoticeEvents = [];
 
     /**
-     * @var list<TestRunnerWarningTriggered>
+     * @var array<non-empty-string, TestRunnerWarningTriggered>
      */
     private array $testRunnerTriggeredWarningEvents = [];
 
@@ -232,7 +232,7 @@ final class Collector
             $this->testTriggeredPhpunitWarningEvents,
             $this->testRunnerTriggeredDeprecationEvents,
             $this->testRunnerTriggeredNoticeEvents,
-            $this->testRunnerTriggeredWarningEvents,
+            array_values($this->testRunnerTriggeredWarningEvents),
             array_values($this->errors),
             array_values($this->deprecations),
             array_values($this->notices),
@@ -636,7 +636,11 @@ final class Collector
 
     public function testRunnerTriggeredWarning(TestRunnerWarningTriggered $event): void
     {
-        $this->testRunnerTriggeredWarningEvents[] = $event;
+        if (isset($this->testRunnerTriggeredWarningEvents[$event->message()])) {
+            return;
+        }
+
+        $this->testRunnerTriggeredWarningEvents[$event->message()] = $event;
     }
 
     public function childProcessErrored(ChildProcessErrored $event): void
