@@ -7,6 +7,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 ### Fixed
 
 * [#5993](https://github.com/sebastianbergmann/phpunit/issues/5993): The test runner waits forever for a child process that writes large amounts of output to stderr (regression introduced in PHPUnit 12.5.22)
+* The test runner waits forever for a PHPT test with a large `--STDIN--` section that writes large amounts of output before it has read all of its input
 
 ## [12.5.51] - 2026-12-25
 

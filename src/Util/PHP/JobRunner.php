@@ -142,24 +142,25 @@ final readonly class JobRunner
             1 => ['pipe', 'w'],
         ];
 
-        $errorFile = null;
+        $outputFile = null;
+        $errorFile  = null;
+
+        // Only one pipe can be served at a time: the child process blocks once
+        // the buffer of a pipe that is not being read from is full. It never
+        // blocks on a file.
+        //
+        // When a job has no input then its code is written to stdin, and PHP
+        // reads all of it before it executes it. The input of a job, however,
+        // is written to stdin while the job may already write to stdout.
+        if ($temporaryFile !== null) {
+            $outputFile  = $this->temporaryFile();
+            $pipeSpec[1] = $outputFile;
+        }
 
         if ($job->redirectErrors()) {
             $pipeSpec[2] = ['redirect', 1];
         } else {
-            // When both streams are pipes that are read one after the other
-            // then the child process blocks once the buffer of the pipe that
-            // is not being read from is full. It never blocks on a file.
-            $errorFile = tmpfile();
-
-            if ($errorFile === false) {
-                // @codeCoverageIgnoreStart
-                throw new PhpProcessException(
-                    'Unable to create temporary file for error output',
-                );
-                // @codeCoverageIgnoreEnd
-            }
-
+            $errorFile   = $this->temporaryFile();
             $pipeSpec[2] = $errorFile;
         }
 
@@ -195,12 +196,12 @@ final readonly class JobRunner
 
         proc_close($process);
 
+        if ($outputFile !== null) {
+            $stdout = $this->contentsOf($outputFile);
+        }
+
         if ($errorFile !== null) {
-            rewind($errorFile);
-
-            $stderr = stream_get_contents($errorFile);
-
-            fclose($errorFile);
+            $stderr = $this->contentsOf($errorFile);
         }
 
         if ($temporaryFile !== null) {
@@ -208,9 +209,44 @@ final readonly class JobRunner
         }
 
         assert($stdout !== false);
-        assert($stderr !== false);
 
         return new Result($stdout, $stderr);
+    }
+
+    /**
+     * @throws PhpProcessException
+     *
+     * @return resource
+     */
+    private function temporaryFile(): mixed
+    {
+        $file = tmpfile();
+
+        if ($file === false) {
+            // @codeCoverageIgnoreStart
+            throw new PhpProcessException(
+                'Unable to create temporary file for output',
+            );
+            // @codeCoverageIgnoreEnd
+        }
+
+        return $file;
+    }
+
+    /**
+     * @param resource $file
+     */
+    private function contentsOf(mixed $file): string
+    {
+        rewind($file);
+
+        $contents = stream_get_contents($file);
+
+        fclose($file);
+
+        assert($contents !== false);
+
+        return $contents;
     }
 
     /**

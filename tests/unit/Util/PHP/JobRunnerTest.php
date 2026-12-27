@@ -244,6 +244,29 @@ EOT,
         ];
     }
 
+    /**
+     * @return Generator<non-empty-string, array{non-negative-int, non-empty-string}>
+     */
+    public static function largeInputAndOutputProvider(): Generator
+    {
+        yield 'output before input is read' => [
+            1048576,
+            <<<'EOT'
+print str_repeat('o', 1048576);
+stream_get_contents(STDIN);
+EOT,
+        ];
+
+        yield 'output while input is read' => [
+            1048576,
+            <<<'EOT'
+while (!feof(STDIN)) {
+    print str_repeat('o', strlen(fread(STDIN, 8192)));
+}
+EOT,
+        ];
+    }
+
     #[DataProvider('provider')]
     public function testRunsJobInSeparateProcess(Result $expected, Job $job): void
     {
@@ -297,6 +320,40 @@ EOT,
         $this->assertSame($stderrLength, strlen($result->stderr()));
         $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
         $this->assertSame(str_repeat('e', $stderrLength), $result->stderr());
+    }
+
+    /**
+     * The child process writes more than fits into the buffer of a pipe while
+     * more input than fits into the buffer of a pipe is written to it. If both
+     * processes wait for each other then SIGALRM terminates the child process
+     * so that this test fails instead of waiting forever.
+     */
+    #[DataProvider('largeInputAndOutputProvider')]
+    #[RequiresPhpExtension('pcntl')]
+    public function testDoesNotDeadlockWhenJobWritesLargeAmountOfOutputBeforeItHasReadItsInput(int $stdoutLength, string $code): void
+    {
+        $jobRunner = new JobRunner(
+            new ChildProcessResultProcessor(
+                new Facade,
+                $this->createStub(Emitter::class),
+                new PassedTests,
+                new CodeCoverage,
+            ),
+        );
+
+        $job = new Job(
+            '<?php declare(strict_types=1); pcntl_alarm(10); ' . $code,
+            [],
+            [],
+            [],
+            str_repeat('i', 1048576),
+            true,
+        );
+
+        $result = $jobRunner->run($job);
+
+        $this->assertSame($stdoutLength, strlen($result->stdout()));
+        $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
     }
 
     #[WithEnvironmentVariable('PHPUNIT_JOB_RUNNER_TEST', 'inherited')]
