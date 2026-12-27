@@ -124,7 +124,9 @@ final class RunningJob
     {
         assert(is_resource($this->stdin));
 
-        fwrite($this->stdin, $bytes);
+        // Writing fails when the process ends before it has read everything
+        // that is written to its standard input. This is not an error.
+        @fwrite($this->stdin, $bytes);
     }
 
     /**

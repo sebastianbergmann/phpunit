@@ -9,6 +9,10 @@
  */
 namespace PHPUnit\Util\PHP;
 
+use const E_ALL;
+use function error_reporting;
+use function restore_error_handler;
+use function set_error_handler;
 use function str_repeat;
 use function strlen;
 use Generator;
@@ -316,6 +320,29 @@ EOT,
         ];
     }
 
+    /**
+     * @return Generator<non-empty-string, array{non-negative-int, non-empty-string}>
+     */
+    public static function largeInputAndOutputProvider(): Generator
+    {
+        yield 'output before input is read' => [
+            1048576,
+            <<<'EOT'
+print str_repeat('o', 1048576);
+stream_get_contents(STDIN);
+EOT,
+        ];
+
+        yield 'output while input is read' => [
+            1048576,
+            <<<'EOT'
+while (!feof(STDIN)) {
+    print str_repeat('o', strlen(fread(STDIN, 8192)));
+}
+EOT,
+        ];
+    }
+
     #[DataProvider('provider')]
     public function testRunsJobInSeparateProcess(Result $expected, Job $job): void
     {
@@ -437,6 +464,92 @@ EOT,
         $this->assertSame($stderrLength, strlen($result->stderr()));
         $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
         $this->assertSame(str_repeat('e', $stderrLength), $result->stderr());
+    }
+
+    /**
+     * The child process writes more than fits into the buffer of a pipe while
+     * more input than fits into the buffer of a pipe is written to it. If both
+     * processes wait for each other then SIGALRM terminates the child process
+     * so that this test fails instead of waiting forever.
+     */
+    #[DataProvider('largeInputAndOutputProvider')]
+    #[RequiresPhpExtension('pcntl')]
+    public function testDoesNotDeadlockWhenJobWritesLargeAmountOfOutputBeforeItHasReadItsInput(int $stdoutLength, string $code): void
+    {
+        $jobRunner = new JobRunner(
+            new ChildProcessResultProcessor(
+                new Facade,
+                $this->createStub(Emitter::class),
+                new PassedTests,
+                new CodeCoverage($this->createStub(Emitter::class)),
+            ),
+            $this->createStub(Emitter::class),
+        );
+
+        $job = new Job(
+            '<?php declare(strict_types=1); pcntl_alarm(10); ' . $code,
+            ChildProcessReason::PhptTest,
+            [],
+            [],
+            [],
+            str_repeat('i', 1048576),
+            true,
+        );
+
+        $result = $jobRunner->run($job);
+
+        $this->assertSame($stdoutLength, strlen($result->stdout()));
+        $this->assertSame(str_repeat('o', $stdoutLength), $result->stdout());
+    }
+
+    public function testDoesNotTriggerNoticeWhenJobEndsWithoutHavingReadItsInput(): void
+    {
+        $jobRunner = new JobRunner(
+            new ChildProcessResultProcessor(
+                new Facade,
+                $this->createStub(Emitter::class),
+                new PassedTests,
+                new CodeCoverage($this->createStub(Emitter::class)),
+            ),
+            $this->createStub(Emitter::class),
+        );
+
+        $job = new Job(
+            '<?php declare(strict_types=1); print "done";',
+            ChildProcessReason::PhptTest,
+            [],
+            [],
+            [],
+            str_repeat('i', 1048576),
+            true,
+        );
+
+        $notices = [];
+
+        // PHPUnit's error handler reduces the level of error reporting, which
+        // makes every notice look as if it was suppressed
+        $errorReporting = error_reporting(E_ALL);
+
+        set_error_handler(
+            static function (int $level, string $message) use (&$notices): true
+            {
+                if ((error_reporting() & $level) !== 0) {
+                    $notices[] = $message;
+                }
+
+                return true;
+            },
+        );
+
+        try {
+            $result = $jobRunner->run($job);
+        } finally {
+            restore_error_handler();
+            error_reporting($errorReporting);
+        }
+
+        $this->assertSame('done', $result->stdout());
+        $this->assertSame([], $notices);
     }
 
     #[WithEnvironmentVariable('PHPUNIT_JOB_RUNNER_TEST', 'inherited')]

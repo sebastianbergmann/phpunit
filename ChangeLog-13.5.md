@@ -12,6 +12,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 
 * [#5993](https://github.com/sebastianbergmann/phpunit/issues/5993): The test runner waits forever for a child process that writes large amounts of output to stderr (regression introduced in PHPUnit 13.1.6)
 * [#7299](https://github.com/sebastianbergmann/phpunit/pull/7299): An exception that is thrown while iterating over the generator returned by a closure used with `#[DataProviderClosure]` aborts the test run with "An error occurred inside PHPUnit" instead of being reported as an error for the test that uses the data provider
+* The notice `fwrite(): Write of ... bytes failed with errno=32 Broken pipe` is printed when a PHPT test with a large `--STDIN--` section ends before it has read all of its input
 
 ## [13.5.6] - 2026-12-25
 
