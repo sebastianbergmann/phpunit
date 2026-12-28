@@ -23,9 +23,10 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\DataProvider\ClosureThrowsExceptionTest::testOne
 The data provider callable provided to PHPUnit\TestFixture\DataProvider\ClosureThrowsExceptionTest::testOne() specified for PHPUnit\TestFixture\DataProvider\ClosureThrowsExceptionTest::testOne is invalid
-closure failed
+RuntimeException: closure failed
+%sClosureThrowsExceptionTest.php:20
 
-%s:%d
+%sClosureThrowsExceptionTest.php:22
 
 --
 

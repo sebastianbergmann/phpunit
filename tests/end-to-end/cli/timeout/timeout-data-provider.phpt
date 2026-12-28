@@ -25,6 +25,7 @@ Data Provider Method Finished for PHPUnit\TestFixture\Timeout\SlowDataProviderTe
 Test Triggered PHPUnit Error (PHPUnit\TestFixture\Timeout\SlowDataProviderTest::testOne)
 The data provider PHPUnit\TestFixture\Timeout\SlowDataProviderTest::provider specified for PHPUnit\TestFixture\Timeout\SlowDataProviderTest::testOne is invalid
 This data provider was aborted because the time limit of 1 second for the test run was exceeded
+%sSlowDataProviderTest.php:23
 Test Suite Loaded (1 test)
 Test Runner Started
 Test Suite Sorted
