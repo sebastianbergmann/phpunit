@@ -35,6 +35,7 @@ use function preg_replace_callback;
 use function random_bytes;
 use function realpath;
 use function rmdir;
+use function rtrim;
 use function sprintf;
 use function str_contains;
 use function str_replace;
@@ -241,32 +242,50 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         $emitter->testPrepared($this->valueObjectForEvents());
 
         if (isset($sections['INI'])) {
-            $ini = str_replace(
-                ['{PWD}', '{TMP}'],
-                [dirname($this->filename), sys_get_temp_dir()],
-                $sections['INI'],
-            );
-
+            $ini                      = $sections['INI'];
             $unsetEnvironmentVariable = null;
 
-            $ini = preg_replace_callback(
-                '/{ENV:(\S+)}/',
-                static function (array $matches) use (&$unsetEnvironmentVariable): string
-                {
-                    $value = getenv($matches[1]);
-
-                    if ($value === false) {
-                        if ($unsetEnvironmentVariable === null) {
-                            $unsetEnvironmentVariable = $matches[1];
-                        }
-
-                        return '';
+            try {
+                foreach (['{PWD}' => dirname($this->filename), '{TMP}' => sys_get_temp_dir()] as $placeholder => $value) {
+                    if (!str_contains($ini, $placeholder)) {
+                        continue;
                     }
 
-                    return $value;
-                },
-                $ini,
-            );
+                    $this->ensureValueDoesNotContainLineBreak($placeholder, $value);
+
+                    $ini = str_replace($placeholder, $value, $ini);
+                }
+
+                $ini = preg_replace_callback(
+                    '/{ENV:(\S+)}/',
+                    function (array $matches) use (&$unsetEnvironmentVariable): string
+                    {
+                        $value = getenv($matches[1]);
+
+                        if ($value === false) {
+                            if ($unsetEnvironmentVariable === null) {
+                                $unsetEnvironmentVariable = $matches[1];
+                            }
+
+                            return '';
+                        }
+
+                        // a line break at the end of the value does not add
+                        // a setting
+                        $value = rtrim($value, "\n\r");
+
+                        $this->ensureValueDoesNotContainLineBreak($matches[0], $value);
+
+                        return $value;
+                    },
+                    $ini,
+                );
+            } catch (PlaceholderValueContainsLineBreakException $e) {
+                $emitter->testErrored($this->valueObjectForEvents(), ThrowableBuilder::from($e));
+                $emitter->testFinished($this->valueObjectForEvents(), 0);
+
+                return;
+            }
 
             assert($ini !== null);
 
@@ -644,6 +663,24 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
                 return;
             }
+        }
+    }
+
+    /**
+     * Each line of the --INI-- section is a setting of its own. A value that
+     * contains a line break would therefore add settings to the ones that the
+     * PHPT test configures, auto_prepend_file for instance, when it is
+     * substituted for a placeholder.
+     *
+     * This deliberately deviates from PHP's run-tests.php, which substitutes
+     * the value and then uses what follows the line break as another setting.
+     *
+     * @throws PlaceholderValueContainsLineBreakException
+     */
+    private function ensureValueDoesNotContainLineBreak(string $placeholder, string $value): void
+    {
+        if (str_contains($value, "\n") || str_contains($value, "\r")) {
+            throw new PlaceholderValueContainsLineBreakException($placeholder);
         }
     }
 
