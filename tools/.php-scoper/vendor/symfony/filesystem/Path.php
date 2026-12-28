@@ -561,7 +561,7 @@ final class Path
         }
 
         // Fail if the roots of the two paths are different
-        if ($baseRoot && $root !== $baseRoot) {
+        if ($baseRoot && 0 !== strcasecmp($root, $baseRoot)) {
             throw new InvalidArgumentException(\sprintf('The path "%s" cannot be made relative to "%s", because they have different roots ("%s" and "%s").', $path, $basePath, $root, $baseRoot));
         }
 
@@ -732,6 +732,10 @@ final class Path
      */
     public static function isBasePath(string $basePath, string $ofPath): bool
     {
+        if ('' === $basePath) {
+            trigger_deprecation('symfony/filesystem', '8.2', 'Passing an empty string as the base path to "%s()" is deprecated, pass "/" instead.', __METHOD__);
+        }
+
         $basePath = self::canonicalize($basePath);
         $ofPath = self::canonicalize($ofPath);
 

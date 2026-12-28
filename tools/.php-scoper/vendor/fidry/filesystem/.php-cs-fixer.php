@@ -16,6 +16,7 @@ $finder = Finder::create()
     ->in(__DIR__)
     ->exclude([
         'dist',
+        'var',
     ]);
 
 $header = trim(
@@ -27,7 +28,13 @@ $header = trim(
     ),
 ));
 
-$config = new FidryConfig($header, 81_000);
-$config->setCacheFile(__DIR__.'/dist/.php-cs-fixer.cache');
+$config = new FidryConfig($header, 82_000);
+$config->addRules([
+    // TODO: see if this rule can be removed once bumping to Symfony 7+
+    'no_superfluous_phpdoc_tags' => false,
+    'phpdoc_no_empty_return' => false,
+    'void_return' => false,
+]);
+$config->setCacheFile(__DIR__.'/var/.php-cs-fixer.cache');
 
 return $config->setFinder($finder);
