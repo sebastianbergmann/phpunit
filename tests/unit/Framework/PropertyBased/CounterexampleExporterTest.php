@@ -148,9 +148,9 @@ final class CounterexampleExporterTest extends TestCase
             'constructor that is not public' => [ObjectWithPrivateConstructor::create(1)],
             'parent class'                   => [new ObjectWithParentClass(1)],
             'object of an internal class'    => [new ArrayObject],
-            'object of an anonymous class'   => [new readonly class(1)
+            'object of an anonymous class'   => [new readonly class
             {
-                public function __construct(public int $value)
+                public function __construct()
                 {
                 }
             }],
