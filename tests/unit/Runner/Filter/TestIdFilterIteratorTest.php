@@ -14,6 +14,7 @@ use function iterator_to_array;
 use Iterator;
 use PHPUnit\Event\Emitter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,17 @@ use RecursiveArrayIterator;
 #[Group('test-runner/filter')]
 final class TestIdFilterIteratorTest extends TestCase
 {
+    /**
+     * @return non-empty-array<non-empty-string, array{0: non-empty-string}>
+     */
+    public static function idWithControlCharacterProvider(): array
+    {
+        return [
+            'as it is'                            => ["PHPUnit\TestFixture\BankAccountTest::testBalanceIsInitiallyZero#control \x1b character"],
+            'as it is printed by --list-test-ids' => ['PHPUnit\TestFixture\BankAccountTest::testBalanceIsInitiallyZero#control \u{001B} character'],
+        ];
+    }
+
     public function testAcceptsTestsBasedOnTheirId(): void
     {
         $id = 'PHPUnit\TestFixture\BankAccountTest::testBalanceCannotBecomeNegative';
@@ -39,6 +51,20 @@ final class TestIdFilterIteratorTest extends TestCase
 
             $this->assertSame($id, $test->valueObjectForEvents()->id());
         }
+    }
+
+    #[DataProvider('idWithControlCharacterProvider')]
+    public function testAcceptsTestWithControlCharacterInNameOfDataSet(string $id): void
+    {
+        $test = new BankAccountTest('testBalanceIsInitiallyZero');
+        $test->setData("control \x1b character", [1]);
+
+        $anotherTest = new BankAccountTest('testBalanceIsInitiallyZero');
+        $anotherTest->setData("control \x07 character", [1]);
+
+        $iterator = new TestIdFilterIterator(new RecursiveArrayIterator([$test, $anotherTest]), [$id]);
+
+        $this->assertSame([$test], iterator_to_array($iterator, false));
     }
 
     public function testRejectsTestThatIsNeitherTestCaseNorPhptTestCase(): void
