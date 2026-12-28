@@ -1,3 +1,5 @@
 rules:
+    - SebastianBergmann\PHPStanRules\NoConstructorPropertyPromotionRule
     - SebastianBergmann\PHPStanRules\NoNullCoalescingAssignmentOperatorRule
+    - SebastianBergmann\PHPStanRules\NoPropertyHookRule
     - SebastianBergmann\PHPStanRules\NoTernaryOperatorRule
