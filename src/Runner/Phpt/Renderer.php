@@ -13,7 +13,7 @@ use function assert;
 use function defined;
 use function dirname;
 use function file_put_contents;
-use function str_replace;
+use function strtr;
 use function var_export;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use SebastianBergmann\Template\InvalidArgumentException;
@@ -36,17 +36,17 @@ final readonly class Renderer
      */
     public function render(string $phptFile, string $code): string
     {
-        return str_replace(
-            [
-                '__DIR__',
-                '__FILE__',
-            ],
-            [
-                "'" . dirname($phptFile) . "'",
-                "'" . $phptFile . "'",
-            ],
+        $rendered = strtr(
             $code,
+            [
+                '__DIR__'  => var_export(dirname($phptFile), true),
+                '__FILE__' => var_export($phptFile, true),
+            ],
         );
+
+        assert($rendered !== '');
+
+        return $rendered;
     }
 
     /**
