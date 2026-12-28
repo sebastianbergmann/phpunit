@@ -9,7 +9,8 @@
  */
 namespace PHPUnit\TextUI\XmlConfiguration;
 
-use function str_replace;
+use function strtr;
+use PHPUnit\Util\Xml;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -52,22 +53,15 @@ EOT;
 
     public function generateDefaultConfiguration(string $schemaLocation, string $bootstrapScript, string $testsDirectory, string $srcDirectory, string $cacheDirectory): string
     {
-        return str_replace(
-            [
-                '{schema_location}',
-                '{bootstrap_script}',
-                '{tests_directory}',
-                '{src_directory}',
-                '{cache_directory}',
-            ],
-            [
-                $schemaLocation,
-                $bootstrapScript,
-                $testsDirectory,
-                $srcDirectory,
-                $cacheDirectory,
-            ],
+        return strtr(
             self::TEMPLATE,
+            [
+                '{schema_location}'  => Xml::prepareString($schemaLocation),
+                '{bootstrap_script}' => Xml::prepareString($bootstrapScript),
+                '{tests_directory}'  => Xml::prepareString($testsDirectory),
+                '{src_directory}'    => Xml::prepareString($srcDirectory),
+                '{cache_directory}'  => Xml::prepareString($cacheDirectory),
+            ],
         );
     }
 }
