@@ -67,17 +67,15 @@ final readonly class PlainTextRenderer
                 $success = false;
             }
 
+            if (!$success) {
+                $result[$prettifiedMethodName] = ' ';
+
+                continue;
+            }
+
             if (!isset($result[$prettifiedMethodName])) {
-                $result[$prettifiedMethodName] = $success ? 'x' : ' ';
-
-                continue;
+                $result[$prettifiedMethodName] = 'x';
             }
-
-            if ($success) {
-                continue;
-            }
-
-            $result[$prettifiedMethodName] = ' ';
         }
 
         return $result;

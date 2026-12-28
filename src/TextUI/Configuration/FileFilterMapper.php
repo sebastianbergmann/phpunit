@@ -40,8 +40,12 @@ final class FileFilterMapper
         foreach ($directories as $directory) {
             $path = realpath($directory->path());
 
+            if ($path === false) {
+                $path = $directory->path();
+            }
+
             $result[] = [
-                'path'   => $path !== false ? $path : $directory->path(),
+                'path'   => $path,
                 'prefix' => $directory->prefix(),
                 'suffix' => $directory->suffix(),
             ];
@@ -60,7 +64,11 @@ final class FileFilterMapper
         foreach ($files as $file) {
             $path = realpath($file->path());
 
-            $result[] = $path !== false ? $path : $file->path();
+            if ($path === false) {
+                $path = $file->path();
+            }
+
+            $result[] = $path;
         }
 
         return $result;

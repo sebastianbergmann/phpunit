@@ -150,10 +150,16 @@ final class ExceptionExpectation
         } elseif ($this->expectedMessageConstraint !== null) {
             $test->addToAssertionCount(1);
 
+            $comparison = 'containing';
+
+            if ($this->expectedMessageConstraint instanceof ExceptionMessageIs) {
+                $comparison = 'is';
+            }
+
             throw new AssertionFailedError(
                 sprintf(
                     'Failed asserting that exception with message %s "%s" is thrown',
-                    $this->expectedMessageConstraint instanceof ExceptionMessageIs ? 'is' : 'containing',
+                    $comparison,
                     $this->expectedMessage,
                 ),
             );

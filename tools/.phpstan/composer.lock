@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ffe5fba01efd26777c0d7b704d060bea",
+    "content-hash": "515d02485511d8495f991efdbd606ad4",
     "packages": [],
     "packages-dev": [
         {
@@ -333,6 +333,80 @@
             },
             "time": "2026-12-03T16:54:08+00:00",
             "published-time": "2026-12-03T17:00:08+00:00"
+        },
+        {
+            "name": "sebastian/phpstan-rules",
+            "version": "1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sebastianbergmann/phpstan-rules.git",
+                "reference": "0ea975b8c6accf4ff776d3973c9b4edd1a88eea7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/0ea975b8c6accf4ff776d3973c9b4edd1a88eea7",
+                "reference": "0ea975b8c6accf4ff776d3973c9b4edd1a88eea7",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.5",
+                "phpstan/phpstan": "^2.4.1"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5.6"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "rules.neon"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Sebastian Bergmann",
+                    "email": "sebastian@phpunit.de",
+                    "role": "lead"
+                }
+            ],
+            "description": "Collection of rules for PHPStan",
+            "keywords": [
+                "static analysis"
+            ],
+            "support": {
+                "issues": "https://github.com/sebastianbergmann/phpstan-rules/issues",
+                "security": "https://github.com/sebastianbergmann/phpstan-rules/security/policy",
+                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.0.1"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sebastianbergmann",
+                    "type": "github"
+                },
+                {
+                    "url": "https://liberapay.com/sebastianbergmann",
+                    "type": "liberapay"
+                },
+                {
+                    "url": "https://thanks.dev/u/gh/sebastianbergmann",
+                    "type": "thanks_dev"
+                }
+            ],
+            "time": "2026-12-28T08:24:49+00:00",
+            "published-time": "2026-12-28T08:26:17+00:00"
         }
     ],
     "aliases": [],

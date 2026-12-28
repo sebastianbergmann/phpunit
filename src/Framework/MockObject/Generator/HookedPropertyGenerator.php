@@ -56,6 +56,12 @@ EOT,
             }
 
             if ($property->shouldGenerateSetHook()) {
+                $setterType = $property->type();
+
+                if ($property->hasSetterType()) {
+                    $setterType = $property->setterType();
+                }
+
                 $code .= sprintf(
                     <<<'EOT'
 
@@ -68,7 +74,7 @@ EOT,
         }
 
 EOT,
-                    ($property->hasSetterType() ? $property->setterType() : $property->type())->asString(),
+                    $setterType->asString(),
                     $className,
                     $property->name(),
                 );

@@ -1406,12 +1406,10 @@ final class AttributeParser implements Parser
      */
     private function testAsString(string $testClassName, ?string $testMethodName = null): string
     {
-        return sprintf(
-            '%s %s%s%s',
-            $testMethodName !== null ? 'method' : 'class',
-            $testClassName,
-            $testMethodName !== null ? '::' : '',
-            $testMethodName !== null ? $testMethodName : '',
-        );
+        if ($testMethodName !== null) {
+            return 'method ' . $testClassName . '::' . $testMethodName;
+        }
+
+        return 'class ' . $testClassName;
     }
 }

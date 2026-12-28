@@ -83,7 +83,11 @@ final readonly class TestSuiteBuilder
                 );
             }
         } else {
-            $xmlConfigurationFile = $configuration->hasConfigurationFile() ? $configuration->configurationFile() : 'Root Test Suite';
+            $xmlConfigurationFile = 'Root Test Suite';
+
+            if ($configuration->hasConfigurationFile()) {
+                $xmlConfigurationFile = $configuration->configurationFile();
+            }
 
             assert($xmlConfigurationFile !== '');
 

@@ -167,6 +167,20 @@ final class Help
      */
     private function elements(): array
     {
+        $pharElements = [];
+
+        if (defined('__PHPUNIT_PHAR__')) {
+            // @codeCoverageIgnoreStart
+            $pharElements = [
+                'PHAR' => [
+                    ['arg' => '--manifest', 'desc' => 'Print Software Bill of Materials (SBOM) in plain-text format'],
+                    ['arg' => '--sbom', 'desc' => 'Print Software Bill of Materials (SBOM) in CycloneDX XML format'],
+                    ['arg' => '--composer-lock', 'desc' => 'Print composer.lock file used to build the PHAR'],
+                ],
+            ];
+            // @codeCoverageIgnoreEnd
+        }
+
         return [
             'Usage' => [
                 ['text' => 'phpunit [options] <directory|file> ...'],
@@ -366,11 +380,7 @@ final class Help
                 ['arg' => '--disable-coverage-targeting', 'desc' => 'Disable metadata for code coverage targeting'],
                 ['arg' => '--no-coverage', 'desc' => 'Ignore code coverage reporting configured in the XML configuration file'],
             ],
-            ...(defined('__PHPUNIT_PHAR__') ? ['PHAR' => [
-                ['arg' => '--manifest', 'desc' => 'Print Software Bill of Materials (SBOM) in plain-text format'],
-                ['arg' => '--sbom', 'desc' => 'Print Software Bill of Materials (SBOM) in CycloneDX XML format'],
-                ['arg' => '--composer-lock', 'desc' => 'Print composer.lock file used to build the PHAR'],
-            ]] : []),
+            ...$pharElements,
 
             'Miscellaneous' => [
                 ['arg' => '-h|--help', 'desc' => 'Prints this usage information'],

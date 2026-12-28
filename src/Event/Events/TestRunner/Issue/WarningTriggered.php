@@ -122,7 +122,7 @@ final readonly class WarningTriggered implements Event
 
         return sprintf(
             'Test Runner Triggered Warning (%s) in %s:%d%s',
-            $details !== [] ? implode(', ', $details) : '',
+            implode(', ', $details),
             $this->file,
             $this->line,
             $message,

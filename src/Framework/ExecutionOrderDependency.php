@@ -154,8 +154,13 @@ final class ExecutionOrderDependency implements Stringable
             assert(count(explode('::', $classOrCallableName)) === 2);
             [$this->className, $this->methodName] = explode('::', $classOrCallableName);
         } else {
-            $this->className  = $classOrCallableName;
-            $this->methodName = $methodName !== null && $methodName !== '' ? $methodName : 'class';
+            $this->className = $classOrCallableName;
+
+            if ($methodName !== null && $methodName !== '') {
+                $this->methodName = $methodName;
+            } else {
+                $this->methodName = 'class';
+            }
         }
     }
 

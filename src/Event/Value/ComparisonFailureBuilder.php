@@ -9,7 +9,6 @@
  */
 namespace PHPUnit\Event\Code;
 
-use function is_bool;
 use function is_scalar;
 use function print_r;
 use PHPUnit\Framework\ExpectationFailedException;
@@ -57,8 +56,12 @@ final readonly class ComparisonFailureBuilder
             return 'null';
         }
 
-        if (is_bool($value)) {
-            return $value ? 'true' : 'false';
+        if ($value === true) {
+            return 'true';
+        }
+
+        if ($value === false) {
+            return 'false';
         }
 
         if (is_scalar($value)) {

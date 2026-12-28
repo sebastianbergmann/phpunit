@@ -675,14 +675,23 @@ final class ResultPrinter
         $title = Sanitizer::sanitizeControlCharacters($title);
         $body  = Sanitizer::sanitizeControlCharacters(trim($body));
 
+        $separator = '';
+
+        if ($number > 1) {
+            $separator = "\n";
+        }
+
+        if ($body !== '') {
+            $body .= "\n";
+        }
+
         $this->printer->print(
             sprintf(
-                "%s%d) %s\n%s%s",
-                $number > 1 ? "\n" : '',
+                "%s%d) %s\n%s",
+                $separator,
                 $number,
                 $title,
                 $body,
-                $body !== '' ? "\n" : '',
             ),
         );
     }
@@ -692,13 +701,16 @@ final class ResultPrinter
         $title = Sanitizer::sanitizeControlCharacters($title);
         $body  = Sanitizer::sanitizeControlCharacters(trim($body));
 
+        if ($body !== '') {
+            $body .= "\n";
+        }
+
         $this->printer->print(
             sprintf(
-                "%d) %s\n%s%s",
+                "%d) %s\n%s",
                 $number,
                 $title,
                 $body,
-                $body !== '' ? "\n" : '',
             ),
         );
     }
@@ -823,9 +835,15 @@ final class ResultPrinter
         }
 
         // @codeCoverageIgnoreStart
+        $indentation = '';
+
+        if (!$single) {
+            $indentation = '  ';
+        }
+
         return sprintf(
             '%s%s:%d%s',
-            $single ? '' : '  ',
+            $indentation,
             $reason->file(),
             $reason->line(),
             PHP_EOL,

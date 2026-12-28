@@ -123,7 +123,11 @@ final class SeparateProcessTestRunner
             }
         }
 
-        $coverage = CodeCoverage::instance()->isActive() ? 'true' : 'false';
+        if (CodeCoverage::instance()->isActive()) {
+            $coverage = 'true';
+        } else {
+            $coverage = 'false';
+        }
 
         // the branches below that are excluded from code coverage are only
         // taken when PHPUnit is used from its PHAR distribution, whereas code
