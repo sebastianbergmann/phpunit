@@ -15,6 +15,7 @@ use function assert;
 use function defined;
 use function dirname;
 use function explode;
+use function file_get_contents;
 use function is_numeric;
 use function max;
 use function preg_match;
@@ -133,6 +134,8 @@ final readonly class Loader
         $configurationFileRealpath = realpath($filename);
 
         assert($configurationFileRealpath !== false && $configurationFileRealpath !== '');
+
+        $this->ensureConfigurationDoesNotContainPhpCode($configurationFileRealpath);
 
         $validationResult = (new Validator)->validate($document, $xsdFilename);
 
@@ -1590,6 +1593,42 @@ final readonly class Loader
         }
 
         return null;
+    }
+
+    /**
+     * PHP executes the code between an opening tag and a closing tag no matter
+     * what kind of file they are in. The XML configuration file would therefore
+     * be executed if it were, for instance, also configured to be the bootstrap
+     * script.
+     *
+     * The contents of the file are searched, and not the document that was
+     * created from it, because PHP does not know about XML: it also executes
+     * code in a comment, in a CDATA section, or in the declaration of an entity.
+     *
+     * Every opening tag is rejected, except for those that XML itself uses,
+     * because it depends on PHP's short_open_tag setting whether "<?" begins
+     * PHP code.
+     *
+     * @param non-empty-string $configurationFile
+     *
+     * @throws Exception
+     */
+    private function ensureConfigurationDoesNotContainPhpCode(string $configurationFile): void
+    {
+        $contents = file_get_contents($configurationFile);
+
+        assert($contents !== false);
+
+        if (preg_match('/<\?(?!xml(-model|-stylesheet)?\s)/', $contents) !== 1) {
+            return;
+        }
+
+        throw new Exception(
+            sprintf(
+                'XML configuration file %s contains PHP code, which is not permitted',
+                $configurationFile,
+            ),
+        );
     }
 
     /**
