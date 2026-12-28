@@ -516,12 +516,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/choice-sequence.git",
-                "reference": "c0153837274aaadfb606ede966675f3bc34a625d"
+                "reference": "30e3a022a11ae671a0f38f171f3c6a4ab2bb502b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/choice-sequence/zipball/c0153837274aaadfb606ede966675f3bc34a625d",
-                "reference": "c0153837274aaadfb606ede966675f3bc34a625d",
+                "url": "https://api.github.com/repos/sebastianbergmann/choice-sequence/zipball/30e3a022a11ae671a0f38f171f3c6a4ab2bb502b",
+                "reference": "30e3a022a11ae671a0f38f171f3c6a4ab2bb502b",
                 "shasum": ""
             },
             "require": {
@@ -529,7 +529,7 @@
                 "php": ">=8.5"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5.4"
+                "phpunit/phpunit": "^13.5.6"
             },
             "default-branch": true,
             "type": "library",
@@ -575,8 +575,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-18T06:07:21+00:00",
-            "published-time": "2026-12-18T06:07:26+00:00"
+            "time": "2026-12-26T04:34:00+00:00",
+            "published-time": "2026-12-26T04:34:05+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -1755,16 +1755,16 @@
         },
         {
             "name": "staabm/side-effects-detector",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/staabm/side-effects-detector.git",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163"
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/d8334211a140ce329c13726d4a715adbddd0a163",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163",
+                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/8436dff88fffa0ad10c9cb00adc79d2ce258032f",
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f",
                 "shasum": ""
             },
             "require": {
@@ -1773,11 +1773,10 @@
             },
             "require-dev": {
                 "phpstan/extension-installer": "^1.4.3",
-                "phpstan/phpstan": "^1.12.6",
+                "phpstan/phpstan": "^2",
                 "phpunit/phpunit": "^9.6.21",
-                "symfony/var-dumper": "^5.4.43",
-                "tomasvotruba/type-coverage": "1.0.0",
-                "tomasvotruba/unused-public": "1.0.0"
+                "symfony/var-dumper": "^5.4.43|| ^6.0 || ^7.0 || ^8.0",
+                "tomasvotruba/unused-public": "^2"
             },
             "type": "library",
             "autoload": {
@@ -1795,7 +1794,7 @@
             ],
             "support": {
                 "issues": "https://github.com/staabm/side-effects-detector/issues",
-                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.5"
+                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.6"
             },
             "funding": [
                 {
@@ -1803,8 +1802,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-20T05:08:20+00:00",
-            "published-time": "2024-10-20T05:09:39+00:00"
+            "time": "2026-12-21T06:49:43+00:00",
+            "published-time": "2026-12-21T06:50:45+00:00"
         }
     ],
     "packages-dev": [],
