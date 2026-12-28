@@ -1,0 +1,3 @@
+rules:
+    - SebastianBergmann\PHPStanRules\NoNullCoalescingAssignmentOperatorRule
+    - SebastianBergmann\PHPStanRules\NoTernaryOperatorRule

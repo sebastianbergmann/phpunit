@@ -7,4 +7,6 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'SebastianBergmann\\PHPStanRules\\NoNullCoalescingAssignmentOperatorRule' => $vendorDir . '/sebastian/phpstan-rules/src/NoNullCoalescingAssignmentOperatorRule.php',
+    'SebastianBergmann\\PHPStanRules\\NoTernaryOperatorRule' => $vendorDir . '/sebastian/phpstan-rules/src/NoTernaryOperatorRule.php',
 );
