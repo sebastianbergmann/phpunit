@@ -7,17 +7,31 @@
         ]
     },
     "logs": {
-        "text": "dist/infection.log"
+        "text": "var/infection.log"
     },
-    "tmpDir": "dist/infection",
+    "tmpDir": "var/infection",
     "mutators": {
         "@default": true,
         "MBString": false,
 
         "global-ignore": [
+            // Too dangerous to mutate outside a container
+            "Fidry\\FileSystem\\NativeFileSystem::makeTmpDir",
+            "Fidry\\FileSystem\\NativeFileSystem::getNamespacedTmpDir",
+            "Fidry\\FileSystem\\NativeFileSystem::tmpDir",
+            "Fidry\\FileSystem\\NativeFileSystem::tmpFile",
             "Fidry\\FileSystem\\Test\\FileSystemTestCase::tearDown"
         ],
 
+        "CloneRemoval": {
+            "ignore": [
+                // Testing that each methods does a clone is a bit verbose...
+                "Fidry\\FileSystem\\Test\\Finder\\SplFileInfoBuilder::withFile",
+                "Fidry\\FileSystem\\Test\\Finder\\SplFileInfoBuilder::withRelativePath",
+                "Fidry\\FileSystem\\Test\\Finder\\SplFileInfoBuilder::withRelativePathname",
+                "Fidry\\FileSystem\\Test\\Finder\\SplFileInfoBuilder::withContents",
+            ]
+        },
         "FalseValue": {
             "ignore": [
                 "Fidry\\FileSystem\\Test\\FileSystemTestCase::safeGetCurrentWorkingDirectory"
@@ -26,5 +40,11 @@
         "FunctionCallRemoval": false,
         "MethodCallRemoval": false,
         "PublicVisibility": false,
+        "ProtectedVisibility": false,
+        "UnwrapStrReplace": {
+            "ignore": [
+                "Fidry\\FileSystem\\Test\\FileSystemTestCase::getTmpDirPrefix"
+            ]
+        }
     }
 }
