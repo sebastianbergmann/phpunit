@@ -439,7 +439,11 @@ final readonly class DataProvider
      */
     private function formatKey(int|string $key): string
     {
-        return is_int($key) ? '#' . $key : '"' . $key . '"';
+        if (is_int($key)) {
+            return '#' . $key;
+        }
+
+        return '"' . $key . '"';
     }
 
     private function triggerWarningForMixingOfDataProviderAndTestWith(ReflectionMethod $method): void

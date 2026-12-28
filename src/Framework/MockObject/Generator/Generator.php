@@ -218,9 +218,15 @@ final class Generator
             );
         }
 
+        if ($mockObject) {
+            $kind = 'MockObject';
+        } else {
+            $kind = 'TestStub';
+        }
+
         $key = md5(
             $type .
-            ($mockObject ? 'MockObject' : 'TestStub') .
+            $kind .
             serialize($methods) .
             serialize($callOriginalClone) .
             serialize($doubledProperties),
@@ -351,15 +357,20 @@ final class Generator
      */
     private function generateCodeForTestDoubleClass(string $type, bool $mockObject, ?array $explicitMethods, string $mockClassName, bool $callOriginalClone, array $doubledProperties): DoubledClass
     {
-        $classTemplate         = $this->loadTemplate('test_double_class.tpl');
-        $additionalInterfaces  = [];
-        $doubledCloneMethod    = false;
-        $proxiedCloneMethod    = false;
-        $isClass               = false;
-        $isReadonly            = false;
-        $isInterface           = false;
-        $mockMethods           = new DoubledMethodSet;
-        $testDoubleClassPrefix = $mockObject ? 'MockObject_' : 'TestStub_';
+        $classTemplate        = $this->loadTemplate('test_double_class.tpl');
+        $additionalInterfaces = [];
+        $doubledCloneMethod   = false;
+        $proxiedCloneMethod   = false;
+        $isClass              = false;
+        $isReadonly           = false;
+        $isInterface          = false;
+        $mockMethods          = new DoubledMethodSet;
+
+        if ($mockObject) {
+            $testDoubleClassPrefix = 'MockObject_';
+        } else {
+            $testDoubleClassPrefix = 'TestStub_';
+        }
 
         $_mockClassName = $this->generateClassName(
             $type,
@@ -628,10 +639,16 @@ final class Generator
                 $buffer .= $mockClassName['originalClassName'];
             }
         } else {
+            $namespacePrefix = '';
+
+            if ($mockClassName['namespaceName'] !== '') {
+                $namespacePrefix = $mockClassName['namespaceName'] . '\\';
+            }
+
             $buffer .= sprintf(
                 '%s extends %s%s implements %s',
                 $mockClassName['className'],
-                $mockClassName['namespaceName'] !== '' ? $mockClassName['namespaceName'] . '\\' : '',
+                $namespacePrefix,
                 $mockClassName['originalClassName'],
                 $interfaces,
             );

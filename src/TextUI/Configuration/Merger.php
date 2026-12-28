@@ -1253,6 +1253,12 @@ final readonly class Merger
             $iniSettings[] = $iniSetting;
         }
 
+        $defaultTestSuite = null;
+
+        if ($xmlConfiguration->phpunit()->hasDefaultTestSuite()) {
+            $defaultTestSuite = $xmlConfiguration->phpunit()->defaultTestSuite();
+        }
+
         $includeTestSuite = '';
 
         if ($cliConfiguration->hasTestSuite()) {
@@ -1627,7 +1633,7 @@ final readonly class Merger
             $xmlConfiguration->testSuite(),
             $includeTestSuite,
             $excludeTestSuite,
-            $xmlConfiguration->phpunit()->hasDefaultTestSuite() ? $xmlConfiguration->phpunit()->defaultTestSuite() : null,
+            $defaultTestSuite,
             $ignoreTestSelectionInXmlConfiguration,
             $testSuffixes,
             new Php(

@@ -249,6 +249,10 @@ final readonly class TriggeringTestsSummary
      */
     private static function plural(int $number, string $singular, string $plural): string
     {
-        return $number . ' ' . ($number === 1 ? $singular : $plural);
+        if ($number === 1) {
+            return $number . ' ' . $singular;
+        }
+
+        return $number . ' ' . $plural;
     }
 }

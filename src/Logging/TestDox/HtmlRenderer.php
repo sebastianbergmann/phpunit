@@ -253,17 +253,15 @@ EOT;
         foreach ($tests as $test) {
             $prettifiedMethodName = $test->test()->testDox()->prettifiedMethodName();
 
+            if (!$test->status()->isSuccess()) {
+                $result[$prettifiedMethodName] = 'defect';
+
+                continue;
+            }
+
             if (!isset($result[$prettifiedMethodName])) {
-                $result[$prettifiedMethodName] = $test->status()->isSuccess() ? 'success' : 'defect';
-
-                continue;
+                $result[$prettifiedMethodName] = 'success';
             }
-
-            if ($test->status()->isSuccess()) {
-                continue;
-            }
-
-            $result[$prettifiedMethodName] = 'defect';
         }
 
         return $result;

@@ -180,8 +180,15 @@ EOT,
         try {
             $constraint->evaluate($actual);
         } catch (ExpectationFailedException $e) {
+            $comparisonFailure               = $e->getComparisonFailure();
+            $actualComparisonFailureAsString = '';
+
+            if ($comparisonFailure !== null) {
+                $actualComparisonFailureAsString = $comparisonFailure->toString();
+            }
+
             $this->assertSame($failureDescription, $e->getMessage());
-            $this->assertSame($comparisonFailureAsString, $e->getComparisonFailure() ? $e->getComparisonFailure()->toString() : '');
+            $this->assertSame($comparisonFailureAsString, $actualComparisonFailureAsString);
 
             return;
         }

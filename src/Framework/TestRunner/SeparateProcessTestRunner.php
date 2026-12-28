@@ -115,7 +115,11 @@ final readonly class SeparateProcessTestRunner
             }
         }
 
-        $coverage = CodeCoverage::instance()->isActive() ? 'true' : 'false';
+        if (CodeCoverage::instance()->isActive()) {
+            $coverage = 'true';
+        } else {
+            $coverage = 'false';
+        }
 
         $data            = var_export($serializedData, true);
         $dataName        = var_export($test->dataName(), true);

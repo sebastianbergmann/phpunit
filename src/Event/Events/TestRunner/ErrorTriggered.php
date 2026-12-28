@@ -109,7 +109,7 @@ final readonly class ErrorTriggered implements Event
 
         return sprintf(
             'Test Runner Triggered Error (%s) in %s:%d%s',
-            $details !== [] ? implode(', ', $details) : '',
+            implode(', ', $details),
             $this->file,
             $this->line,
             $message,

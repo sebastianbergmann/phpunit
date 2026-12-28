@@ -97,42 +97,6 @@ parameters:
 			path: tests/unit/Framework/Constraint/Array/IsListTest.php
 
 		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualCanonicalizingTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualIgnoringCaseTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/Equality/IsEqualWithDeltaTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/IsIdenticalTest.php
-
-		-
-			rawMessage: 'Only booleans are allowed in a ternary operator condition, SebastianBergmann\Comparator\ComparisonFailure|null given.'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: tests/unit/Framework/Constraint/JsonMatchesTest.php
-
-		-
 			rawMessage: 'Method PHPUnit\Framework\Constraint\IsTypeTest::closedResource() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -478,12 +442,6 @@ parameters:
 			rawMessage: Cannot access offset 2 on mixed.
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
-			path: tests/unit/Metadata/Api/DataProviderTest.php
-
-		-
-			rawMessage: 'Loose comparison via "!=" between mixed and null is not allowed.'
-			identifier: notEqual.notAllowed
-			count: 6
 			path: tests/unit/Metadata/Api/DataProviderTest.php
 
 		-

@@ -47,9 +47,17 @@ final class DataProviderTest extends TestCase
         $cCount = 0;
 
         for ($i = 0; $i < 9; $i++) {
-            $aCount += $dataSets[$i][0] != null ? 1 : 0;
-            $bCount += $dataSets[$i][1] != null ? 1 : 0;
-            $cCount += $dataSets[$i][2] != null ? 1 : 0;
+            if ($dataSets[$i][0] !== null) {
+                $aCount++;
+            }
+
+            if ($dataSets[$i][1] !== null) {
+                $bCount++;
+            }
+
+            if ($dataSets[$i][2] !== null) {
+                $cCount++;
+            }
         }
 
         $this->assertEquals(3, $aCount);
@@ -70,9 +78,17 @@ final class DataProviderTest extends TestCase
         $cCount = 0;
 
         for ($i = 0; $i < 9; $i++) {
-            $aCount += $dataSets[$i][0] != null ? 1 : 0;
-            $bCount += $dataSets[$i][1] != null ? 1 : 0;
-            $cCount += $dataSets[$i][2] != null ? 1 : 0;
+            if ($dataSets[$i][0] !== null) {
+                $aCount++;
+            }
+
+            if ($dataSets[$i][1] !== null) {
+                $bCount++;
+            }
+
+            if ($dataSets[$i][2] !== null) {
+                $cCount++;
+            }
         }
 
         $this->assertEquals(3, $aCount);

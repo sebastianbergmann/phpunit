@@ -28,4 +28,6 @@ return array(
     'PharIo\\Version\\VersionConstraintParser' => $vendorDir . '/phar-io/version/src/VersionConstraintParser.php',
     'PharIo\\Version\\VersionConstraintValue' => $vendorDir . '/phar-io/version/src/VersionConstraintValue.php',
     'PharIo\\Version\\VersionNumber' => $vendorDir . '/phar-io/version/src/VersionNumber.php',
+    'SebastianBergmann\\PHPStanRules\\NoNullCoalescingAssignmentOperatorRule' => $vendorDir . '/sebastian/phpstan-rules/src/NoNullCoalescingAssignmentOperatorRule.php',
+    'SebastianBergmann\\PHPStanRules\\NoTernaryOperatorRule' => $vendorDir . '/sebastian/phpstan-rules/src/NoTernaryOperatorRule.php',
 );

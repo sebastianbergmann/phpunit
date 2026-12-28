@@ -120,7 +120,7 @@ final readonly class NoticeTriggered implements Event
 
         return sprintf(
             'Test Runner Triggered Notice (%s) in %s:%d%s',
-            $details !== [] ? implode(', ', $details) : '',
+            implode(', ', $details),
             $this->file,
             $this->line,
             $message,

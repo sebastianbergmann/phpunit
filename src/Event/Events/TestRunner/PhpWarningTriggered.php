@@ -120,7 +120,7 @@ final readonly class PhpWarningTriggered implements Event
 
         return sprintf(
             'Test Runner Triggered PHP Warning (%s) in %s:%d%s',
-            $details !== [] ? implode(', ', $details) : '',
+            implode(', ', $details),
             $this->file,
             $this->line,
             $message,

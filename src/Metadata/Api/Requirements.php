@@ -105,10 +105,16 @@ final readonly class Requirements
                 }
 
                 if (!extension_loaded($metadata->extension())) {
+                    $requiredVersion = '';
+
+                    if ($metadata->hasVersionRequirement()) {
+                        $requiredVersion = ' ' . $metadata->versionRequirement()->asString();
+                    }
+
                     $notSatisfied[] = sprintf(
                         'PHP extension %s%s is required, but it is not loaded.',
                         $metadata->extension(),
-                        $metadata->hasVersionRequirement() ? (' ' . $metadata->versionRequirement()->asString()) : '',
+                        $requiredVersion,
                     );
                 } elseif ($metadata->hasVersionRequirement() &&
                     !$this->isSatisfiedBy($metadata->versionRequirement(), $extensionVersion)) {

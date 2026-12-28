@@ -73,11 +73,16 @@ final class IsEmpty extends Constraint
 
     private function describe(mixed $other, string $description): string
     {
-        $type = gettype($other);
+        $type    = gettype($other);
+        $article = 'a';
+
+        if (str_starts_with($type, 'a') || str_starts_with($type, 'o')) {
+            $article = 'an';
+        }
 
         return sprintf(
             '%s %s %s',
-            str_starts_with($type, 'a') || str_starts_with($type, 'o') ? 'an' : 'a',
+            $article,
             $type,
             $description,
         );

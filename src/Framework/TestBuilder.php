@@ -164,6 +164,17 @@ final readonly class TestBuilder
         }
 
         if ($data !== null && $data !== []) {
+            $numberOfRunsPerDataSet = 1;
+            $maxAttemptsPerDataSet  = 1;
+
+            if ($repeat) {
+                $numberOfRunsPerDataSet = $numberOfRuns;
+            }
+
+            if ($retry) {
+                $maxAttemptsPerDataSet = $maxAttempts;
+            }
+
             return $this->buildDataProviderTestSuite(
                 $methodName,
                 $className,
@@ -172,9 +183,9 @@ final readonly class TestBuilder
                 $preserveGlobalState,
                 $backupSettings,
                 $groups,
-                $repeat ? $numberOfRuns : 1,
+                $numberOfRunsPerDataSet,
                 $failureThreshold,
-                $retry ? $maxAttempts : 1,
+                $maxAttemptsPerDataSet,
             );
         }
 
