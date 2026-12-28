@@ -57,7 +57,6 @@ use function str_starts_with;
 use function stream_get_contents;
 use function stream_get_meta_data;
 use function tmpfile;
-use function trim;
 use AssertionError;
 use Composer\InstalledVersions;
 use PHPUnit\Event;
@@ -95,6 +94,7 @@ use PHPUnit\TestRunner\TestResult\PassedTests;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
 use PHPUnit\Util\DeepCloner;
 use PHPUnit\Util\Exporter;
+use PHPUnit\Util\GlobalStateChanges;
 use PHPUnit\Util\ObjectIsNotCloneableException;
 use PHPUnit\Util\Sanitizer;
 use PHPUnit\Util\Test as TestUtil;
@@ -105,8 +105,6 @@ use ReflectionObject;
 use SebastianBergmann\CodeCoverage\UnintentionallyCoveredCodeException;
 use SebastianBergmann\Comparator\Comparator;
 use SebastianBergmann\Comparator\Factory as ComparatorFactory;
-use SebastianBergmann\Diff\Differ;
-use SebastianBergmann\Diff\Output\UnifiedDiffOutputBuilder;
 use SebastianBergmann\GlobalState\ExcludeList as GlobalStateExcludeList;
 use SebastianBergmann\GlobalState\Restorer;
 use SebastianBergmann\GlobalState\Snapshot;
@@ -1985,9 +1983,21 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
                 "--- Global variables before the test\n+++ Global variables after the test\n",
             );
 
+            $superGlobalVariablesBefore = $before->superGlobalVariables();
+            $superGlobalVariablesAfter  = $after->superGlobalVariables();
+
+            $this->compareEnvironment($superGlobalVariablesBefore, $superGlobalVariablesAfter);
+
+            unset(
+                $superGlobalVariablesBefore['_ENV'],
+                $superGlobalVariablesBefore['_SERVER'],
+                $superGlobalVariablesAfter['_ENV'],
+                $superGlobalVariablesAfter['_SERVER'],
+            );
+
             $this->compareGlobalStateSnapshotPart(
-                $before->superGlobalVariables(),
-                $after->superGlobalVariables(),
+                $superGlobalVariablesBefore,
+                $superGlobalVariablesAfter,
                 "--- Super-global variables before the test\n+++ Super-global variables after the test\n",
             );
         }
@@ -2011,8 +2021,44 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
     }
 
     /**
-     * @param array<mixed> $before
-     * @param array<mixed> $after
+     * $_ENV and $_SERVER contain the environment variables, and these can be
+     * secrets. This is why only the names of the elements that were changed are
+     * reported, but not their values.
+     *
+     * @param array<string, array<string, mixed>> $before
+     * @param array<string, array<string, mixed>> $after
+     */
+    private function compareEnvironment(array $before, array $after): void
+    {
+        $changes = [];
+
+        foreach (['_ENV', '_SERVER'] as $variable) {
+            if (!isset($before[$variable], $after[$variable]) ||
+                $this->isSameGlobalState($before[$variable], $after[$variable])) {
+                continue;
+            }
+
+            foreach (GlobalStateChanges::asListOfNames('$' . $variable, $before[$variable], $after[$variable]) as $change) {
+                $changes[] = '* ' . $change;
+            }
+        }
+
+        if ($changes === []) {
+            return;
+        }
+
+        Event\Facade::emitter()->testConsideredRisky(
+            $this->valueObjectForEvents(),
+            "This test modified global state but was not expected to do so\n" .
+            "Values are not shown because they can be secrets\n" .
+            implode("\n", $changes),
+        );
+    }
+
+    /**
+     * @param array<mixed>     $before
+     * @param array<mixed>     $after
+     * @param non-empty-string $header
      */
     private function compareGlobalStateSnapshotPart(array $before, array $after, string $header): void
     {
@@ -2020,17 +2066,10 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
             return;
         }
 
-        $differ = new Differ(new UnifiedDiffOutputBuilder($header));
-
         Event\Facade::emitter()->testConsideredRisky(
             $this->valueObjectForEvents(),
-            'This test modified global state but was not expected to do so' . PHP_EOL .
-            trim(
-                $differ->diff(
-                    Exporter::export($before),
-                    Exporter::export($after),
-                ),
-            ),
+            "This test modified global state but was not expected to do so\n" .
+            GlobalStateChanges::asDiff($before, $after, $header),
         );
     }
 
