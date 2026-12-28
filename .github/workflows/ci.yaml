@@ -36,7 +36,7 @@ concurrency:
 
 env:
   COMPOSER_ROOT_VERSION: "9.6.x-dev"
-  PHP_VERSION: 8.4
+  PHP_VERSION: 8.5
 
 permissions:
   contents: read
