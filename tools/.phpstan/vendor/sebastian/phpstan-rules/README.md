@@ -26,11 +26,23 @@ includes:
 
 ## Rules
 
+### `NoConstructorPropertyPromotionRule`
+
+Reports the use of constructor property promotion. Each promoted property is reported separately.
+
+Error identifier: `constructorPropertyPromotion.notAllowed`
+
 ### `NoNullCoalescingAssignmentOperatorRule`
 
 Reports the use of the null coalescing assignment operator (`??=`).
 
 Error identifier: `nullCoalescingAssignment.notAllowed`
+
+### `NoPropertyHookRule`
+
+Reports the use of property hooks, including their declaration in interfaces and abstract classes. Each hook is reported separately.
+
+Error identifier: `propertyHook.notAllowed`
 
 ### `NoTernaryOperatorRule`
 
