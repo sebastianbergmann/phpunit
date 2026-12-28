@@ -70,7 +70,7 @@ class FS
     {
         /** @psalm-suppress RedundantPropertyInitializationCheck */
         if (!isset(self::$filesystem)) {
-            self::$filesystem = new FileSystem();
+            self::$filesystem = new NativeFileSystem();
         }
 
         return self::$filesystem;
@@ -253,6 +253,9 @@ class FS
     }
 
     /**
+     * @deprecated Deprecated since 2.0. Use `Path::isAbsolute()` instead.
+     * @see Path::isAbsolute()
+     *
      * Returns whether the file path is an absolute path.
      */
     public static function isAbsolutePath(string $file): bool
@@ -299,6 +302,9 @@ class FS
     }
 
     /**
+     * @deprecated Deprecated since 2.0. Use `Path::isRelative()` instead. Will be removed in 3.0.
+     * @see Path::isRelative())
+     *
      * Returns whether a path is relative.
      *
      * @param string $path a path string
@@ -317,6 +323,9 @@ class FS
     }
 
     /**
+     * @deprecated Use the `::readFile()` method. Deprecated since 2.0 and it will be removed in 3.0.
+     * @see SymfonyFileSystem::readFile()
+     *
      * Gets the contents of a file.
      *
      * @param string $file File path
@@ -331,6 +340,19 @@ class FS
     }
 
     /**
+     * Returns the content of a file as a string.
+     *
+     * @throws IOException If the file cannot be read
+     */
+    public static function readFile(string $file): string
+    {
+        return self::getInstance()->readFile(...func_get_args());
+    }
+
+    /**
+     * @deprecated Use the `::tmpDir()` method. Deprecated since 2.0 and it will be removed in 3.0.
+     * @see self::tmpDir()
+     *
      * Creates a temporary directory.
      *
      * @param string $namespace the directory path in the system's temporary directory
@@ -344,6 +366,72 @@ class FS
     }
 
     /**
+     * Creates a temporary file with support for custom stream wrappers. Same as tempnam(),
+     * but targets the system default temporary directory by default and has a more consistent
+     * name with tmpDir.
+     *
+     * For example:
+     *
+     *  ```php
+     *  tmpFile('build')
+     *
+     *  // on OSX
+     *  => '/var/folders/p3/lkw0cgjj2fq0656q_9rd0mk80000gn/T/build8d9e0f1a'
+     *  // on Windows
+     *  => C:\Windows\Temp\build8d9e0f1a.tmp
+     *  ```
+     *
+     * @param string $prefix          The prefix of the generated temporary file name.
+     * @param string $suffix          The suffix of the generated temporary file name.
+     * @param string $targetDirectory The directory where to create the temporary directory.
+     *                                Defaults to the system default temporary directory.
+     *
+     * @throws IOException
+     * @return string      The new temporary file pathname.
+     *
+     * @see tempnam()
+     * @see SymfonyFileSystem::tempnam()
+     * @see self::tmpDir()
+     */
+    public static function tmpFile(string $prefix, string $suffix = '', ?string $targetDirectory = null): string
+    {
+        return self::getInstance()->tmpFile(...func_get_args());
+    }
+
+    /**
+     * Creates a temporary directory with support for custom stream wrappers. Similar to tempnam()
+     * but creates a directory instead of a file.
+     *
+     * For example:
+     *
+     * ```php
+     * tmpDir('build')
+     *
+     * // on OSX
+     * => '/var/folders/p3/lkw0cgjj2fq0656q_9rd0mk80000gn/T/build8d9e0f1a'
+     * // on Windows
+     * => C:\Windows\Temp\build8d9e0f1a.tmp
+     * ```
+     *
+     * @param string|null $prefix          The prefix of the generated temporary directory name.
+     * @param string      $targetDirectory The directory where to create the temporary directory.
+     *                                     Defaults to the system default temporary directory.
+     *
+     * @throws IOException
+     *
+     * @return string The new temporary directory pathname.
+     *
+     * @see tempnam()
+     */
+    public static function tmpDir(string $prefix, ?string $targetDirectory = null): string
+    {
+        return self::getInstance()->tmpDir(...func_get_args());
+    }
+
+    /**
+     * @deprecated Deprecated since 2.0. Use `Path::isRelative()` instead. Will be removed in 3.0.
+     *             Using a namespaced dir is an antipattern with parallel testing.
+     *
      * Gets a namespaced temporary directory.
      *
      * @param string $namespace the directory path in the system's temporary directory
@@ -351,5 +439,35 @@ class FS
     public static function getNamespacedTmpDir(string $namespace): string
     {
         return self::getInstance()->getNamespacedTmpDir(...func_get_args());
+    }
+
+    public static function isReadableFile(string $filename): bool
+    {
+        return self::getInstance()->isReadable(...func_get_args());
+    }
+
+    public static function isReadableDirectory(string $filename): bool
+    {
+        return self::getInstance()->isReadableDirectory(...func_get_args());
+    }
+
+    /**
+     * Tells whether a file exists and is readable.
+     *
+     * @throws IOException When Window's path is longer than 258 characters
+     */
+    public static function isReadable(string $filename): bool
+    {
+        return self::getInstance()->isReadable(...func_get_args());
+    }
+
+    public static function realPath(string $file): string
+    {
+        return self::getInstance()->realPath(...func_get_args());
+    }
+
+    public static function normalizedRealPath(string $file): string
+    {
+        return self::getInstance()->normalizedRealPath(...func_get_args());
     }
 }

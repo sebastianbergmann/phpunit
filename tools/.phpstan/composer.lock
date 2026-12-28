@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5a45883da0cb58d226328ae9df387c11",
+    "content-hash": "a212009cb512b251036a8a2e78083771",
     "packages": [],
     "packages-dev": [
         {
@@ -447,16 +447,16 @@
         },
         {
             "name": "sebastian/phpstan-rules",
-            "version": "1.0.1",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpstan-rules.git",
-                "reference": "0ea975b8c6accf4ff776d3973c9b4edd1a88eea7"
+                "reference": "cf2fe996231f445e943e1ccd7f465cc307b01003"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/0ea975b8c6accf4ff776d3973c9b4edd1a88eea7",
-                "reference": "0ea975b8c6accf4ff776d3973c9b4edd1a88eea7",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/cf2fe996231f445e943e1ccd7f465cc307b01003",
+                "reference": "cf2fe996231f445e943e1ccd7f465cc307b01003",
                 "shasum": ""
             },
             "require": {
@@ -500,7 +500,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpstan-rules/issues",
                 "security": "https://github.com/sebastianbergmann/phpstan-rules/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.0.1"
+                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.1.0"
             },
             "funding": [
                 {
@@ -516,8 +516,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-28T08:24:49+00:00",
-            "published-time": "2026-12-28T08:26:17+00:00"
+            "time": "2026-12-28T08:56:56+00:00",
+            "published-time": "2026-12-28T08:58:19+00:00"
         }
     ],
     "aliases": [],
