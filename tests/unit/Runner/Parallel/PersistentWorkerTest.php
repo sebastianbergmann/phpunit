@@ -10,10 +10,13 @@
 namespace PHPUnit\Runner\Parallel;
 
 use const FILE_APPEND;
+use const PHP_OS_FAMILY;
 use function assert;
 use function bin2hex;
 use function clearstatcache;
+use function dirname;
 use function file_put_contents;
+use function fileperms;
 use function filesize;
 use function is_file;
 use function is_string;
@@ -98,6 +101,63 @@ final class PersistentWorkerTest extends TestCase
 
         $this->assertDidNotCrash($second);
         $this->assertFalse($this->failedOrErrored($second));
+    }
+
+    public function testCommunicatesThroughFilesInADirectoryThatOnlyTheCurrentUserCanAccess(): void
+    {
+        $worker = $this->worker();
+
+        $worker->start();
+
+        $directory = $this->privateString($worker, 'directory');
+
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $this->assertSame(0o700, fileperms($directory) & 0o777);
+        }
+
+        $this->assertSame($directory, dirname($this->privateString($worker, 'commandFile')));
+        $this->assertSame($directory, dirname($this->privateString($worker, 'lockFile')));
+
+        $worker->dispatch(
+            new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')]),
+        );
+
+        $firstResultFile = $this->privateString($worker, 'currentResultFile');
+
+        $this->assertSame($directory, dirname($firstResultFile));
+        $this->assertDidNotCrash($this->runToCompletion($worker, null));
+        $this->assertFileDoesNotExist($firstResultFile);
+
+        $worker->dispatch(
+            new TestClassWorkUnit(1, WorkerSecondTest::class, [new WorkerSecondTest('testSeesTheStateLeftBehindByTheFirstTest')]),
+        );
+
+        $secondResultFile = $this->privateString($worker, 'currentResultFile');
+
+        $this->assertSame($directory, dirname($secondResultFile));
+        $this->assertNotSame($firstResultFile, $secondResultFile);
+        $this->assertDidNotCrash($this->runToCompletion($worker, null));
+
+        $worker->stop();
+
+        $this->assertDirectoryDoesNotExist($directory);
+    }
+
+    public function testDeletesTheDirectoryOfAWorkerThatIsKilledWhileItRunsAUnit(): void
+    {
+        $worker = $this->worker();
+
+        $worker->start();
+
+        $directory = $this->privateString($worker, 'directory');
+
+        $worker->dispatch(
+            new TestClassWorkUnit(0, WorkerFirstTest::class, [new WorkerFirstTest('testStartsTheProcessLocalCounter')]),
+        );
+
+        $worker->kill();
+
+        $this->assertDirectoryDoesNotExist($directory);
     }
 
     public function testSendsOnlyTheEventsThatAreRequired(): void

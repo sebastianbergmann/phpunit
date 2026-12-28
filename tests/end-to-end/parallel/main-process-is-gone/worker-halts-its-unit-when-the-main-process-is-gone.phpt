@@ -9,8 +9,16 @@ $directory = sys_get_temp_dir() . '/phpunit-parallel-main-process-is-gone-' . ge
 
 $clean = static function () use ($directory): void
 {
-    foreach (glob($directory . '/*') ?: [] as $file) {
+    foreach (glob($directory . '/*/*') ?: [] as $file) {
         @unlink($file);
+    }
+
+    foreach (glob($directory . '/*') ?: [] as $path) {
+        if (is_dir($path)) {
+            @rmdir($path);
+        } else {
+            @unlink($path);
+        }
     }
 
     @rmdir($directory);
@@ -57,9 +65,10 @@ while (proc_get_status($mainProcess)['running']) {
 // a worker knows that the main process is gone once it can lock the file that
 // the main process held a lock on for as long as it lived; on Windows, the
 // locks of a process that was ended are released some time after it ended
+// the file is in the directory that the main process created for the worker
 $released = static function () use ($directory): bool
 {
-    foreach (glob($directory . '/*') ?: [] as $file) {
+    foreach (glob($directory . '/*/*') ?: [] as $file) {
         $handle = @fopen($file, 'rb');
 
         if ($handle === false) {
@@ -114,6 +123,9 @@ foreach (['A', 'B'] as $name) {
     }
 }
 
+// the workers delete what the main process was not able to delete
+print 'Directories left behind: ' . count(glob($directory . '/*', GLOB_ONLYDIR) ?: []) . PHP_EOL;
+
 foreach ($pipes as $pipe) {
     fclose($pipe);
 }
@@ -130,3 +142,4 @@ B:
 testIsRunningWhenTheMainProcessIsKilled
 tearDownAfterClass
 worker process ended
+Directories left behind: 0

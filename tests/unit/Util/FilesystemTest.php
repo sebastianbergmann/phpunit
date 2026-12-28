@@ -15,6 +15,7 @@ use function array_diff;
 use function array_values;
 use function bin2hex;
 use function chmod;
+use function dirname;
 use function fileowner;
 use function fileperms;
 use function is_dir;
@@ -22,6 +23,7 @@ use function is_file;
 use function is_link;
 use function mkdir;
 use function random_bytes;
+use function realpath;
 use function rmdir;
 use function scandir;
 use function symlink;
@@ -156,6 +158,72 @@ final class FilesystemTest extends TestCase
         symlink($this->target, $this->directory);
 
         $this->assertFalse(Filesystem::createPrivateDirectory($this->directory, Filesystem::currentUserId()));
+    }
+
+    public function testCreatesPrivateTemporaryDirectory(): void
+    {
+        $directory = Filesystem::createPrivateTemporaryDirectory();
+
+        $this->assertIsString($directory);
+
+        try {
+            $this->assertDirectoryExists($directory);
+            $this->assertSame(realpath(sys_get_temp_dir()), dirname($directory));
+            $this->assertSame([], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+
+            if (PHP_OS_FAMILY !== 'Windows') {
+                $this->assertSame(0o700, fileperms($directory) & 0o777);
+            }
+        } finally {
+            rmdir($directory);
+        }
+    }
+
+    public function testCreatesAnotherPrivateTemporaryDirectoryEachTime(): void
+    {
+        $first  = Filesystem::createPrivateTemporaryDirectory();
+        $second = Filesystem::createPrivateTemporaryDirectory();
+
+        $this->assertIsString($first);
+        $this->assertIsString($second);
+
+        rmdir($first);
+
+        $this->assertDirectoryExists($second);
+
+        rmdir($second);
+    }
+
+    public function testDeletesDirectoryWithFiles(): void
+    {
+        mkdir($this->directory);
+        touch($this->directory . DIRECTORY_SEPARATOR . 'file');
+        touch($this->directory . DIRECTORY_SEPARATOR . '.hidden-file');
+
+        Filesystem::deleteDirectoryWithFiles($this->directory);
+
+        $this->assertDirectoryDoesNotExist($this->directory);
+    }
+
+    public function testDoesNotDeleteDirectoryThatContainsDirectory(): void
+    {
+        $directory = $this->directory . DIRECTORY_SEPARATOR . 'directory';
+
+        mkdir($this->directory);
+        mkdir($directory);
+
+        Filesystem::deleteDirectoryWithFiles($this->directory);
+
+        $this->assertDirectoryExists($directory);
+
+        rmdir($directory);
+    }
+
+    public function testDeletingDirectoryThatDoesNotExistIsNotAnError(): void
+    {
+        Filesystem::deleteDirectoryWithFiles($this->directory);
+
+        $this->assertDirectoryDoesNotExist($this->directory);
     }
 
     public function testDirectoryInWhichFileCanBeCreatedIsWritable(): void

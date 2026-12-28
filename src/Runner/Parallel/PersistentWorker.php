@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
+use const DIRECTORY_SEPARATOR;
 use const LOCK_EX;
 use const LOCK_UN;
 use const PHP_EOL;
@@ -33,8 +34,6 @@ use function sprintf;
 use function str_starts_with;
 use function strlen;
 use function substr;
-use function sys_get_temp_dir;
-use function tempnam;
 use function trim;
 use function unlink;
 use function unserialize;
@@ -49,6 +48,7 @@ use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Preloader;
 use PHPUnit\Runner\TestSuiteLoader;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
+use PHPUnit\Util\Filesystem;
 use PHPUnit\Util\PHP\CommandLineIniSettings;
 use PHPUnit\Util\PHP\Job;
 use PHPUnit\Util\PHP\JobRunner;
@@ -171,6 +171,25 @@ final class PersistentWorker
      * @var non-empty-string
      */
     private string $token;
+
+    /**
+     * The directory that holds every file through which this process and the
+     * worker process communicate. Only the current user can access it: the
+     * worker process executes what the command file tells it to, and the files
+     * carry the data that is provided to the tests as well as their results.
+     * Another user must neither be able to create one of these files before
+     * this process or the worker process does, nor be able to read them.
+     */
+    private ?string $directory = null;
+
+    /**
+     * How many units were dispatched since the directory was created. It is
+     * part of the names of the files of a unit, so that a file that could not
+     * be deleted is not mistaken for a file of a later unit.
+     *
+     * @var non-negative-int
+     */
+    private int $dispatchedUnits = 0;
 
     /**
      * The file that the worker process polls for the next command, and the
@@ -315,12 +334,15 @@ final class PersistentWorker
     {
         assert($this->job !== null);
         assert($this->currentUnit === null);
+        assert($this->directory !== null);
+
+        $this->dispatchedUnits++;
 
         $offset     = hrtime();
         $nonce      = bin2hex(random_bytes(16));
-        $resultFile = tempnam(sys_get_temp_dir(), 'phpunit_');
+        $resultFile = $this->directory . DIRECTORY_SEPARATOR . 'unit-' . $this->dispatchedUnits;
 
-        if ($resultFile === false) {
+        if (file_put_contents($resultFile, '') === false) {
             // @codeCoverageIgnoreStart
             throw new WorkerException('Unable to create temporary file for the worker result');
             // @codeCoverageIgnoreEnd
@@ -526,14 +548,10 @@ final class PersistentWorker
             return [];
         }
 
-        $nonce      = bin2hex(random_bytes(16));
-        $resultFile = tempnam(sys_get_temp_dir(), 'phpunit_');
+        assert($this->directory !== null);
 
-        if ($resultFile === false) {
-            // @codeCoverageIgnoreStart
-            $resultFile = sys_get_temp_dir() . '/phpunit_' . $nonce;
-            // @codeCoverageIgnoreEnd
-        }
+        $nonce      = bin2hex(random_bytes(16));
+        $resultFile = $this->directory . DIRECTORY_SEPARATOR . 'stop';
 
         $this->sendCommand(
             CommandStream::encode(
@@ -557,9 +575,11 @@ final class PersistentWorker
 
         $this->job = null;
 
+        $warnings = $this->extensionWarnings($resultFile, $nonce);
+
         $this->unlock();
 
-        return $this->extensionWarnings($resultFile, $nonce);
+        return $warnings;
     }
 
     /**
@@ -857,8 +877,6 @@ final class PersistentWorker
 
         if (is_file($resultFile)) {
             $result = file_get_contents($resultFile);
-
-            unlink($resultFile);
         }
 
         if ($result === false || !str_starts_with($result, $nonce)) {
@@ -941,13 +959,6 @@ final class PersistentWorker
         // with errors suppressed, because an error handler that the bootstrap
         // script registered is called for a suppressed error, too, and may
         // turn it into an exception that aborts the test run.
-        //
-        // The result file is deleted last: the names of the other files are
-        // derived from its name, which is free to be used again once it is
-        // deleted. On Windows, where the name of a temporary file is one of
-        // few and is used again right away, another process that is given the
-        // name while the other files are still there would take them for the
-        // files of its own unit.
         foreach ([$this->currentDoneFile(), $this->currentStreamFile(), $this->currentHaltFile(), $this->currentResultFile] as $file) {
             if (is_file($file)) {
                 unlink($file);
@@ -982,15 +993,16 @@ final class PersistentWorker
             return;
         }
 
-        $lockFile = tempnam(sys_get_temp_dir(), 'phpunit_');
+        $directory = Filesystem::createPrivateTemporaryDirectory();
 
-        if ($lockFile === false) {
+        if ($directory === false) {
             // @codeCoverageIgnoreStart
-            throw new WorkerException('Unable to create temporary file for the worker lock');
+            throw new WorkerException('Unable to create temporary directory for the worker');
             // @codeCoverageIgnoreEnd
         }
 
-        $lock = fopen($lockFile, 'ce');
+        $lockFile = $directory . DIRECTORY_SEPARATOR . 'lock';
+        $lock     = fopen($lockFile, 'ce');
 
         if ($lock === false || !flock($lock, LOCK_EX)) {
             // @codeCoverageIgnoreStart
@@ -998,14 +1010,17 @@ final class PersistentWorker
             // @codeCoverageIgnoreEnd
         }
 
-        $this->lock        = $lock;
-        $this->lockFile    = $lockFile;
-        $this->commandFile = $lockFile . '.command';
+        $this->directory       = $directory;
+        $this->dispatchedUnits = 0;
+        $this->lock            = $lock;
+        $this->lockFile        = $lockFile;
+        $this->commandFile     = $directory . DIRECTORY_SEPARATOR . 'command';
     }
 
     /**
-     * Release the lock, once the worker process is gone, and delete the files
-     * through which the worker process received its commands.
+     * Release the lock, once the worker process is gone, and delete the
+     * directory with the files through which this process and the worker
+     * process communicated.
      */
     private function unlock(): void
     {
@@ -1013,18 +1028,14 @@ final class PersistentWorker
             return;
         }
 
-        assert($this->lockFile !== null);
-        assert($this->commandFile !== null);
+        assert($this->directory !== null);
 
         flock($this->lock, LOCK_UN);
         fclose($this->lock);
 
-        foreach ([$this->commandFile, $this->commandFile . '.tmp', $this->lockFile] as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
-        }
+        Filesystem::deleteDirectoryWithFiles($this->directory);
 
+        $this->directory   = null;
         $this->lock        = null;
         $this->lockFile    = null;
         $this->commandFile = null;
@@ -1109,6 +1120,7 @@ final class PersistentWorker
                 'collectCodeCoverageInformation' => $coverage,
                 'testRunConsistsOfASingleTest'   => $testRunConsistsOfASingleTest,
                 'testClassFiles'                 => var_export(TestSuiteLoader::loadedSuiteClassFiles(), true),
+                'workerDirectory'                => var_export($this->directory, true),
                 'commandFile'                    => var_export($this->commandFile, true),
                 'lockFile'                       => var_export($this->lockFile, true),
             ],

@@ -19,13 +19,17 @@ use function fileperms;
 use function fopen;
 use function fstat;
 use function is_dir;
+use function is_file;
 use function is_link;
 use function mkdir;
 use function random_bytes;
 use function realpath;
+use function rmdir;
+use function scandir;
 use function str_starts_with;
 use function strlen;
 use function substr;
+use function sys_get_temp_dir;
 use function tmpfile;
 use function unlink;
 
@@ -122,6 +126,73 @@ final readonly class Filesystem
         $permissions = @fileperms($directory);
 
         return $permissions !== false && ($permissions & 0o022) === 0;
+    }
+
+    /**
+     * Creates a directory below the operating system's path used for temporary
+     * files that only the current user can access, and returns its path.
+     *
+     * The path used for temporary files can be shared between users, for
+     * instance /tmp on Linux. tempnam() only protects the file that it creates:
+     * a file whose name is derived from the name of that file can be created
+     * by another user first. Files that belong together are therefore put into
+     * a directory of their own.
+     *
+     * mkdir() fails when the path already exists, also when it is a symbolic
+     * link. The directory was therefore not created by another user when it
+     * succeeds. The permissions have no effect on Windows, where the path used
+     * for temporary files is specific to the current user by default.
+     *
+     * The path that is returned is absolute, also when the path used for
+     * temporary files is configured as a relative path, so that it remains
+     * valid when the current working directory is changed.
+     *
+     * @return false|non-empty-string
+     */
+    public static function createPrivateTemporaryDirectory(): false|string
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit_' . bin2hex(random_bytes(16));
+
+        if (!@mkdir($directory, 0o700)) {
+            // @codeCoverageIgnoreStart
+            return false;
+            // @codeCoverageIgnoreEnd
+        }
+
+        return realpath($directory);
+    }
+
+    /**
+     * Deletes a directory and the files in it, but no directories in it.
+     *
+     * What does not exist is not an error: files are checked for before they
+     * are deleted, because an error handler is called for a suppressed error,
+     * too. The directory remains when it is not empty, for instance because a
+     * file in it is still opened by another process on Windows.
+     */
+    public static function deleteDirectoryWithFiles(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $entries = scandir($directory);
+
+        if ($entries === false) {
+            // @codeCoverageIgnoreStart
+            return;
+            // @codeCoverageIgnoreEnd
+        }
+
+        foreach ($entries as $entry) {
+            $path = $directory . DIRECTORY_SEPARATOR . $entry;
+
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        @rmdir($directory);
     }
 
     /**

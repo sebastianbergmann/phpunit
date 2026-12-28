@@ -16,6 +16,7 @@ use PHPUnit\TextUI\Configuration\SourceMapper;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TestRunner\TestResult\PassedTests;
 use PHPUnit\Util\DifferBuilder;
+use PHPUnit\Util\Filesystem;
 
 // The head that the worker shares with the child process of a test that is
 // run in a separate process has PHP display errors on the standard error. In
@@ -510,17 +511,8 @@ while (($__phpunit_line = __phpunit_worker_next_command({commandFile}, {lockFile
     );
 
     // Nobody is left to read the result of the unit when the parent process
-    // is gone, and nobody is left to delete the files through which the
-    // result of the unit travels: the worker deletes them before it exits.
+    // is gone.
     if (__phpunit_worker_parent_process_is_gone({lockFile})) {
-        foreach ([$__phpunit_command['resultFile'], $__phpunit_command['streamFile']] as $__phpunit_file) {
-            clearstatcache(true, $__phpunit_file);
-
-            if (is_file($__phpunit_file)) {
-                unlink($__phpunit_file);
-            }
-        }
-
         break;
     }
 
@@ -535,12 +527,10 @@ while (($__phpunit_line = __phpunit_worker_next_command({commandFile}, {lockFile
 }
 
 // A worker that was not stopped by the parent process, but exits because the
-// parent process is gone, deletes the lock file that the parent process left
-// behind.
+// parent process is gone, deletes the directory with the files through which
+// the two communicated, which nobody else is left to delete.
 if (!$__phpunit_stopped && __phpunit_worker_parent_process_is_gone({lockFile})) {
-    clearstatcache(true, {lockFile});
+    clearstatcache();
 
-    if (is_file({lockFile})) {
-        unlink({lockFile});
-    }
+    Filesystem::deleteDirectoryWithFiles({workerDirectory});
 }
