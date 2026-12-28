@@ -12,7 +12,7 @@ $__phpunit_phar             = {phar};
 
 ob_start();
 
-$GLOBALS['__PHPUNIT_ISOLATION_EXCLUDE_LIST'][] = '{job}';
+$GLOBALS['__PHPUNIT_ISOLATION_EXCLUDE_LIST'][] = {job};
 
 if ($__phpunit_composerAutoload) {
     require_once $__phpunit_composerAutoload;
@@ -37,8 +37,8 @@ if ('{configurationFile}' !== '') {
     }
 }
 
-if ('{bootstrap}' !== '') {
-    require_once '{bootstrap}';
+if ({bootstrap} !== '') {
+    require_once {bootstrap};
 }
 
 $__phpunit_coverage = CodeCoverageBootstrapper::bootstrap({codeCoverageCacheDirectory}, {branchCoverage}, {pathCoverage}, $__phpunit_configuration);
@@ -61,10 +61,10 @@ register_shutdown_function(
             $output = $__phpunit_coverage->stop();
         }
 
-        file_put_contents('{coverageFile}', serialize($output));
+        file_put_contents({coverageFile}, serialize($output));
     }
 );
 
 ob_end_clean();
 
-require '{job}';
+require {job};
