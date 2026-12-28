@@ -15,6 +15,7 @@ use function sys_get_temp_dir;
 use function unlink;
 use function var_export;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,19 @@ use PHPUnit\Framework\TestCase;
 #[Small]
 final class GlobalStateTest extends TestCase
 {
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function namesWithSpecialCharactersProvider(): array
+    {
+        return [
+            'single quote'                  => ["__test_it's"],
+            'backslash at the end'          => ['__test_\\'],
+            'backslash before single quote' => ["__test_\\'"],
+            'PHP code'                      => ["__test_'] = 1; exit; //"],
+        ];
+    }
+
     public function testIncludedFilesAsStringSkipsVfsProtocols(): void
     {
         $dir   = __DIR__;
@@ -113,6 +127,40 @@ final class GlobalStateTest extends TestCase
             }
         } finally {
             unset($GLOBALS['__test_scalar']);
+        }
+    }
+
+    #[DataProvider('namesWithSpecialCharactersProvider')]
+    public function testNameOfGlobalVariableIsEscaped(string $name): void
+    {
+        $GLOBALS[$name] = 'value';
+
+        try {
+            $result = GlobalState::exportGlobals();
+
+            $this->assertStringContainsString(
+                '$GLOBALS[' . var_export($name, true) . "] = 'value';\n",
+                $result->globalsString(),
+            );
+        } finally {
+            unset($GLOBALS[$name]);
+        }
+    }
+
+    #[DataProvider('namesWithSpecialCharactersProvider')]
+    public function testKeyOfSuperGlobalVariableIsEscaped(string $key): void
+    {
+        $_GET[$key] = 'value';
+
+        try {
+            $result = GlobalState::exportGlobals();
+
+            $this->assertStringContainsString(
+                "\$GLOBALS['_GET'][" . var_export($key, true) . "] = 'value';\n",
+                $result->globalsString(),
+            );
+        } finally {
+            unset($_GET[$key]);
         }
     }
 
