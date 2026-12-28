@@ -9,6 +9,7 @@
  */
 namespace PHPUnit\TextUI\XmlConfiguration;
 
+use DOMDocument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
@@ -61,5 +62,32 @@ final class GeneratorTest extends TestCase
                 '.phpunit.cache',
             ),
         );
+    }
+
+    public function testEscapesValues(): void
+    {
+        $document = new DOMDocument;
+
+        $this->assertTrue(
+            $document->loadXML(
+                (new Generator)->generateDefaultConfiguration(
+                    'https://schema.phpunit.de/X.Y/phpunit.xsd',
+                    'R&D/"bootstrap".php',
+                    'R&D/<tests>',
+                    "R&D/it's/{cache_directory}",
+                    '{tests_directory}',
+                ),
+            ),
+        );
+
+        $this->assertNotNull($document->documentElement);
+        $this->assertSame('R&D/"bootstrap".php', $document->documentElement->getAttribute('bootstrap'));
+        $this->assertSame('{tests_directory}', $document->documentElement->getAttribute('cacheDirectory'));
+
+        $directories = $document->getElementsByTagName('directory');
+
+        $this->assertCount(2, $directories);
+        $this->assertSame('R&D/<tests>', $directories->item(0)?->textContent);
+        $this->assertSame("R&D/it's/{cache_directory}", $directories->item(1)?->textContent);
     }
 }

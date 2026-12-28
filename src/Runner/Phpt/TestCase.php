@@ -455,9 +455,11 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         }
 
         if (isset($sections['ENV'])) {
-            $environmentVariables = $parser->parseEnvSection(
-                str_replace('{PWD}', dirname($this->filename), $sections['ENV']),
-            );
+            // {PWD} is substituted after the section was split into lines so that
+            // a line break in the path does not add an environment variable
+            foreach ($parser->parseEnvSection($sections['ENV']) as $name => $value) {
+                $environmentVariables[$name] = str_replace('{PWD}', dirname($this->filename), $value);
+            }
         }
 
         if (yield from $this->executeSkipIf($emitter, $sections, $phpSettings)) {
