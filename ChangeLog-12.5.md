@@ -4,6 +4,10 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 
 ## [12.5.52] - 2026-MM-DD
 
+### Changed
+
+* An XML configuration file that contains PHP code, or any other processing instruction except `<?xml-model ... ?>` and `<?xml-stylesheet ... ?>`, is now rejected: PHP executes such code when the XML configuration file is loaded as a PHP script, for instance because it is also configured as the bootstrap script
+
 ### Fixed
 
 * [#5993](https://github.com/sebastianbergmann/phpunit/issues/5993): The test runner waits forever for a child process that writes large amounts of output to stderr (regression introduced in PHPUnit 12.5.22)
