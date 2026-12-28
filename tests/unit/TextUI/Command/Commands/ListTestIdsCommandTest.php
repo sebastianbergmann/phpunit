@@ -65,6 +65,20 @@ final class ListTestIdsCommandTest extends TestCase
         );
     }
 
+    public function testControlCharactersInNameOfDataSetAreMadeVisible(): void
+    {
+        $test = new BankAccountTest('testBalanceIsInitiallyZero');
+        $test->setData("\x1b[2Jinitial\x07 balance", [1]);
+
+        $command = new ListTestIdsCommand([$test]);
+        $result  = $command->execute();
+
+        $this->assertSame(
+            'PHPUnit\TestFixture\BankAccountTest::testBalanceIsInitiallyZero#\u{001B}[2Jinitial\u{0007} balance' . PHP_EOL,
+            $result->output(),
+        );
+    }
+
     public function testListsTestIdForPhptTest(): void
     {
         $filename = realpath(__DIR__ . '/../../../../end-to-end/_files/phpt-expect-location-hint-example.phpt');

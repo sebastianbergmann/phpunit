@@ -12,6 +12,7 @@ namespace PHPUnit\TextUI\Command;
 use const PHP_EOL;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
+use PHPUnit\Util\Sanitizer;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -38,7 +39,7 @@ final readonly class ListTestIdsCommand implements Command
         $buffer = '';
 
         foreach ($this->tests as $test) {
-            $buffer .= $test->valueObjectForEvents()->id() . PHP_EOL;
+            $buffer .= Sanitizer::sanitizeControlCharacters($test->valueObjectForEvents()->id()) . PHP_EOL;
         }
 
         return Result::from($buffer);

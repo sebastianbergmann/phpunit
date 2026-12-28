@@ -29,10 +29,11 @@ This test modified global state but was not expected to do so
 --- Global variables before the test
 +++ Global variables after the test
 @@ @@
-         'key07' => 'val07',
+     'diffContextFixture' => Array &1 [
 -        'key08' => 'val08',
 +        'key08' => 'CHANGED',
-         'key09' => 'val09',
+     ],
+ ]
 
 %sGlobalStateDiffContextTest.php:%d
 

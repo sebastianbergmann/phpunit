@@ -15,6 +15,7 @@ use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\TestSuite;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
+use PHPUnit\Util\Sanitizer;
 use RecursiveFilterIterator;
 use RecursiveIterator;
 
@@ -64,11 +65,18 @@ final class TestIdFilterIterator extends RecursiveFilterIterator
         }
 
         try {
-            return isset($this->testIds[$test->valueObjectForEvents()->id()]);
+            $id = $test->valueObjectForEvents()->id();
             // @codeCoverageIgnoreStart
         } catch (NoDataSetFromDataProviderException) {
             return false;
             // @codeCoverageIgnoreEnd
         }
+
+        if (isset($this->testIds[$id])) {
+            return true;
+        }
+
+        // --list-test-ids prints control characters as visible escape sequences
+        return isset($this->testIds[Sanitizer::sanitizeControlCharacters($id)]);
     }
 }
