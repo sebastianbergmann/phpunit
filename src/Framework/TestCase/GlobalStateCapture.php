@@ -15,20 +15,19 @@ use function array_keys;
 use function array_reverse;
 use function count;
 use function defined;
+use function implode;
 use function in_array;
 use function is_string;
 use function restore_exception_handler;
 use function serialize;
 use function set_exception_handler;
 use function str_starts_with;
-use function trim;
 use Composer\InstalledVersions;
 use PHPUnit\Event;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Runner\ErrorHandler;
 use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
-use PHPUnit\Util\DifferBuilder;
-use PHPUnit\Util\Exporter;
+use PHPUnit\Util\GlobalStateChanges;
 use ReflectionClass;
 use SebastianBergmann\Comparator\Factory as ComparatorFactory;
 use SebastianBergmann\GlobalState\ExcludeList as GlobalStateExcludeList;
@@ -272,11 +271,23 @@ final class GlobalStateCapture
                 "--- Global variables before the test\n+++ Global variables after the test\n",
             );
 
+            $superGlobalVariablesBefore = $before->superGlobalVariables();
+            $superGlobalVariablesAfter  = $after->superGlobalVariables();
+
+            self::compareEnvironment($test, $emitter, $superGlobalVariablesBefore, $superGlobalVariablesAfter);
+
+            unset(
+                $superGlobalVariablesBefore['_ENV'],
+                $superGlobalVariablesBefore['_SERVER'],
+                $superGlobalVariablesAfter['_ENV'],
+                $superGlobalVariablesAfter['_SERVER'],
+            );
+
             self::compareSnapshotPart(
                 $test,
                 $emitter,
-                $before->superGlobalVariables(),
-                $after->superGlobalVariables(),
+                $superGlobalVariablesBefore,
+                $superGlobalVariablesAfter,
                 "--- Super-global variables before the test\n+++ Super-global variables after the test\n",
             );
         }
@@ -302,6 +313,41 @@ final class GlobalStateCapture
     }
 
     /**
+     * $_ENV and $_SERVER contain the environment variables, and these can be
+     * secrets. This is why only the names of the elements that were changed are
+     * reported, but not their values.
+     *
+     * @param array<string, array<string, mixed>> $before
+     * @param array<string, array<string, mixed>> $after
+     */
+    private static function compareEnvironment(TestCase $test, Event\Emitter $emitter, array $before, array $after): void
+    {
+        $changes = [];
+
+        foreach (['_ENV', '_SERVER'] as $variable) {
+            if (!isset($before[$variable], $after[$variable]) ||
+                self::isSameGlobalState($before[$variable], $after[$variable])) {
+                continue;
+            }
+
+            foreach (GlobalStateChanges::asListOfNames('$' . $variable, $before[$variable], $after[$variable]) as $change) {
+                $changes[] = '* ' . $change;
+            }
+        }
+
+        if ($changes === []) {
+            return;
+        }
+
+        $emitter->testConsideredRisky(
+            $test->valueObjectForEvents(),
+            "This test modified global state but was not expected to do so\n" .
+            "Values are not shown because they can be secrets\n" .
+            implode("\n", $changes),
+        );
+    }
+
+    /**
      * @param array<mixed>     $before
      * @param array<mixed>     $after
      * @param non-empty-string $header
@@ -312,17 +358,10 @@ final class GlobalStateCapture
             return;
         }
 
-        $differ = DifferBuilder::build($header);
-
         $emitter->testConsideredRisky(
             $test->valueObjectForEvents(),
             "This test modified global state but was not expected to do so\n" .
-            trim(
-                $differ->diff(
-                    Exporter::export($before),
-                    Exporter::export($after),
-                ),
-            ),
+            GlobalStateChanges::asDiff($before, $after, $header),
         );
     }
 
