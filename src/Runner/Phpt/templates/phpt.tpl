@@ -8,7 +8,7 @@ $__phpunit_phar             = {phar};
 
 ob_start();
 
-$GLOBALS['__PHPUNIT_ISOLATION_EXCLUDE_LIST'][] = '{job}';
+$GLOBALS['__PHPUNIT_ISOLATION_EXCLUDE_LIST'][] = {job};
 
 if ($__phpunit_composerAutoload) {
     require_once $__phpunit_composerAutoload;
@@ -20,8 +20,8 @@ if ($__phpunit_composerAutoload) {
 
 $__phpunit_coverage = null;
 
-if ('{bootstrap}' !== '') {
-    require_once '{bootstrap}';
+if ({bootstrap} !== '') {
+    require_once {bootstrap};
 }
 
 if (class_exists('SebastianBergmann\CodeCoverage\CodeCoverage')) {
@@ -53,10 +53,10 @@ register_shutdown_function(
             $output = $__phpunit_coverage->stop();
         }
 
-        file_put_contents('{coverageFile}', serialize($output));
+        file_put_contents({coverageFile}, serialize($output));
     }
 );
 
 ob_end_clean();
 
-require '{job}';
+require {job};

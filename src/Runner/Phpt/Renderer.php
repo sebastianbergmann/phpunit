@@ -78,7 +78,7 @@ final readonly class Renderer
         if ($codeCoverageCacheDirectory === null) {
             $codeCoverageCacheDirectory = 'null';
         } else {
-            $codeCoverageCacheDirectory = "'" . $codeCoverageCacheDirectory . "'";
+            $codeCoverageCacheDirectory = var_export($codeCoverageCacheDirectory, true);
         }
 
         $bootstrap = '';
@@ -95,11 +95,11 @@ final readonly class Renderer
 
         $template->setVar(
             [
-                'bootstrap'                  => $bootstrap,
+                'bootstrap'                  => var_export($bootstrap, true),
                 'composerAutoload'           => $composerAutoload,
                 'phar'                       => $phar,
-                'job'                        => $files['job'],
-                'coverageFile'               => $files['coverage'],
+                'job'                        => var_export($files['job'], true),
+                'coverageFile'               => var_export($files['coverage'], true),
                 'driverMethod'               => $driverMethod,
                 'codeCoverageCacheDirectory' => $codeCoverageCacheDirectory,
             ],
