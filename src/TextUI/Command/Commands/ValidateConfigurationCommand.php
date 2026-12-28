@@ -15,6 +15,7 @@ use function realpath;
 use function sprintf;
 use PHPUnit\Runner\Version;
 use PHPUnit\TextUI\XmlConfiguration\CannotFindSchemaException;
+use PHPUnit\TextUI\XmlConfiguration\PhpCodeDetector;
 use PHPUnit\TextUI\XmlConfiguration\SchemaFinder;
 use PHPUnit\TextUI\XmlConfiguration\Validator;
 use PHPUnit\Util\Xml\Loader as XmlLoader;
@@ -51,6 +52,21 @@ final readonly class ValidateConfigurationCommand implements Command
             );
         }
 
+        $configurationFileRealpath = realpath($this->filename);
+
+        assert($configurationFileRealpath !== false && $configurationFileRealpath !== '');
+
+        if ((new PhpCodeDetector)->containsPhpCode($configurationFileRealpath)) {
+            return Result::from(
+                sprintf(
+                    'XML configuration file %s contains PHP code, which is not permitted%s',
+                    $configurationFileRealpath,
+                    PHP_EOL,
+                ),
+                Result::FAILURE,
+            );
+        }
+
         try {
             $xsdFilename = (new SchemaFinder)->find(Version::series());
             // @codeCoverageIgnoreStart
@@ -71,10 +87,6 @@ final readonly class ValidateConfigurationCommand implements Command
         $validationResult = (new Validator)->validate($document, $xsdFilename);
 
         if (!$validationResult->hasValidationErrors()) {
-            $configurationFileRealpath = realpath($this->filename);
-
-            assert($configurationFileRealpath !== false && $configurationFileRealpath !== '');
-
             return Result::from(
                 sprintf(
                     'XML configuration file %s is valid%s',
@@ -83,10 +95,6 @@ final readonly class ValidateConfigurationCommand implements Command
                 ),
             );
         }
-
-        $configurationFileRealpath = realpath($this->filename);
-
-        assert($configurationFileRealpath !== false && $configurationFileRealpath !== '');
 
         return Result::from(
             sprintf(
