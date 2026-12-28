@@ -4,6 +4,6 @@
         "phpstan/phpstan-strict-rules": "^2.1.3",
         "ergebnis/phpstan-rules": "^2.21.0",
         "phpstan/phpstan-deprecation-rules": "^2.0.7",
-        "sebastian/phpstan-rules": "^1.0.0"
+        "sebastian/phpstan-rules": "^1.0.1"
     }
 }

@@ -32,6 +32,7 @@ final readonly class NoTernaryOperatorRule implements Rule
         ['', 's'],
         ['', 'es'],
         ['was', 'were'],
+        ['has', 'have'],
     ];
 
     public function getNodeType(): string
