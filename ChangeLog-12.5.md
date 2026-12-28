@@ -18,6 +18,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * When a test that preserves global state is run in a separate process and the name of a constant, the name of a global variable, or a key of a superglobal variable such as `$_SERVER` contains a single quote or ends with a backslash, the test errors with `PHP Parse error: syntax error` or code that is contained in the name is executed
 * When the path of a PHPT test that uses `__DIR__` or `__FILE__` contains a single quote, the test fails with `PHP Parse error: syntax error` or code that is contained in the path is executed
 * When code coverage is collected for a PHPT test and the path of the test, the bootstrap script, or the cache directory contains a single quote, the test fails with `PHP Parse error: syntax error` or code that is contained in the path is executed
+* When a parameter has a default value such as `new Value('a = b')`, creating a test double for the class or interface that declares the method fails with `ParseError: syntax error`
 
 ## [12.5.51] - 2026-12-25
 

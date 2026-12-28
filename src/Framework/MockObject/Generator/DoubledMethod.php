@@ -374,6 +374,7 @@ EOT;
                     0,
                     -2,
                 ),
+                2,
             )[1];
             // @codeCoverageIgnoreStart
         } catch (\ReflectionException $e) {
