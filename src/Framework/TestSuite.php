@@ -921,10 +921,16 @@ class TestSuite implements IteratorAggregate, Reorderable, Test
             $message = '<no message>';
         }
 
+        $throwable = $e->getPrevious() ?? $e;
+
+        if (!$throwable instanceof \PHPUnit\Exception) {
+            $message = $throwable::class . ': ' . $message;
+        }
+
         return sprintf(
             "%s\n%s",
             $message,
-            Filter::stackTraceFromThrowableAsString($e),
+            Filter::stackTraceFromThrowableAsString($throwable, false),
         );
     }
 

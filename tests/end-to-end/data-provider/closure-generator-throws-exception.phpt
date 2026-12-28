@@ -22,9 +22,10 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\DataProvider\ClosureGeneratorThrowsExceptionTest::testOne
 The data provider specified for PHPUnit\TestFixture\DataProvider\ClosureGeneratorThrowsExceptionTest::testOne is invalid
-generator failed
+RuntimeException: generator failed
+%sClosureGeneratorThrowsExceptionTest.php:23
 
-%s:%d
+%sClosureGeneratorThrowsExceptionTest.php:25
 
 ERRORS!
 Tests: 1, Assertions: 1, Errors: 1.

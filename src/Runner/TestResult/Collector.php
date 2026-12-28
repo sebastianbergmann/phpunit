@@ -152,7 +152,7 @@ final class Collector
     private array $testRunnerTriggeredNoticeEvents = [];
 
     /**
-     * @var list<TestRunnerPhpunitWarningTriggered>
+     * @var array<non-empty-string, TestRunnerPhpunitWarningTriggered>
      */
     private array $testRunnerTriggeredWarningEvents = [];
 
@@ -314,7 +314,7 @@ final class Collector
             $this->testTriggeredPhpunitWarningEvents,
             $this->testRunnerTriggeredDeprecationEvents,
             $this->testRunnerTriggeredNoticeEvents,
-            $this->testRunnerTriggeredWarningEvents,
+            array_values($this->testRunnerTriggeredWarningEvents),
             $this->testRunnerTriggeredIssueDeprecationEvents,
             $this->testRunnerTriggeredIssueErrorEvents,
             $this->testRunnerTriggeredIssueNoticeEvents,
@@ -759,7 +759,11 @@ final class Collector
 
     public function testRunnerTriggeredPhpunitWarning(TestRunnerPhpunitWarningTriggered $event): void
     {
-        $this->testRunnerTriggeredWarningEvents[] = $event;
+        if (isset($this->testRunnerTriggeredWarningEvents[$event->message()])) {
+            return;
+        }
+
+        $this->testRunnerTriggeredWarningEvents[$event->message()] = $event;
     }
 
     public function testRunnerTriggeredIssueDeprecation(TestRunnerIssueDeprecationTriggered $event): void

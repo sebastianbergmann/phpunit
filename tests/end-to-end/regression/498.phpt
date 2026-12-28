@@ -19,8 +19,9 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\Issue498Test::shouldBeFalse
 The data provider PHPUnit\TestFixture\Issue498Test::shouldBeFalseDataProvider specified for PHPUnit\TestFixture\Issue498Test::shouldBeFalse is invalid
-Can't create the data
+Exception: Can't create the data
+%sIssue498Test.php:30
 
-%s:%d
+%sIssue498Test.php:44
 
 No tests executed!

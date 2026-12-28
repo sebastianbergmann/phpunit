@@ -17,7 +17,8 @@ Event Facade Sealed
 Data Provider Method Finished for PHPUnit\TestFixture\DataProvider\ClosureGeneratorThrowsExceptionTest::testOne:
 Test Triggered PHPUnit Error (PHPUnit\TestFixture\DataProvider\ClosureGeneratorThrowsExceptionTest::testOne)
 The data provider specified for PHPUnit\TestFixture\DataProvider\ClosureGeneratorThrowsExceptionTest::testOne is invalid
-generator failed
+RuntimeException: generator failed
+%sClosureGeneratorThrowsExceptionTest.php:23
 Test Suite Loaded (1 test)
 Test Runner Started
 Test Suite Sorted

@@ -26,9 +26,10 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\Issue765Test::testDependent
 The data provider PHPUnit\TestFixture\Issue765Test::dependentProvider specified for PHPUnit\TestFixture\Issue765Test::testDependent is invalid
-<no message>
+Exception: <no message>
+%sIssue765Test.php:21
 
-%s:%d
+%sIssue765Test.php:31
 
 ERRORS!
 Tests: 1, Assertions: 1, Errors: 1.

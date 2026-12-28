@@ -18,9 +18,10 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\DataProvider\ThrowsExceptionTest::testOne
 The data provider PHPUnit\TestFixture\DataProvider\ThrowsExceptionTest::values specified for PHPUnit\TestFixture\DataProvider\ThrowsExceptionTest::testOne is invalid
-provider failed
+RuntimeException: provider failed
+%sThrowsExceptionTest.php:20
 
-%s:%d
+%sThrowsExceptionTest.php:24
 
 --
 

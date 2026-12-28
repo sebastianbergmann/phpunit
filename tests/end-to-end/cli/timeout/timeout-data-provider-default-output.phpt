@@ -26,6 +26,7 @@ There was 1 PHPUnit error:
 1) PHPUnit\TestFixture\Timeout\SlowDataProviderTest::testOne
 The data provider PHPUnit\TestFixture\Timeout\SlowDataProviderTest::provider specified for PHPUnit\TestFixture\Timeout\SlowDataProviderTest::testOne is invalid
 This data provider was aborted because the time limit of 1 second for the test run was exceeded
+%sSlowDataProviderTest.php:23
 
 %sSlowDataProviderTest.php:%d
 

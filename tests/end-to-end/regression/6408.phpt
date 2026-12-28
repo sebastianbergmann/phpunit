@@ -18,7 +18,9 @@ There was 1 PHPUnit error:
 
 1) PHPUnit\TestFixture\Issue6408\Issue6408Test::testFoo
 The data provider specified for PHPUnit\TestFixture\Issue6408\Issue6408Test::testFoo is invalid
-a users exception from data-provider context
+RuntimeException: a users exception from data-provider context
+%sIssue6408Test.php:25
+%sIssue6408Test.php:20
 
 %sIssue6408Test.php:%d
 
