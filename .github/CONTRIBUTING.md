@@ -141,6 +141,8 @@ Pull requests for bug fixes must be made for the oldest branch that is [supporte
 
 We are trying to keep backwards compatibility breaks in PHPUnit to an absolute minimum. Please take this into account when proposing changes.
 
+Please do not modify the ChangeLog in your pull request. The maintainers will take care of that.
+
 If an LLM-based coding assistant was involved in producing the proposed changes, please observe the rules in "Use of LLM-based coding assistants" above.
 
 Due to time constraints, we are not always able to respond as quickly as we would like. Please do not take delays personal and feel free to remind us if you feel that we forgot to respond.
