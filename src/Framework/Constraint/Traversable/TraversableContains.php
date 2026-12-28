@@ -10,7 +10,6 @@
 namespace PHPUnit\Framework\Constraint;
 
 use function is_array;
-use function sprintf;
 use PHPUnit\Util\Exporter;
 
 /**
@@ -41,11 +40,11 @@ abstract class TraversableContains extends Constraint
      */
     protected function failureDescription(mixed $other): string
     {
-        return sprintf(
-            '%s %s',
-            is_array($other) ? 'an array' : 'a traversable',
-            $this->toString(),
-        );
+        if (is_array($other)) {
+            return 'an array ' . $this->toString();
+        }
+
+        return 'a traversable ' . $this->toString();
     }
 
     protected function value(): mixed

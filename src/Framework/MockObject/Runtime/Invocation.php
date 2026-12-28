@@ -119,6 +119,12 @@ final readonly class Invocation implements SelfDescribing
 
     public function toString(): string
     {
+        $returnType = '';
+
+        if ($this->returnType !== '') {
+            $returnType = ': ' . $this->returnType;
+        }
+
         return sprintf(
             '%s::%s(%s)%s',
             $this->className,
@@ -130,7 +136,7 @@ final readonly class Invocation implements SelfDescribing
                     $this->parameters,
                 ),
             ),
-            $this->returnType !== '' ? sprintf(': %s', $this->returnType) : '',
+            $returnType,
         );
     }
 

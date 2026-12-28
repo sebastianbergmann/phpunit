@@ -1607,9 +1607,15 @@ abstract class TestCase extends Assert implements Reorderable, SelfDescribing, T
         $message = 'This test has an invalid dependency';
 
         if ($dependency !== null) {
+            if ($dependency->targetIsClass()) {
+                $target = $dependency->getTargetClassName();
+            } else {
+                $target = $dependency->getTarget();
+            }
+
             $message = sprintf(
                 'This test depends on "%s" which does not exist',
-                $dependency->targetIsClass() ? $dependency->getTargetClassName() : $dependency->getTarget(),
+                $target,
             );
         }
 

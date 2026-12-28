@@ -82,12 +82,14 @@ final class InvocationStubberImplementation implements InvocationStubber
         }
 
         if (is_string($constraint)) {
-            $this->configurableMethodNames ??= array_flip(
-                array_map(
-                    static fn (ConfigurableMethod $configurable) => strtolower($configurable->name()),
-                    $this->configurableMethods,
-                ),
-            );
+            if ($this->configurableMethodNames === null) {
+                $this->configurableMethodNames = array_flip(
+                    array_map(
+                        static fn (ConfigurableMethod $configurable) => strtolower($configurable->name()),
+                        $this->configurableMethods,
+                    ),
+                );
+            }
 
             if (!array_key_exists(strtolower($constraint), $this->configurableMethodNames)) {
                 throw new MethodCannotBeConfiguredException($constraint);
@@ -176,9 +178,11 @@ final class InvocationStubberImplementation implements InvocationStubber
         if (count($nextValues) === 0) {
             $this->ensureTypeOfReturnValues([$value]);
 
-            $stub = $value instanceof Stub ? $value : new ReturnStub($value);
+            if ($value instanceof Stub) {
+                return $this->will($value);
+            }
 
-            return $this->will($stub);
+            return $this->will(new ReturnStub($value));
         }
 
         $values = array_merge([$value], $nextValues);

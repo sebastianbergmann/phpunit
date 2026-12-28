@@ -157,7 +157,11 @@ final class Color
 
     public static function visualizeWhitespace(string $buffer, bool $visualizeEOL = false): string
     {
-        $replaceMap = $visualizeEOL ? self::WHITESPACE_EOL_MAP : self::WHITESPACE_MAP;
+        if ($visualizeEOL) {
+            $replaceMap = self::WHITESPACE_EOL_MAP;
+        } else {
+            $replaceMap = self::WHITESPACE_MAP;
+        }
 
         return preg_replace_callback(
             '/\s+/',

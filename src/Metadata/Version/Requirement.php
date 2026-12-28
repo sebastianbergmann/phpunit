@@ -41,11 +41,15 @@ abstract readonly class Requirement
             );
         } catch (UnsupportedVersionConstraintException) {
             if (preg_match(self::VERSION_COMPARISON, $versionRequirement, $matches) > 0) {
+                $operator = '>=';
+
+                if ($matches['operator'] !== '') {
+                    $operator = $matches['operator'];
+                }
+
                 return new ComparisonRequirement(
                     $matches['version'],
-                    new VersionComparisonOperator(
-                        $matches['operator'] !== '' ? $matches['operator'] : '>=',
-                    ),
+                    new VersionComparisonOperator($operator),
                 );
             }
         }

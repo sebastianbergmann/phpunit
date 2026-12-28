@@ -28,7 +28,11 @@ final class IsAnything extends Constraint
      */
     public function evaluate(mixed $other, string $description = '', bool $returnResult = false): ?bool
     {
-        return $returnResult ? true : null;
+        if ($returnResult) {
+            return true;
+        }
+
+        return null;
     }
 
     /**

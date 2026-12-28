@@ -616,10 +616,22 @@ final readonly class Loader
                 continue;
             }
 
+            $prefix = '';
+
+            if ($directoryNode->hasAttribute('prefix')) {
+                $prefix = $directoryNode->getAttribute('prefix');
+            }
+
+            $suffix = '.php';
+
+            if ($directoryNode->hasAttribute('suffix')) {
+                $suffix = $directoryNode->getAttribute('suffix');
+            }
+
             $directories[] = new FilterDirectory(
                 $this->toAbsolutePath($filename, $directoryPath),
-                $directoryNode->hasAttribute('prefix') ? $directoryNode->getAttribute('prefix') : '',
-                $directoryNode->hasAttribute('suffix') ? $directoryNode->getAttribute('suffix') : '.php',
+                $prefix,
+                $suffix,
             );
         }
 

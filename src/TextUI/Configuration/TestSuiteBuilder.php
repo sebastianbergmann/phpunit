@@ -68,15 +68,27 @@ final readonly class TestSuiteBuilder
         }
 
         if (!isset($testSuite)) {
-            $xmlConfigurationFile = $configuration->hasConfigurationFile() ? $configuration->configurationFile() : 'Root Test Suite';
+            $xmlConfigurationFile = 'Root Test Suite';
+
+            if ($configuration->hasConfigurationFile()) {
+                $xmlConfigurationFile = $configuration->configurationFile();
+            }
 
             assert($xmlConfigurationFile !== '');
+
+            $includeTestSuites = [];
+            $excludeTestSuites = [];
+
+            if (!$configuration->ignoreTestSelectionInXmlConfiguration()) {
+                $includeTestSuites = $configuration->includeTestSuites();
+                $excludeTestSuites = $configuration->excludeTestSuites();
+            }
 
             $testSuite = (new TestSuiteMapper)->map(
                 $xmlConfigurationFile,
                 $configuration->testSuite(),
-                $configuration->ignoreTestSelectionInXmlConfiguration() ? [] : $configuration->includeTestSuites(),
-                $configuration->ignoreTestSelectionInXmlConfiguration() ? [] : $configuration->excludeTestSuites(),
+                $includeTestSuites,
+                $excludeTestSuites,
             );
         }
 

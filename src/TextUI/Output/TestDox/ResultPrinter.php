@@ -392,7 +392,14 @@ final readonly class ResultPrinter
         return implode(
             PHP_EOL,
             array_map(
-                static fn (string $line) => '   ' . $prefix . ($line !== '' ? ' ' . $line : ''),
+                static function (string $line) use ($prefix): string
+                {
+                    if ($line === '') {
+                        return '   ' . $prefix;
+                    }
+
+                    return '   ' . $prefix . ' ' . $line;
+                },
                 $lines,
             ),
         );

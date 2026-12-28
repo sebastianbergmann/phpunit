@@ -115,11 +115,17 @@ final class SummaryPrinter
     private function printCountString(int $count, string $name, string $color, bool $always = false): void
     {
         if ($always || $count > 0) {
+            $separator = '';
+
+            if ($this->countPrinted) {
+                $separator = ', ';
+            }
+
             $this->printWithColor(
                 $color,
                 sprintf(
                     '%s%s: %d',
-                    $this->countPrinted ? ', ' : '',
+                    $separator,
                     $name,
                     $count,
                 ),

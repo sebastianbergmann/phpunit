@@ -87,6 +87,12 @@ final readonly class Renderer
             $bootstrap = ConfigurationRegistry::get()->bootstrap();
         }
 
+        if ($pathCoverage) {
+            $driverMethod = 'forLineAndPathCoverage';
+        } else {
+            $driverMethod = 'forLineCoverage';
+        }
+
         $template->setVar(
             [
                 'bootstrap'                  => $bootstrap,
@@ -94,7 +100,7 @@ final readonly class Renderer
                 'phar'                       => $phar,
                 'job'                        => $files['job'],
                 'coverageFile'               => $files['coverage'],
-                'driverMethod'               => $pathCoverage ? 'forLineAndPathCoverage' : 'forLineCoverage',
+                'driverMethod'               => $driverMethod,
                 'codeCoverageCacheDirectory' => $codeCoverageCacheDirectory,
             ],
         );

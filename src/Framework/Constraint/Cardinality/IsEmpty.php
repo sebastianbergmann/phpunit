@@ -55,11 +55,16 @@ final class IsEmpty extends Constraint
      */
     protected function failureDescription(mixed $other): string
     {
-        $type = gettype($other);
+        $type    = gettype($other);
+        $article = 'a';
+
+        if (str_starts_with($type, 'a') || str_starts_with($type, 'o')) {
+            $article = 'an';
+        }
 
         return sprintf(
             '%s %s %s',
-            str_starts_with($type, 'a') || str_starts_with($type, 'o') ? 'an' : 'a',
+            $article,
             $type,
             $this->toString(),
         );

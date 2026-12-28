@@ -735,7 +735,7 @@ final readonly class Application
             $message,
         );
 
-        $first = true;
+        $label = 'Location';
 
         if ($t->getPrevious() !== null) {
             $t = $t->getPrevious();
@@ -745,7 +745,7 @@ final readonly class Application
             printf(
                 '%s%s: %s:%d%s%s%s%s',
                 PHP_EOL,
-                $first ? 'Location' : 'Caused by',
+                $label,
                 $t->getFile(),
                 $t->getLine(),
                 PHP_EOL,
@@ -754,7 +754,7 @@ final readonly class Application
                 PHP_EOL,
             );
 
-            $first = false;
+            $label = 'Caused by';
         } while ($t = $t->getPrevious());
 
         exit(Result::CRASH);

@@ -124,7 +124,11 @@ final class SeparateProcessTestRunner
             }
         }
 
-        $coverage = CodeCoverage::instance()->isActive() ? 'true' : 'false';
+        if (CodeCoverage::instance()->isActive()) {
+            $coverage = 'true';
+        } else {
+            $coverage = 'false';
+        }
 
         if (defined('PHPUNIT_COMPOSER_INSTALL')) {
             $composerAutoload = var_export(PHPUNIT_COMPOSER_INSTALL, true);

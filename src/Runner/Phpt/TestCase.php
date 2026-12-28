@@ -223,6 +223,12 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                     $diff = $e->getMessage();
                 }
 
+                $comparisonDiff = '';
+
+                if ($comparisonFailure !== null) {
+                    $comparisonDiff = $diff;
+                }
+
                 $hint    = $this->locationHintFromDiff($diff, $sections);
                 $trace   = array_merge($hint, debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS));
                 $failure = new PhptAssertionFailedError(
@@ -231,7 +237,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                     (string) $trace[0]['file'],
                     (int) $trace[0]['line'],
                     $trace,
-                    $comparisonFailure !== null ? $diff : '',
+                    $comparisonDiff,
                 );
             }
 
@@ -341,7 +347,11 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         foreach ($assertions as $sectionName => $sectionAssertion) {
             if (isset($sections[$sectionName])) {
                 $sectionContent = preg_replace('/\r\n/', "\n", trim($sections[$sectionName]));
-                $expected       = $sectionName === 'EXPECTREGEX' ? "/{$sectionContent}/" : $sectionContent;
+                $expected       = $sectionContent;
+
+                if ($sectionName === 'EXPECTREGEX') {
+                    $expected = "/{$sectionContent}/";
+                }
 
                 /** @phpstan-ignore staticMethod.dynamicName */
                 Assert::$sectionAssertion($expected, $actual);
