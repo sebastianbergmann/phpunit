@@ -163,10 +163,24 @@ Please understand that we will not accept a pull request when its changes violat
 
 ## Static Analysis
 
-This project comes with a configuration file (located at `/phpstan.neon` in the repository) and an executable for [PHPStan](https://phpstan.org/) (located at `/tools/phpstan` in the repository) that you can use to perform static analysis:
+This project comes with configuration files and an executable for [PHPStan](https://phpstan.org/) (located at `/tools/phpstan` in the repository) that you can use to perform static analysis.
+
+Analyse PHPUnit's own code (configured in `/phpstan.neon`):
 
 ```bash
-$ ./tools/phpstan
+$ ./tools/phpstan analyse -c phpstan.neon
+```
+
+Analyse PHPUnit's unit tests (configured in `/phpstan-tests.neon`):
+
+```bash
+$ ./tools/phpstan analyse -c phpstan-tests.neon
+```
+
+Analyse the tests for the types that PHPStan infers from PHPUnit's assertions (configured in `/phpstan-static-analysis.neon`):
+
+```bash
+$ ./tools/phpstan analyse -c phpstan-static-analysis.neon
 ```
 
 
