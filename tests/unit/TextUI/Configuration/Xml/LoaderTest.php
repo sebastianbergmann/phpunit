@@ -126,6 +126,39 @@ final class LoaderTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function configurationThatContainsPhpCodeProvider(): array
+    {
+        return [
+            'processing instruction'                         => ['<phpunit><?php print 1; ?></phpunit>'],
+            'processing instruction, uppercase'              => ['<phpunit><?PHP print 1; ?></phpunit>'],
+            'processing instruction, short opening tag'      => ['<phpunit><?print 1; ?></phpunit>'],
+            'processing instruction before the root element' => ['<?php print 1; ?><phpunit/>'],
+            'processing instruction after the root element'  => ['<phpunit/><?php print 1; ?>'],
+            'comment'                                        => ['<phpunit><!-- <?php print 1; ?> --></phpunit>'],
+            'comment, opening tag with echo'                 => ['<phpunit><!-- <?= 1 ?> --></phpunit>'],
+            'comment, short opening tag'                     => ['<phpunit><!-- <? print 1; ?> --></phpunit>'],
+            'CDATA section'                                  => ['<phpunit><testsuites><testsuite name="default"><file><![CDATA[<?php print 1; ?>]]></file></testsuite></testsuites></phpunit>'],
+            'entity declaration'                             => ['<!DOCTYPE phpunit [<!ENTITY example "<?php print 1; ?>">]><phpunit/>'],
+            'after an XML declaration'                       => ['<?xml version="1.0" encoding="UTF-8"?><phpunit><?php print 1; ?></phpunit>'],
+        ];
+    }
+
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string}>
+     */
+    public static function configurationThatDoesNotContainPhpCodeProvider(): array
+    {
+        return [
+            'XML declaration'                       => ['<?xml version="1.0" encoding="UTF-8"?><phpunit/>'],
+            'xml-model processing instruction'      => ['<?xml version="1.0" encoding="UTF-8"?><?xml-model href="phpunit.xsd"?><phpunit/>'],
+            'xml-stylesheet processing instruction' => ['<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="phpunit.xsl"?><phpunit/>'],
+            'escaped opening tag'                   => ['<phpunit><php><const name="example" value="&lt;?php print 1; ?&gt;"/></php></phpunit>'],
+        ];
+    }
+
     public function testExceptionIsThrownForNotExistingConfigurationFile(): void
     {
         $this->expectException(Exception::class);
@@ -141,6 +174,38 @@ final class LoaderTest extends TestCase
 
         /* @noinspection UnusedFunctionResultInspection */
         $this->configuration('configuration_invalid_root_element.xml');
+    }
+
+    #[DataProvider('configurationThatContainsPhpCodeProvider')]
+    public function testExceptionIsThrownForConfigurationFileThatContainsPhpCode(string $xml): void
+    {
+        $filename = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit.' . uniqid('', true) . '.xml';
+
+        file_put_contents($filename, $xml);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessageIsOrContains('contains PHP code, which is not permitted');
+
+        try {
+            /* @noinspection UnusedFunctionResultInspection */
+            new Loader($this->createStub(Emitter::class))->load($filename);
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    #[DataProvider('configurationThatDoesNotContainPhpCodeProvider')]
+    public function testConfigurationFileThatDoesNotContainPhpCodeIsLoaded(string $xml): void
+    {
+        $filename = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'phpunit.' . uniqid('', true) . '.xml';
+
+        file_put_contents($filename, $xml);
+
+        try {
+            $this->assertFalse(new Loader($this->createStub(Emitter::class))->load($filename)->hasValidationErrors());
+        } finally {
+            unlink($filename);
+        }
     }
 
     public function testShouldReadColorsWhenTrueInConfigurationFile(): void

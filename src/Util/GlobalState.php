@@ -196,8 +196,10 @@ final readonly class GlobalState
 
         if (isset($constants['user'])) {
             foreach ($constants['user'] as $name => $value) {
+                $name = self::exportVariable($name);
+
                 $result .= sprintf(
-                    'if (!defined(\'%s\')) define(\'%s\', %s);' . "\n",
+                    'if (!defined(%s)) define(%s, %s);' . "\n",
                     $name,
                     $name,
                     self::exportVariable($value),
@@ -220,7 +222,7 @@ final readonly class GlobalState
                         continue;
                     }
 
-                    $name = sprintf('$GLOBALS[\'%s\'][\'%s\']', $superGlobalArray, $key);
+                    $name = sprintf('$GLOBALS[\'%s\'][%s]', $superGlobalArray, self::exportVariable($key));
 
                     if ($value instanceof Closure) {
                         $skippedGlobals[] = ['name' => $name, 'reason' => 'is a Closure'];
@@ -230,9 +232,8 @@ final readonly class GlobalState
 
                     try {
                         $result .= sprintf(
-                            '$GLOBALS[\'%s\'][\'%s\'] = %s;' . "\n",
-                            $superGlobalArray,
-                            $key,
+                            '%s = %s;' . "\n",
+                            $name,
                             self::exportVariable($value),
                         );
                     } catch (Throwable) {
@@ -250,7 +251,7 @@ final readonly class GlobalState
                 continue;
             }
 
-            $name = sprintf('$GLOBALS[\'%s\']', $key);
+            $name = sprintf('$GLOBALS[%s]', self::exportVariable($key));
 
             if ($value instanceof Closure) {
                 $skippedGlobals[] = ['name' => $name, 'reason' => 'is a Closure'];
@@ -260,8 +261,8 @@ final readonly class GlobalState
 
             try {
                 $result .= sprintf(
-                    '$GLOBALS[\'%s\'] = %s;' . "\n",
-                    $key,
+                    '%s = %s;' . "\n",
+                    $name,
                     self::exportVariable($value),
                 );
             } catch (Throwable) {

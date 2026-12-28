@@ -48,6 +48,18 @@ final class ValidateConfigurationCommandTest extends TestCase
         );
     }
 
+    public function testFailsForConfigurationFileThatContainsPhpCode(): void
+    {
+        $command = new ValidateConfigurationCommand(
+            __DIR__ . '/../../../../end-to-end/_files/configuration-with-php-code/phpunit.xml',
+        );
+
+        $result = $command->execute();
+
+        $this->assertSame(Result::FAILURE, $result->shellExitCode());
+        $this->assertStringContainsString('contains PHP code, which is not permitted', $result->output());
+    }
+
     public function testFailsForNonExistentConfigurationFile(): void
     {
         $command = new ValidateConfigurationCommand(

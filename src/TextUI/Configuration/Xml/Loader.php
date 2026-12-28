@@ -136,6 +136,15 @@ final readonly class Loader
 
         assert($configurationFileRealpath !== false && $configurationFileRealpath !== '');
 
+        if ((new PhpCodeDetector)->containsPhpCode($configurationFileRealpath)) {
+            throw new Exception(
+                sprintf(
+                    'XML configuration file %s contains PHP code, which is not permitted',
+                    $configurationFileRealpath,
+                ),
+            );
+        }
+
         $validationResult = (new Validator)->validate($document, $xsdFilename);
 
         if ($validationResult->hasValidationErrors()) {
