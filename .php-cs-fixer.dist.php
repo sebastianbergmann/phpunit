@@ -353,8 +353,8 @@ $config->setFinder($finder)
         'switch_case_space' => true,
         'switch_continue_to_break' => true,
         'ternary_operator_spaces' => true,
-        'ternary_to_elvis_operator' => true,
-        'ternary_to_null_coalescing' => true,
+        'ternary_to_elvis_operator' => false,
+        'ternary_to_null_coalescing' => false,
         'trailing_comma_in_multiline' => [
             'elements' => [
                 'arguments',
