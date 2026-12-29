@@ -480,7 +480,7 @@ jobs:
     name: Code Coverage
 
     needs:
-      - unit-tests
+      - end-to-end-tests
 
     runs-on: ubuntu-latest
     timeout-minutes: 40
