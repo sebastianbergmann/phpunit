@@ -37,7 +37,7 @@
         "ext-xmlwriter": "*",
         "phar-io/manifest": "^2.0.4",
         "phar-io/version": "^3.2.1",
-        "phpunit/php-code-coverage": "^14.7.2",
+        "phpunit/php-code-coverage": "^14.7.3",
         "phpunit/php-file-iterator": "^7.0.2",
         "phpunit/php-invoker": "^7.0.0",
         "phpunit/php-text-template": "^6.0.1",
@@ -55,7 +55,7 @@
         "sebastian/type": "^7.0.2",
         "sebastian/version": "^7.1.0",
         "sebastian/version-requirement": "^1.0.0",
-        "staabm/side-effects-detector": "^1.0.5"
+        "staabm/side-effects-detector": "^1.0.6"
     },
     "config": {
         "platform": {
