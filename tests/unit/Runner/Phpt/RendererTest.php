@@ -13,6 +13,7 @@ use function file_exists;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
+use function var_export;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Small;
@@ -68,7 +69,7 @@ final class RendererTest extends TestCase
 
         $this->assertStringEqualsFile($files['job'], '<?php echo 1;');
         $this->assertStringContainsString('CodeCoverageBootstrapper::bootstrap(null, false, false, $__phpunit_configuration)', $job);
-        $this->assertStringContainsString($files['coverage'], $job);
+        $this->assertStringContainsString(var_export($files['coverage'], true), $job);
     }
 
     public function testRenderForCoverageWithBranchCoverage(): void
