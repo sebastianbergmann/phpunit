@@ -99,11 +99,12 @@ use Throwable;
  * As in a test run, the random number generators whose state is global to
  * the process, the one that mt_rand() uses, for instance, are seeded before
  * each example when a random seed is passed while PHPUnit is booted, or when
- * the configuration file configures a random execution order, for which
- * PHPUnit chooses a random seed itself. The seed for an example is derived
- * from the random seed and the property, so that the example gets the same
- * random numbers in every process that is booted with the same random seed.
- * randomSeed() tells which random seed is used.
+ * the configuration file configures that they are reseeded, which is the
+ * default for a random execution order: PHPUnit then chooses a random seed
+ * itself. The seed for an example is derived from the random seed and the
+ * property, so that the example gets the same random numbers in every process
+ * that is booted with the same random seed. randomSeed() tells which random
+ * seed is used.
  *
  * An example is run with its full lifecycle, from the hook methods that are
  * called before the property to the ones that are called after it, and with
@@ -427,11 +428,10 @@ final class PropertyRunner
         }
 
         // the random seed is null when the random number generators are not
-        // seeded, as the one that PHPUnit chose then has no effect on the
-        // examples
+        // seeded before each example, as it then has no effect on the examples
         $randomSeed = null;
 
-        if ($configuration->seedRandomNumberGenerators()) {
+        if ($configuration->reseedRandomNumberGenerators()) {
             $randomSeed = $configuration->randomSeed();
         }
 
@@ -541,8 +541,9 @@ final class PropertyRunner
      * The random seed with which the random number generators are seeded
      * before each example: the one that was passed while PHPUnit was booted,
      * or the one that PHPUnit chose because the configuration file configures
-     * a random execution order. Booting PHPUnit in another process with it
-     * seeds them in the same way there. Null when they are not seeded.
+     * that they are reseeded, which is the default for a random execution
+     * order. Booting PHPUnit in another process with it seeds them in the same
+     * way there. Null when they are not seeded before each example.
      *
      * @return ?positive-int
      */

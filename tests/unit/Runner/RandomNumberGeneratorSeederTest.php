@@ -106,6 +106,35 @@ final class RandomNumberGeneratorSeederTest extends TestCase
         $this->assertSame($expected, gmp_strval(gmp_random_bits(64)));
     }
 
+    public function testSeedsMt19937OnlyWithSeedOfTestRunWhenRandomNumberGeneratorsAreNotReseeded(): void
+    {
+        $seeder = new RandomNumberGeneratorSeeder($this->configuration(['--random-seed', '1234', '--do-not-reseed-random-number-generators']));
+
+        $seeder->seed();
+        $seeder->seedFor('id');
+
+        $actual = mt_rand();
+
+        mt_srand(1234);
+
+        $this->assertSame(mt_rand(), $actual);
+    }
+
+    #[RequiresPhpExtension('gmp')]
+    public function testSeedsRandomNumberGeneratorOfGmpExtensionOnlyWithSeedOfTestRunWhenRandomNumberGeneratorsAreNotReseeded(): void
+    {
+        $seeder = new RandomNumberGeneratorSeeder($this->configuration(['--random-seed', '1234', '--do-not-reseed-random-number-generators']));
+
+        $seeder->seed();
+        $seeder->seedFor('id');
+
+        $actual = gmp_strval(gmp_random_bits(64));
+
+        gmp_random_seed(1234);
+
+        $this->assertSame(gmp_strval(gmp_random_bits(64)), $actual);
+    }
+
     public function testDoesNotSeedWhenRandomNumberGeneratorsAreNotSeeded(): void
     {
         $seeder = new RandomNumberGeneratorSeeder($this->configuration([]));

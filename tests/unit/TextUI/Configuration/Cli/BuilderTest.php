@@ -3363,6 +3363,48 @@ final class BuilderTest extends TestCase
         $configuration->randomSeed();
     }
 
+    #[TestDox('--reseed-random-number-generators')]
+    public function testReseedRandomNumberGenerators(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--reseed-random-number-generators']);
+
+        $this->assertTrue($configuration->hasReseedRandomNumberGenerators());
+        $this->assertTrue($configuration->reseedRandomNumberGenerators());
+    }
+
+    #[TestDox('--do-not-reseed-random-number-generators')]
+    public function testDoNotReseedRandomNumberGenerators(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters(['--do-not-reseed-random-number-generators']);
+
+        $this->assertTrue($configuration->hasReseedRandomNumberGenerators());
+        $this->assertFalse($configuration->reseedRandomNumberGenerators());
+    }
+
+    public function testReseedRandomNumberGeneratorsMayNotBeConfigured(): void
+    {
+        $configuration = new Builder($this->createStub(Emitter::class))->fromParameters([]);
+
+        $this->assertFalse($configuration->hasReseedRandomNumberGenerators());
+
+        $this->expectException(Exception::class);
+
+        $configuration->reseedRandomNumberGenerators();
+    }
+
+    #[TestDox('--reseed-random-number-generators and --do-not-reseed-random-number-generators cannot be used together')]
+    public function testReseedRandomNumberGeneratorsConflictsWithDoNotReseedRandomNumberGenerators(): void
+    {
+        $emitter = $this->createMock(Emitter::class);
+
+        $emitter
+            ->expects($this->once())
+            ->method('testRunnerTriggeredPhpunitWarning')
+            ->with('Options --reseed-random-number-generators and --do-not-reseed-random-number-generators cannot be used together');
+
+        new Builder($emitter)->fromParameters(['--reseed-random-number-generators', '--do-not-reseed-random-number-generators']);
+    }
+
     #[TestDox('--random-seed with a value that is not a positive integer is ignored')]
     public function testRandomSeedIsIgnoredWhenValueIsNotAPositiveInteger(): void
     {

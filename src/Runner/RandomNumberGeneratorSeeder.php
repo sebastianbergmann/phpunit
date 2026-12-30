@@ -69,10 +69,13 @@ final readonly class RandomNumberGeneratorSeeder
      * seed of the test run and the given ID, so that what is run for this ID
      * gets the same random numbers regardless of filtering, execution order,
      * process isolation, and what was run before it.
+     *
+     * Does nothing when the random number generators are only seeded once, with
+     * the seed of the test run.
      */
     public function seedFor(string $id): void
     {
-        if (!$this->configuration->seedRandomNumberGenerators()) {
+        if (!$this->configuration->reseedRandomNumberGenerators()) {
             return;
         }
 

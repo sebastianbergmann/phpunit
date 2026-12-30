@@ -194,6 +194,7 @@ final readonly class DefaultConfiguration extends Configuration
                 false,
                 false,
                 0,
+                null,
             ),
             TestSuiteCollection::fromArray([]),
             new PropertyBasedTesting(

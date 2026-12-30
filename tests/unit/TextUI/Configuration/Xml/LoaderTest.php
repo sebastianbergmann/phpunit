@@ -659,6 +659,33 @@ final class LoaderTest extends TestCase
         );
     }
 
+    public function testReseedingOfRandomNumberGeneratorsCanBeEnabled(): void
+    {
+        $phpunit = $this->configuration('configuration_reseed_random_number_generators.xml')->phpunit();
+
+        $this->assertTrue($phpunit->hasReseedRandomNumberGenerators());
+        $this->assertTrue($phpunit->reseedRandomNumberGenerators());
+    }
+
+    public function testReseedingOfRandomNumberGeneratorsCanBeDisabled(): void
+    {
+        $phpunit = $this->configuration('configuration_do_not_reseed_random_number_generators.xml')->phpunit();
+
+        $this->assertTrue($phpunit->hasReseedRandomNumberGenerators());
+        $this->assertFalse($phpunit->reseedRandomNumberGenerators());
+    }
+
+    public function testReseedingOfRandomNumberGeneratorsMayNotBeConfigured(): void
+    {
+        $phpunit = $this->configuration('configuration_empty.xml')->phpunit();
+
+        $this->assertFalse($phpunit->hasReseedRandomNumberGenerators());
+
+        $this->expectException(Exception::class);
+
+        $phpunit->reseedRandomNumberGenerators();
+    }
+
     public function testBackupOfStaticPropertiesCanBeEnabled(): void
     {
         $this->assertTrue(

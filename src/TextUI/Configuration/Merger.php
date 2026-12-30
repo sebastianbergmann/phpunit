@@ -1133,13 +1133,11 @@ final readonly class Merger
 
         $excludeGroups = array_diff($excludeGroups, $groups);
 
-        $seedRandomNumberGenerators = in_array(Order::Random, $executionOrder, true);
-
-        $randomSeed = null;
+        $testsAreRunInRandomOrder = in_array(Order::Random, $executionOrder, true);
+        $randomSeed               = null;
 
         if ($cliConfiguration->hasRandomSeed()) {
-            $randomSeed                 = $cliConfiguration->randomSeed();
-            $seedRandomNumberGenerators = true;
+            $randomSeed = $cliConfiguration->randomSeed();
         } elseif ($cliConfiguration->randomSeedFromGitCommit()) {
             $randomSeed = RandomSeedFromGitCommit::seed();
 
@@ -1147,14 +1145,31 @@ final readonly class Merger
                 $this->emitter->testRunnerTriggeredPhpunitWarning(
                     'Option "--random-seed-from-git-commit" ignored because the Git commit that is checked out in the working directory cannot be determined',
                 );
-            } else {
-                $seedRandomNumberGenerators = true;
             }
         }
+
+        $randomSeedIsConfigured = $randomSeed !== null;
 
         if ($randomSeed === null) {
             $randomSeed = time();
         }
+
+        // Asking for a random seed on the command line is asking for a test
+        // run that can be reproduced, for instance by running a test on its
+        // own, so it takes precedence over the XML configuration file
+        if ($cliConfiguration->hasReseedRandomNumberGenerators()) {
+            $reseedRandomNumberGenerators = $cliConfiguration->reseedRandomNumberGenerators();
+        } elseif ($randomSeedIsConfigured) {
+            $reseedRandomNumberGenerators = true;
+        } elseif ($xmlConfiguration->phpunit()->hasReseedRandomNumberGenerators()) {
+            $reseedRandomNumberGenerators = $xmlConfiguration->phpunit()->reseedRandomNumberGenerators();
+        } else {
+            $reseedRandomNumberGenerators = $testsAreRunInRandomOrder;
+        }
+
+        $seedRandomNumberGenerators = $testsAreRunInRandomOrder ||
+                                      $randomSeedIsConfigured ||
+                                      $reseedRandomNumberGenerators;
 
         if ($cliConfiguration->hasPropertyExamples()) {
             $propertyExamples = $cliConfiguration->propertyExamples();
@@ -1619,6 +1634,7 @@ final readonly class Merger
             $excludeGroups,
             $randomSeed,
             $seedRandomNumberGenerators,
+            $reseedRandomNumberGenerators,
             $repeat,
             $retry,
             $timeout,
