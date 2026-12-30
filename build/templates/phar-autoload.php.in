@@ -88,6 +88,26 @@ spl_autoload_register(
 
         if (isset($classes[$class])) {
             require_once 'phar://___PHAR___' . $classes[$class];
+
+            return;
+        }
+
+        // The names of these classes are prefixed in the PHAR, but a custom comparator has to use them.
+        // The aliases must not be declared before they are needed: a project that is tested can have
+        // its own copy of sebastian/comparator, which Composer's autoloader then loads first.
+        $aliases = [
+            'SebastianBergmann\\Comparator\\Comparator',
+            'SebastianBergmann\\Comparator\\ComparisonFailure',
+        ];
+
+        if (in_array($class, $aliases, true)) {
+            class_alias('PHPUnitPHAR\\' . $class, $class);
+
+            // PHP does not load the classes that are named in catch, instanceof, and type declarations.
+            // This is why the other aliases have to be declared as soon as one of them is needed.
+            foreach ($aliases as $alias) {
+                class_exists($alias);
+            }
         }
     },
     true,

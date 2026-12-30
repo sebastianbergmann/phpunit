@@ -2,6 +2,12 @@
 
 All notable changes of the PHPUnit 12.5 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [12.5.53] - 2026-MM-DD
+
+### Fixed
+
+* A custom comparator cannot be used with the PHAR of PHPUnit: `Class "SebastianBergmann\Comparator\Comparator" not found`
+
 ## [12.5.52] - 2026-12-29
 
 ### Changed
@@ -503,6 +509,7 @@ All notable changes of the PHPUnit 12.5 release series are documented in this fi
 * [#6380](https://github.com/sebastianbergmann/phpunit/pull/6380): Allow `Throwable` in `expectExceptionObject()`
 * A PHPUnit notice is now emitted for test methods that create a mock object but do not configure an expectation for it
 
+[12.5.53]: https://github.com/sebastianbergmann/phpunit/compare/12.5.52...12.5
 [12.5.52]: https://github.com/sebastianbergmann/phpunit/compare/12.5.51...12.5.52
 [12.5.51]: https://github.com/sebastianbergmann/phpunit/compare/12.5.50...12.5.51
 [12.5.50]: https://github.com/sebastianbergmann/phpunit/compare/12.5.49...12.5.50
