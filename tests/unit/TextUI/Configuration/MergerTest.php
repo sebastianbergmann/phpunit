@@ -84,6 +84,171 @@ final class MergerTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{0: non-empty-string, 1: list<string>, 2: bool, 3: bool}>
+     */
+    public static function reseedRandomNumberGeneratorsProvider(): array
+    {
+        return [
+            'default order, no random seed, nothing configured' => [
+                'configuration_empty.xml',
+                [],
+                false,
+                false,
+            ],
+            'default order, no random seed, enabled in XML configuration file' => [
+                'configuration_reseed_random_number_generators.xml',
+                [],
+                true,
+                true,
+            ],
+            'default order, no random seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                [],
+                false,
+                false,
+            ],
+            'default order, no random seed, enabled on command line' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--reseed-random-number-generators'],
+                true,
+                true,
+            ],
+            'default order, no random seed, disabled on command line' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--do-not-reseed-random-number-generators'],
+                false,
+                false,
+            ],
+            'default order, random seed, nothing configured' => [
+                'configuration_empty.xml',
+                ['--random-seed=1234'],
+                true,
+                true,
+            ],
+            'default order, random seed, enabled in XML configuration file' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--random-seed=1234'],
+                true,
+                true,
+            ],
+            'default order, random seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--random-seed=1234'],
+                true,
+                true,
+            ],
+            'default order, random seed, enabled on command line' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--random-seed=1234', '--reseed-random-number-generators'],
+                true,
+                true,
+            ],
+            'default order, random seed, disabled on command line' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--random-seed=1234', '--do-not-reseed-random-number-generators'],
+                true,
+                false,
+            ],
+            'random order, no random seed, nothing configured' => [
+                'configuration_empty.xml',
+                ['--order-by=random'],
+                true,
+                true,
+            ],
+            'random order, no random seed, enabled in XML configuration file' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--order-by=random'],
+                true,
+                true,
+            ],
+            'random order, no random seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random'],
+                true,
+                false,
+            ],
+            'random order, no random seed, enabled on command line' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random', '--reseed-random-number-generators'],
+                true,
+                true,
+            ],
+            'random order, no random seed, disabled on command line' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--order-by=random', '--do-not-reseed-random-number-generators'],
+                true,
+                false,
+            ],
+            'random order, random seed, nothing configured' => [
+                'configuration_empty.xml',
+                ['--order-by=random', '--random-seed=1234'],
+                true,
+                true,
+            ],
+            'random order, random seed, enabled in XML configuration file' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-seed=1234'],
+                true,
+                true,
+            ],
+            'random order, random seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-seed=1234'],
+                true,
+                true,
+            ],
+            'random order, random seed, enabled on command line' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-seed=1234', '--reseed-random-number-generators'],
+                true,
+                true,
+            ],
+            'random order, random seed, disabled on command line' => [
+                'configuration_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-seed=1234', '--do-not-reseed-random-number-generators'],
+                true,
+                false,
+            ],
+            'random order from XML configuration file' => [
+                'configuration_execution_order_random.xml',
+                [],
+                true,
+                true,
+            ],
+            'random order from XML configuration file, disabled on command line' => [
+                'configuration_execution_order_random.xml',
+                ['--do-not-reseed-random-number-generators'],
+                true,
+                false,
+            ],
+            'random order from XML configuration file is replaced on command line' => [
+                'configuration_execution_order_random.xml',
+                ['--order-by=default'],
+                false,
+                false,
+            ],
+            'random order combined with defects' => [
+                'configuration_empty.xml',
+                ['--order-by=random,defects'],
+                true,
+                true,
+            ],
+            'invalid random seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-seed=0'],
+                true,
+                false,
+            ],
+            '--random-order-seed, disabled in XML configuration file' => [
+                'configuration_do_not_reseed_random_number_generators.xml',
+                ['--order-by=random', '--random-order-seed=1234'],
+                true,
+                false,
+            ],
+        ];
+    }
+
     public function testNoLoggingShouldOnlyAffectXmlConfiguration(): void
     {
         $junitLog = uniqid('junit_log_');
@@ -475,6 +640,22 @@ final class MergerTest extends TestCase
         $mergedConfig = new Merger($this->createStub(Emitter::class))->merge($fromCli, $fromFile);
 
         $this->assertFalse($mergedConfig->seedRandomNumberGenerators());
+    }
+
+    /**
+     * @param non-empty-string $xmlConfigurationFile
+     * @param list<string>     $cliOptions
+     */
+    #[DataProvider('reseedRandomNumberGeneratorsProvider')]
+    public function testDeterminesWhetherRandomNumberGeneratorsAreSeededAndReseeded(string $xmlConfigurationFile, array $cliOptions, bool $seed, bool $reseed): void
+    {
+        $fromFile = new Loader($this->createStub(Emitter::class))->load(TEST_FILES_PATH . $xmlConfigurationFile);
+        $fromCli  = new Builder($this->createStub(Emitter::class))->fromParameters($cliOptions);
+
+        $mergedConfig = new Merger($this->createStub(Emitter::class))->merge($fromCli, $fromFile);
+
+        $this->assertSame($seed, $mergedConfig->seedRandomNumberGenerators());
+        $this->assertSame($reseed, $mergedConfig->reseedRandomNumberGenerators());
     }
 
     public function testRandomOrderSeedIsCarriedOverFromCliConfiguration(): void

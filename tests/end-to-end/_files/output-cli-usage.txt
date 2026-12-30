@@ -114,6 +114,9 @@ Execution:
   --ignore-dependencies                Do not reorder tests to resolve dependencies between them
   --random-order                       Alias for "--order-by random"
   --random-seed <N>                    Use the specified seed for PHP's Mt19937 random number generator (mt_rand(), rand(), shuffle(), ...) and for random test order
+  --reseed-random-number-generators    Seed random number generators again before each test, test class, and data provider (default when tests are run in random order or --random-seed is used)
+  --do-not-reseed-random-number-generators
+                                       Seed random number generators only once per test run, if at all
   --repeat <N>                         Run each test N times, stopping at the first failure
   --retry <N>                          Attempt each test up to N times, stopping at the first success
   --reverse-order                      Alias for "--order-by reverse"

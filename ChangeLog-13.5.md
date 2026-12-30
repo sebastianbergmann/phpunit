@@ -4,6 +4,10 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 
 ## [13.5.8] - 2026-MM-DD
 
+### Added
+
+* [#7307](https://github.com/sebastianbergmann/phpunit/issues/7307): `--reseed-random-number-generators` and `--do-not-reseed-random-number-generators` CLI options and `reseedRandomNumberGenerators` XML attribute to control whether the random number generators (Mt19937 and GMP) are seeded again before each test, each test class, and each data provider. The default does not change: they are when tests are run in random order or `--random-seed` is used
+
 ### Fixed
 
 * A custom comparator cannot be used with the PHAR of PHPUnit: `Class "SebastianBergmann\Comparator\Comparator" not found`

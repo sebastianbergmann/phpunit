@@ -1256,6 +1256,12 @@ final readonly class Loader
             $shortenArraysForExportThreshold = 0;
         }
 
+        $reseedRandomNumberGenerators = null;
+
+        if ($documentElement->hasAttribute('reseedRandomNumberGenerators')) {
+            $reseedRandomNumberGenerators = $this->parseBooleanAttribute($documentElement, 'reseedRandomNumberGenerators', false);
+        }
+
         return new PHPUnit(
             $cacheDirectory,
             $this->parseRecordTestRunHistoryAttribute($documentElement),
@@ -1342,6 +1348,7 @@ final readonly class Loader
             $this->parseNonNegativeIntegerAttribute($documentElement, 'triggeringTestsLimit', 0),
             $this->parseBooleanAttribute($documentElement, 'warnWhenPhpIsNotConfiguredForDevelopment', false),
             $this->parseBooleanAttribute($documentElement, 'cacheTestIndex', false),
+            $reseedRandomNumberGenerators,
         );
     }
 

@@ -193,6 +193,13 @@
                                        random number generator (mt_rand(),
                                        rand(), shuffle(), ...) and for random
                                        test order
+  [32m--reseed-random-number-generators   [0m Seed random number generators again
+                                       before each test, test class, and data
+                                       provider (default when tests are run in
+                                       random order or --random-seed is used)
+  [32m--do-not-reseed-random-number-generators[0m
+                                       Seed random number generators only once
+                                       per test run, if at all
   [32m--repeat [36m<N>[0m                        [0m Run each test N times, stopping at the
                                        first failure
   [32m--retry [36m<N>[0m                         [0m Attempt each test up to N times,

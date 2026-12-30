@@ -131,6 +131,8 @@ final class Builder
         'random-order',
         'random-order-seed=',
         'random-seed=',
+        'reseed-random-number-generators',
+        'do-not-reseed-random-number-generators',
         'repeat=',
         'retry=',
         'timeout=',
@@ -228,6 +230,7 @@ final class Builder
         ['--fail-on-warning', '--do-not-fail-on-warning'],
         ['--resolve-dependencies', '--ignore-dependencies'],
         ['--random-order', '--reverse-order'],
+        ['--reseed-random-number-generators', '--do-not-reseed-random-number-generators'],
         ['--repeat', '--retry'],
         ['--generate-baseline', '--ignore-baseline'],
         ['--generate-baseline', '--use-baseline'],
@@ -429,6 +432,7 @@ final class Builder
         $processIsolation                         = null;
         $randomOrderSeed                          = null;
         $randomSeed                               = null;
+        $reseedRandomNumberGenerators             = null;
         $repeat                                   = null;
         $retry                                    = null;
         $timeout                                  = null;
@@ -1353,6 +1357,16 @@ final class Builder
 
                     break;
 
+                case '--reseed-random-number-generators':
+                    $reseedRandomNumberGenerators = true;
+
+                    break;
+
+                case '--do-not-reseed-random-number-generators':
+                    $reseedRandomNumberGenerators = false;
+
+                    break;
+
                 case '--repeat':
                     if (!is_numeric($option[1]) ||
                         (string) (int) $option[1] !== $option[1] ||
@@ -1646,6 +1660,7 @@ final class Builder
             $processIsolation,
             $randomOrderSeed,
             $randomSeed,
+            $reseedRandomNumberGenerators,
             $repeat,
             $retry,
             $timeout,

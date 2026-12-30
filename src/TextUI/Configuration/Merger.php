@@ -1099,16 +1099,32 @@ final readonly class Merger
 
         $excludeGroups = array_diff($excludeGroups, $groups);
 
-        $seedRandomNumberGenerators = $executionOrder === TestSuiteSorter::ORDER_RANDOMIZED;
+        $testsAreRunInRandomOrder = $executionOrder === TestSuiteSorter::ORDER_RANDOMIZED;
 
         if ($cliConfiguration->hasRandomSeed()) {
-            $randomSeed                 = $cliConfiguration->randomSeed();
-            $seedRandomNumberGenerators = true;
+            $randomSeed = $cliConfiguration->randomSeed();
         } elseif ($cliConfiguration->hasRandomOrderSeed()) {
             $randomSeed = $cliConfiguration->randomOrderSeed();
         } else {
             $randomSeed = time();
         }
+
+        // Asking for a random seed on the command line is asking for a test
+        // run that can be reproduced, for instance by running a test on its
+        // own, so it takes precedence over the XML configuration file
+        if ($cliConfiguration->hasReseedRandomNumberGenerators()) {
+            $reseedRandomNumberGenerators = $cliConfiguration->reseedRandomNumberGenerators();
+        } elseif ($cliConfiguration->hasRandomSeed()) {
+            $reseedRandomNumberGenerators = true;
+        } elseif ($xmlConfiguration->phpunit()->hasReseedRandomNumberGenerators()) {
+            $reseedRandomNumberGenerators = $xmlConfiguration->phpunit()->reseedRandomNumberGenerators();
+        } else {
+            $reseedRandomNumberGenerators = $testsAreRunInRandomOrder;
+        }
+
+        $seedRandomNumberGenerators = $testsAreRunInRandomOrder ||
+                                      $cliConfiguration->hasRandomSeed() ||
+                                      $reseedRandomNumberGenerators;
 
         $repeat = 1;
 
@@ -1547,6 +1563,7 @@ final readonly class Merger
             $excludeGroups,
             $randomSeed,
             $seedRandomNumberGenerators,
+            $reseedRandomNumberGenerators,
             $repeat,
             $retry,
             $timeout,
