@@ -92,12 +92,17 @@ spl_autoload_register(
             return;
         }
 
-        // The names of these classes are prefixed in the PHAR, but a custom comparator has to use them.
-        // The aliases must not be declared before they are needed: a project that is tested can have
-        // its own copy of sebastian/comparator, which Composer's autoloader then loads first.
+        // The names of these classes are prefixed in the PHAR, but a custom comparator or a custom object
+        // exporter has to use them. The aliases must not be declared before they are needed: a project that
+        // is tested can have its own copy of sebastian/comparator or sebastian/exporter, which Composer's
+        // autoloader then loads first.
         $aliases = [
             'SebastianBergmann\\Comparator\\Comparator',
             'SebastianBergmann\\Comparator\\ComparisonFailure',
+            'SebastianBergmann\\Exporter\\ObjectExporter',
+            'SebastianBergmann\\Exporter\\Exporter',
+            'SebastianBergmann\\Exporter\\ExportContext',
+            'SebastianBergmann\\Exporter\\ObjectNotSupportedException',
         ];
 
         if (in_array($class, $aliases, true)) {

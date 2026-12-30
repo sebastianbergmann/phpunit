@@ -7,6 +7,7 @@ All notable changes of the PHPUnit 13.5 release series are documented in this fi
 ### Fixed
 
 * A custom comparator cannot be used with the PHAR of PHPUnit: `Class "SebastianBergmann\Comparator\Comparator" not found`
+* A custom object exporter cannot be used with the PHAR of PHPUnit: `Interface "SebastianBergmann\Exporter\ObjectExporter" not found`
 
 ## [13.5.7] - 2026-12-29
 
