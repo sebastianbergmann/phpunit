@@ -1167,9 +1167,9 @@ final readonly class Merger
             $reseedRandomNumberGenerators = $testsAreRunInRandomOrder;
         }
 
-        $seedRandomNumberGenerators = $testsAreRunInRandomOrder ||
-                                      $randomSeedIsConfigured ||
-                                      $reseedRandomNumberGenerators;
+        // Running tests in random order does not require this: the tests are
+        // shuffled using a random number generator of its own
+        $seedRandomNumberGenerators = $randomSeedIsConfigured || $reseedRandomNumberGenerators;
 
         if ($cliConfiguration->hasPropertyExamples()) {
             $propertyExamples = $cliConfiguration->propertyExamples();

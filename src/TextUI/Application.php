@@ -25,6 +25,7 @@ use function function_exists;
 use function getcwd;
 use function getmypid;
 use function implode;
+use function in_array;
 use function is_file;
 use function is_string;
 use function ob_get_clean;
@@ -73,6 +74,7 @@ use PHPUnit\Runner\DeprecationCollector\Facade as DeprecationCollector;
 use PHPUnit\Runner\DirectoryDoesNotExistException;
 use PHPUnit\Runner\ErrorHandler;
 use PHPUnit\Runner\Exception as RunnerException;
+use PHPUnit\Runner\ExecutionOrder\Order;
 use PHPUnit\Runner\Extension\ExtensionBootstrapper;
 use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\Extension\ExtensionFacade;
@@ -1100,7 +1102,11 @@ final readonly class Application
      */
     private function writeRandomSeedInformation(Printer $printer, Configuration $configuration, TestSuite $testSuite, ?array $selectedTests): void
     {
-        if (!$configuration->seedRandomNumberGenerators()) {
+        // the random seed is needed to run the tests in the same order again,
+        // also when no random number generator that is global to the PHP
+        // process is seeded with it
+        if (!$configuration->seedRandomNumberGenerators() &&
+            !in_array(Order::Random, $configuration->executionOrder(), true)) {
             // the test selection is only built for a test suite that contains a
             // property, which it may not select; the tests that test impact
             // analysis selected are part of it, as they are when the test

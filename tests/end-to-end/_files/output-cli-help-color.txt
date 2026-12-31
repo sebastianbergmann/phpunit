@@ -221,8 +221,10 @@
                                        random order or when --random-seed or
                                        --random-seed-from-git-commit is used)
   [32m--do-not-reseed-random-number-generators[0m
-                                       Seed random number generators only once
-                                       per test run, if at all
+                                       Do not seed random number generators, or
+                                       only once per test run when
+                                       --random-seed or
+                                       --random-seed-from-git-commit is used
   [32m--repeat [36m<N>[0m                        [0m Run each test N times, stopping at the
                                        first failure
   [32m--retry [36m<N>[0m                         [0m Attempt each test up to N times,
