@@ -2435,9 +2435,11 @@ final readonly class Configuration
 
     /**
      * Whether PHPUnit seeds the random number generators whose state is global
-     * to the PHP process, which it does when tests are run in random order,
-     * when the --random-seed CLI option is used, or when these random number
-     * generators are reseeded.
+     * to the PHP process, which it does when the --random-seed CLI option is
+     * used or when these random number generators are reseeded. The latter is
+     * the default when tests are run in random order, but it is not required
+     * for that: the tests are shuffled using a random number generator of its
+     * own.
      */
     public function seedRandomNumberGenerators(): bool
     {

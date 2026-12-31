@@ -165,7 +165,7 @@ final class MergerTest extends TestCase
             'random order, no random seed, disabled in XML configuration file' => [
                 'configuration_do_not_reseed_random_number_generators.xml',
                 ['--order-by=random'],
-                true,
+                false,
                 false,
             ],
             'random order, no random seed, enabled on command line' => [
@@ -177,7 +177,7 @@ final class MergerTest extends TestCase
             'random order, no random seed, disabled on command line' => [
                 'configuration_reseed_random_number_generators.xml',
                 ['--order-by=random', '--do-not-reseed-random-number-generators'],
-                true,
+                false,
                 false,
             ],
             'random order, random seed, nothing configured' => [
@@ -219,7 +219,7 @@ final class MergerTest extends TestCase
             'random order from XML configuration file, disabled on command line' => [
                 'configuration_execution_order_random.xml',
                 ['--do-not-reseed-random-number-generators'],
-                true,
+                false,
                 false,
             ],
             'random order from XML configuration file is replaced on command line' => [
@@ -237,13 +237,13 @@ final class MergerTest extends TestCase
             'invalid random seed, disabled in XML configuration file' => [
                 'configuration_do_not_reseed_random_number_generators.xml',
                 ['--order-by=random', '--random-seed=0'],
-                true,
+                false,
                 false,
             ],
             '--random-order-seed, disabled in XML configuration file' => [
                 'configuration_do_not_reseed_random_number_generators.xml',
                 ['--order-by=random', '--random-order-seed=1234'],
-                true,
+                false,
                 false,
             ],
         ];

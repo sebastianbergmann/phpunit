@@ -991,7 +991,11 @@ final readonly class Application
 
     private function writeRandomSeedInformation(Printer $printer, Configuration $configuration): void
     {
-        if ($configuration->seedRandomNumberGenerators()) {
+        // the random seed is needed to run the tests in the same order again,
+        // also when no random number generator that is global to the PHP
+        // process is seeded with it
+        if ($configuration->seedRandomNumberGenerators() ||
+            $configuration->executionOrder() === TestSuiteSorter::ORDER_RANDOMIZED) {
             $this->writeMessage(
                 $printer,
                 'Random Seed',

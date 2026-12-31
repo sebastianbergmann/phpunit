@@ -56,8 +56,8 @@ final readonly class RandomNumberGeneratorSeeder
      * gets the same random numbers regardless of filtering, execution order,
      * process isolation, and what was run before it.
      *
-     * Does nothing when the random number generators are only seeded once, with
-     * the seed of the test run.
+     * Does nothing when the random number generators are not seeded, or only
+     * once, with the seed of the test run.
      */
     public function seedFor(string $id): void
     {

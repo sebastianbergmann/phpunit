@@ -1122,9 +1122,9 @@ final readonly class Merger
             $reseedRandomNumberGenerators = $testsAreRunInRandomOrder;
         }
 
-        $seedRandomNumberGenerators = $testsAreRunInRandomOrder ||
-                                      $cliConfiguration->hasRandomSeed() ||
-                                      $reseedRandomNumberGenerators;
+        // Running tests in random order does not require this: the tests are
+        // shuffled using a random number generator of its own
+        $seedRandomNumberGenerators = $cliConfiguration->hasRandomSeed() || $reseedRandomNumberGenerators;
 
         $repeat = 1;
 
