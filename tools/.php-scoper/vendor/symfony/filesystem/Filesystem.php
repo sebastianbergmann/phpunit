@@ -49,6 +49,11 @@ class Filesystem
         }
 
         if ($doCopy) {
+            // opening the target for writing would truncate the origin if both are the same file
+            if ($originIsLocal && (stream_is_local($targetFile) || 0 === stripos($targetFile, 'file://')) && self::isSameFile($originFile, $targetFile)) {
+                return;
+            }
+
             // https://bugs.php.net/64634
             if (!$source = self::box('fopen', $originFile, 'r')) {
                 throw new IOException(\sprintf('Failed to copy "%s" to "%s" because source file could not be opened for reading: ', $originFile, $targetFile).self::$lastError, 0, null, $originFile);
@@ -59,25 +64,30 @@ class Filesystem
                 throw new IOException(\sprintf('Failed to copy "%s" to "%s" because target file could not be opened for writing: ', $originFile, $targetFile).self::$lastError, 0, null, $originFile);
             }
 
-            $bytesCopied = stream_copy_to_stream($source, $target);
+            $bytesCopied = self::box('stream_copy_to_stream', $source, $target);
+            $error = self::$lastError ? ': '.self::$lastError : '.';
+            $incomplete = !$originIsLocal && (false === $bytesCopied || !feof($source));
             fclose($source);
             fclose($target);
             unset($source, $target);
 
-            if (!is_file($targetFile)) {
-                throw new IOException(\sprintf('Failed to copy "%s" to "%s".', $originFile, $targetFile), 0, null, $originFile);
+            if (!is_file($targetFile) || $incomplete) {
+                throw new IOException(\sprintf('Failed to copy "%s" to "%s"', $originFile, $targetFile).$error, 0, null, $originFile);
             }
 
             if ($originIsLocal) {
                 // Like `cp`, preserve the source mode masked by the umask
                 self::box('chmod', $targetFile, fileperms($originFile) & 0o777 & ~umask());
 
-                // Like `cp`, preserve the file modification time
-                self::box('touch', $targetFile, filemtime($originFile));
-
+                $mtime = filemtime($originFile);
                 if ($bytesCopied !== $bytesOrigin = filesize($originFile)) {
-                    throw new IOException(\sprintf('Failed to copy the whole content of "%s" to "%s" (%g of %g bytes copied).', $originFile, $targetFile, $bytesCopied, $bytesOrigin), 0, null, $originFile);
+                    // Keep the incomplete copy older than its source so the next copy retries it.
+                    self::box('touch', $targetFile, $mtime - 1);
+
+                    throw new IOException(\sprintf('Failed to copy the whole content of "%s" to "%s" (%g of %g bytes copied)', $originFile, $targetFile, $bytesCopied, $bytesOrigin).$error, 0, null, $originFile);
                 }
+
+                self::box('touch', $targetFile, $mtime);
             }
         }
     }
@@ -157,7 +167,8 @@ class Filesystem
     {
         $files = array_reverse($files);
         foreach ($files as $file) {
-            if (is_link($file)) {
+            if (is_link($link = rtrim($file, '\\' === \DIRECTORY_SEPARATOR ? '/\\' : '/'))) {
+                $file = $link;
                 // See https://bugs.php.net/52176
                 if (!(self::box('unlink', $file) || '\\' !== \DIRECTORY_SEPARATOR || self::box('rmdir', $file)) && file_exists($file)) {
                     throw new IOException(\sprintf('Failed to remove symlink "%s": ', $file).self::$lastError);
@@ -308,13 +319,31 @@ class Filesystem
      */
     public function rename(string $origin, string $target, bool $overwrite = false): void
     {
-        // we check that target does not exist
-        if (!$overwrite && $this->isReadable($target)) {
+        if (!$overwrite && ($this->exists($target) || is_link($target))) {
             throw new IOException(\sprintf('Cannot rename because the target "%s" already exists.', $target), 0, null, $target);
         }
 
-        if (!self::box('rename', $origin, $target)) {
-            if (is_dir($origin)) {
+        $renamed = self::box('rename', $origin, $target);
+
+        if (!$renamed && '\\' === \DIRECTORY_SEPARATOR && is_file($origin) && is_file($target) && is_writable($target)) {
+            // Windows refuses to replace a file while another process has it open: retry for at least 1s
+            for ($i = 0; !$renamed && $i < 100; ++$i) {
+                usleep(10_000);
+                $renamed = self::box('rename', $origin, $target);
+            }
+        }
+
+        if (!$renamed) {
+            if (is_dir($origin) && !is_link($target)) {
+                // The fallback removes the origin after copying, including any target inside it.
+                $parent = $target;
+                while (false === ($targetPath = realpath($parent)) && $parent !== \dirname($parent)) {
+                    $parent = \dirname($parent);
+                }
+                if (Path::isBasePath($origin, $target) || (false !== $targetPath && false !== ($originPath = realpath($origin)) && Path::isBasePath($originPath, $targetPath))) {
+                    throw new IOException(\sprintf('Cannot move "%s" into itself at "%s".', $origin, $target), 0, null, $target);
+                }
+
                 // See https://bugs.php.net/54097 & https://php.net/rename#113943
                 $this->mirror($origin, $target, null, ['override' => $overwrite, 'delete' => $overwrite]);
                 $this->remove($origin);
@@ -323,22 +352,6 @@ class Filesystem
             }
             throw new IOException(\sprintf('Cannot rename "%s" to "%s": ', $origin, $target).self::$lastError, 0, null, $target);
         }
-    }
-
-    /**
-     * Tells whether a file exists and is readable.
-     *
-     * @throws IOException When windows path is longer than 258 characters
-     */
-    private function isReadable(string $filename): bool
-    {
-        $maxPathLength = \PHP_MAXPATHLEN - 2;
-
-        if (\strlen($filename) > $maxPathLength) {
-            throw new IOException(\sprintf('Could not check if file is readable because path length exceeds %d characters.', $maxPathLength), 0, null, $filename);
-        }
-
-        return is_readable($filename);
     }
 
     /**
@@ -557,12 +570,18 @@ class Filesystem
         $originDir = rtrim($originDir, '/\\');
         $originDirLen = \strlen($originDir);
 
-        if (!$this->exists($originDir)) {
+        if (!is_dir($originDir)) {
             throw new IOException(\sprintf('The origin directory specified "%s" was not found.', $originDir), 0, null, $originDir);
         }
 
         // Iterate in destination folder to remove obsolete entries
         if ($this->exists($targetDir) && isset($options['delete']) && $options['delete']) {
+            $originPath = realpath($originDir) ?: Path::canonicalize($originDir);
+            $targetPath = realpath($targetDir) ?: Path::canonicalize($targetDir);
+            if ($originPath !== $targetPath && Path::isBasePath($targetPath, $originPath)) {
+                throw new IOException(\sprintf('Cannot delete obsolete files in "%s" because it contains the source directory "%s".', $targetDir, $originDir), 0, null, $targetDir);
+            }
+
             $deleteIterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($targetDir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
             $targetDirLen = \strlen($targetDir);
             foreach ($deleteIterator as $file) {
@@ -575,12 +594,16 @@ class Filesystem
 
         $followSymlinks = $options['follow_symlinks'] ?? $options['copy_on_windows'] ?? false;
 
+        $this->mkdir($targetDir);
         if (null === $iterator) {
             $flags = $followSymlinks ? \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::FOLLOW_SYMLINKS : \FilesystemIterator::SKIP_DOTS;
-            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($originDir, $flags), \RecursiveIteratorIterator::SELF_FIRST);
+            $directory = new \RecursiveDirectoryIterator($originDir, $flags);
+            if (false !== ($targetPath = realpath($targetDir)) && false !== ($originPath = realpath($originDir)) && Path::isBasePath($originPath, $targetPath)) {
+                $directory = new \RecursiveCallbackFilterIterator($directory, static fn (\SplFileInfo $file) => $file->getRealPath() !== $targetPath);
+            }
+            $iterator = new \RecursiveIteratorIterator($directory, \RecursiveIteratorIterator::SELF_FIRST);
         }
 
-        $this->mkdir($targetDir);
         $filesCreatedWhileMirroring = [];
 
         foreach ($iterator as $file) {
@@ -683,10 +706,15 @@ class Filesystem
 
         $dir = \dirname($filename);
 
-        if (is_link($filename) && $linkTarget = $this->readlink($filename)) {
-            $this->dumpFile(Path::makeAbsolute($linkTarget, $dir), $content);
+        $links = [];
+        while (is_link($filename) && '' !== $linkTarget = (string) $this->readlink($filename)) {
+            if (isset($links[$filename])) {
+                throw new IOException(\sprintf('Circular symbolic link detected at "%s".', $filename), 0, null, $filename);
+            }
 
-            return;
+            $links[$filename] = true;
+            $filename = Path::makeAbsolute($linkTarget, Path::makeAbsolute($dir, getcwd()));
+            $dir = \dirname($filename);
         }
 
         if (!is_dir($dir)) {
@@ -698,15 +726,18 @@ class Filesystem
         $tmpFile = $this->tempnam($dir, basename($filename));
 
         try {
-            if (false === self::box('file_put_contents', $tmpFile, $content)) {
-                throw new IOException(\sprintf('Failed to write file "%s": ', $filename).self::$lastError, 0, null, $filename);
+            if (false === self::box('file_put_contents', $tmpFile, $content) || !self::isFullyRead($content)) {
+                throw new IOException(\sprintf('Failed to write file "%s": ', $filename).(self::$lastError ?? 'The end of the input stream was not reached.'), 0, null, $filename);
             }
 
             self::box('chmod', $tmpFile, self::box('fileperms', $filename) ?: 0o666 & ~umask());
 
             $this->rename($tmpFile, $filename, true);
+
+            // On Windows, tempnam() can give this name to another process as soon as it is free
+            $tmpFile = null;
         } finally {
-            if (file_exists($tmpFile)) {
+            if (null !== $tmpFile && file_exists($tmpFile)) {
                 if ('\\' === \DIRECTORY_SEPARATOR && !is_writable($tmpFile)) {
                     self::box('chmod', $tmpFile, self::box('fileperms', $tmpFile) | 0o200);
                 }
@@ -736,8 +767,8 @@ class Filesystem
             $this->mkdir($dir);
         }
 
-        if (false === self::box('file_put_contents', $filename, $content, \FILE_APPEND | ($lock ? \LOCK_EX : 0))) {
-            throw new IOException(\sprintf('Failed to write file "%s": ', $filename).self::$lastError, 0, null, $filename);
+        if (false === self::box('file_put_contents', $filename, $content, \FILE_APPEND | ($lock ? \LOCK_EX : 0)) || !self::isFullyRead($content)) {
+            throw new IOException(\sprintf('Failed to write file "%s": ', $filename).(self::$lastError ?? 'The end of the input stream was not reached.'), 0, null, $filename);
         }
     }
 
@@ -773,6 +804,34 @@ class Filesystem
         $components = explode('://', $filename, 2);
 
         return 2 === \count($components) ? [$components[0], $components[1]] : [null, $components[0]];
+    }
+
+    private static function isSameFile(string $file1, string $file2): bool
+    {
+        if (!$stat1 = self::box('stat', $file1)) {
+            return false;
+        }
+
+        if (!$stat2 = self::box('stat', $file2)) {
+            return false;
+        }
+
+        if ($stat1['ino'] && $stat2['ino']) {
+            return $stat1['ino'] === $stat2['ino'] && $stat1['dev'] === $stat2['dev'];
+        }
+
+        $realPath = realpath($file1);
+
+        return false !== $realPath && $realPath === realpath($file2);
+    }
+
+    /**
+     * @param string|resource $content
+     */
+    private static function isFullyRead($content): bool
+    {
+        // PHP can copy a whole stream without setting its EOF flag, only a read does it for sure
+        return !\is_resource($content) || feof($content) || ('' === self::box('fread', $content, 1) && feof($content));
     }
 
     private static function assertFunctionExists(string $func): void

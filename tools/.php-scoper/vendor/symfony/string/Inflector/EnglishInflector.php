@@ -74,6 +74,9 @@ final class EnglishInflector implements InflectorInterface
         // services (service)
         ['secivres', 8, true, true, 'service'],
 
+        // dice (die)
+        ['ecid', 4, false, false, 'die'],
+
         // mice (mouse), lice (louse)
         ['eci', 3, false, true, 'ouse'],
 
@@ -128,11 +131,31 @@ final class EnglishInflector implements InflectorInterface
         // news (news)
         ['swen', 4, true, true, 'news'],
 
+        // nurseries (nursery)
+        ['seiresrun', 9, true, true, 'nursery'],
+
+        // miseries (misery), but not bmiSeries (bmiSeries)
+        ['seiresim', 8, false, false, 'misery'],
+
+        // brasseries (brasserie), patisseries (patisserie), rotisseries (rotisserie)
+        ['seiressarb', 10, true, true, 'brasserie'],
+        ['seiressitap', 11, true, true, 'patisserie'],
+        ['seiressitor', 11, true, true, 'rotisserie'],
+
         // series (series)
         ['seires', 6, true, true, 'series'],
 
-        // babies (baby)
-        ['sei', 3, false, true, 'y'],
+        // dies (die), lies (lie), pies (pie), ties (tie)
+        ['seid', 4, false, false, 'die'],
+        ['seil', 4, false, false, 'lie'],
+        ['seip', 4, false, false, 'pie'],
+        ['seit', 4, false, false, 'tie'],
+
+        // colloquies (colloquy), soliloquies (soliloquy)
+        ['seiuq', 5, true, true, 'quy'],
+
+        // babies (baby), hoodies (hoodie)
+        ['sei', 3, false, true, ['y', 'ie']],
 
         // accesses (access), addresses (address), kisses (kiss)
         ['sess', 4, true, false, 'ss'],
@@ -176,8 +199,8 @@ final class EnglishInflector implements InflectorInterface
         // axes (axis), axes (ax), axes (axe)
         ['sexa', 4, false, false, ['ax', 'axe', 'axis']],
 
-        // indexes (index), matrixes (matrix)
-        ['sex', 3, true, false, 'x'],
+        // indexes (index), matrixes (matrix), lynxes (lynx), sphinxes (sphinx)
+        ['sex', 3, true, true, 'x'],
 
         // quizzes (quiz)
         ['sezz', 4, true, false, 'z'],
@@ -317,6 +340,16 @@ final class EnglishInflector implements InflectorInterface
         // bacteria (bacterium), curricula (curriculum), media (medium), memoranda (memorandum), phenomena (phenomenon), strata (stratum)
         ['mu', 2, true, true, 'a'],
 
+        // Germans (German), but not edgermen (edgerman)
+        ['namreg', 6, false, false, 'germans'],
+
+        // humans (human), ottomans (ottoman), Romans (Roman), shamans (shaman), talismans (talisman)
+        ['namuh', 5, true, true, 'humans'],
+        ['namotto', 7, true, true, 'ottomans'],
+        ['namor', 5, true, true, 'romans'],
+        ['namahs', 6, true, true, 'shamans'],
+        ['namsilat', 8, true, true, 'talismans'],
+
         // men (man), women (woman)
         ['nam', 3, true, true, 'men'],
 
@@ -334,6 +367,19 @@ final class EnglishInflector implements InflectorInterface
 
         // heroes (hero)
         ['oreh', 4, true, true, 'heroes'],
+
+        // potatoes (potato), tomatoes (tomato)
+        ['otatop', 6, true, true, 'potatoes'],
+        ['otamot', 6, true, true, 'tomatoes'],
+
+        // vetoes (veto)
+        ['otev', 4, true, true, 'vetoes'],
+
+        // torpedoes (torpedo)
+        ['odeprot', 7, true, true, 'torpedoes'],
+
+        // embargoes (embargo)
+        ['ograbme', 7, true, true, 'embargoes'],
 
         // atlases (atlas)
         ['salta', 5, true, true, 'atlases'],
@@ -376,11 +422,17 @@ final class EnglishInflector implements InflectorInterface
         // nexuses (nexus)
         ['suxen', 5, false, false, 'nexuses'],
 
+        // genera, genuses (genus)
+        ['suneg', 5, true, true, ['genera', 'genuses']],
+
         // fungi (fungus), alumni (alumnus), syllabi (syllabus), radii (radius)
         ['su', 2, true, true, 'i'],
 
         // news (news)
         ['swen', 4, true, true, 'news'],
+
+        // biases (bias), gases (gas), lenses (lens)
+        ['s', 1, true, true, 'ses'],
 
         // feet (foot)
         ['toof', 4, true, true, 'feet'],
@@ -403,8 +455,23 @@ final class EnglishInflector implements InflectorInterface
         // boxes (box)
         ['xo', 2, false, true, 'oxes'],
 
-        // indexes (index), matrixes (matrix), appendices (appendix)
-        ['x', 1, true, false, ['ces', 'xes']],
+        // vertices (vertex), vortices (vortex)
+        ['xetr', 4, true, true, ['rtices', 'rtexes']],
+
+        // prefixes (prefix), suffixes (suffix)
+        ['xif', 3, true, true, 'fixes'],
+
+        // mixes (mix)
+        ['xim', 3, true, true, 'mixes'],
+
+        // matrices (matrix), appendices (appendix)
+        ['xi', 2, true, true, ['ices', 'ixes']],
+
+        // taxes (tax), complexes (complex), lynxes (lynx), sphinxes (sphinx)
+        ['x', 1, true, true, 'xes'],
+
+        // colloquies (colloquy), soliloquies (soliloquy)
+        ['yuq', 3, true, true, 'quies'],
 
         // babies (baby)
         ['y', 1, false, true, 'ies'],
