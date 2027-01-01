@@ -23,6 +23,7 @@ use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Question\Question;
+use Symfony\Component\Console\Style\StyleInterface;
 use Symfony\Component\Console\Terminal;
 
 use function Symfony\Component\String\s;
@@ -206,7 +207,7 @@ class QuestionHelper extends Helper
     {
         $messages = [];
 
-        $maxWidth = max(array_map([__CLASS__, 'width'], array_keys($choices = $question->getChoices())));
+        $maxWidth = max(\array_map([__CLASS__, 'width'], array_keys($choices = $question->getChoices())));
 
         foreach ($choices as $key => $value) {
             $padding = str_repeat(' ', $maxWidth - self::width($key));
@@ -256,138 +257,138 @@ class QuestionHelper extends Helper
         // Add highlighted text style
         $output->getFormatter()->setStyle('hl', new OutputFormatterStyle('black', 'white'));
 
-        // Read a keypress
-        while (!feof($inputStream)) {
-            $inputHelper->waitForInput();
-            $c = fread($inputStream, 1);
+        try {
+            // Read a keypress
+            while (!feof($inputStream)) {
+                $inputHelper->waitForInput();
+                $c = fread($inputStream, 1);
 
-            // as opposed to fgets(), fread() returns an empty string when the stream content is empty, not false.
-            if (false === $c || ('' === $ret && '' === $c && null === $question->getDefault())) {
-                // Restore the terminal so it behaves normally again
-                $inputHelper->finish();
-                throw new MissingInputException('Aborted while asking: '.$question->getQuestion());
-            } elseif ("\177" === $c) { // Backspace Character
-                if (0 === $numMatches && 0 !== $i) {
-                    --$i;
-                    $cursor->moveLeft(s($fullChoice)->slice(-1)->width(false));
+                // as opposed to fgets(), fread() returns an empty string when the stream content is empty, not false.
+                if (false === $c || ('' === $ret && '' === $c && null === $question->getDefault())) {
+                    throw new MissingInputException('Aborted while asking: '.$question->getQuestion());
+                } elseif ("\177" === $c) { // Backspace Character
+                    if (0 === $numMatches && 0 !== $i) {
+                        --$i;
+                        $cursor->moveLeft(s($fullChoice)->slice(-1)->width(false));
 
-                    $fullChoice = self::substr($fullChoice, 0, $i);
-                }
+                        $fullChoice = self::substr($fullChoice, 0, $i);
+                    }
 
-                if (0 === $i) {
-                    $ofs = -1;
-                    $matches = $autocomplete($ret);
-                    $numMatches = \count($matches);
-                } else {
-                    $numMatches = 0;
-                }
+                    if (0 === $i) {
+                        $ofs = -1;
+                        $matches = $autocomplete($ret);
+                        $numMatches = \count($matches);
+                    } else {
+                        $numMatches = 0;
+                    }
 
-                // Pop the last character off the end of our string
-                $ret = self::substr($ret, 0, $i);
-            } elseif ("\033" === $c) {
-                // Did we read an escape sequence?
-                $c .= fread($inputStream, 2);
+                    // Pop the last character off the end of our string
+                    $ret = self::substr($ret, 0, $i);
+                } elseif ("\033" === $c) {
+                    // Did we read an escape sequence?
+                    $c .= fread($inputStream, 2);
 
-                // A CSI sequence ends with a byte in the 0x40-0x7E range, preceded by any number of
-                // parameter and intermediate bytes; consume them all so that none leaks into the answer
-                if ('[' === ($c[1] ?? '')) {
-                    while (($o = \ord($c[\strlen($c) - 1])) >= 0x20 && $o <= 0x3F) {
-                        if (!$next = fread($inputStream, 1)) {
+                    // A CSI sequence ends with a byte in the 0x40-0x7E range, preceded by any number of
+                    // parameter and intermediate bytes; consume them all so that none leaks into the answer
+                    if ('[' === ($c[1] ?? '')) {
+                        while (($o = \ord($c[\strlen($c) - 1])) >= 0x20 && $o <= 0x3F) {
+                            if (false === ($next = fread($inputStream, 1)) || '' === $next) {
+                                break;
+                            }
+
+                            $c .= $next;
+                        }
+                    }
+
+                    // A = Up Arrow. B = Down Arrow
+                    if (isset($c[2]) && ('A' === $c[2] || 'B' === $c[2])) {
+                        if ('A' === $c[2] && -1 === $ofs) {
+                            $ofs = 0;
+                        }
+
+                        if (0 === $numMatches) {
+                            continue;
+                        }
+
+                        $ofs += ('A' === $c[2]) ? -1 : 1;
+                        $ofs = ($numMatches + $ofs) % $numMatches;
+                    }
+                } elseif ('' === $c || \ord($c) < 32) {
+                    if ("\t" === $c || "\n" === $c) {
+                        if ($numMatches > 0 && -1 !== $ofs) {
+                            $ret = (string) $matches[$ofs];
+                            // Echo out remaining chars for current match
+                            $remainingCharacters = substr($ret, \strlen($this->mostRecentlyEnteredValue($question, $fullChoice)));
+                            $output->write($remainingCharacters);
+                            $fullChoice .= $remainingCharacters;
+                            $i = (false === $encoding = mb_detect_encoding($fullChoice, null, true)) ? \strlen($fullChoice) : mb_strlen($fullChoice, $encoding);
+
+                            $matches = array_filter(
+                                $autocomplete($ret),
+                                static fn ($match) => '' === $ret || str_starts_with($match, $ret)
+                            );
+                            $numMatches = \count($matches);
+                            $ofs = -1;
+                        }
+
+                        if ("\n" === $c) {
+                            $output->write($c);
                             break;
                         }
 
-                        $c .= $next;
-                    }
-                }
-
-                // A = Up Arrow. B = Down Arrow
-                if (isset($c[2]) && ('A' === $c[2] || 'B' === $c[2])) {
-                    if ('A' === $c[2] && -1 === $ofs) {
-                        $ofs = 0;
+                        $numMatches = 0;
                     }
 
-                    if (0 === $numMatches) {
-                        continue;
+                    continue;
+                } else {
+                    if ("\x80" <= $c) {
+                        $c .= fread($inputStream, ["\xC0" => 1, "\xD0" => 1, "\xE0" => 2, "\xF0" => 3][$c & "\xF0"]);
                     }
 
-                    $ofs += ('A' === $c[2]) ? -1 : 1;
-                    $ofs = ($numMatches + $ofs) % $numMatches;
-                }
-            } elseif ('' === $c || \ord($c) < 32) {
-                if ("\t" === $c || "\n" === $c) {
-                    if ($numMatches > 0 && -1 !== $ofs) {
-                        $ret = (string) $matches[$ofs];
-                        // Echo out remaining chars for current match
-                        $remainingCharacters = substr($ret, \strlen($this->mostRecentlyEnteredValue($fullChoice)));
-                        $output->write($remainingCharacters);
-                        $fullChoice .= $remainingCharacters;
-                        $i = (false === $encoding = mb_detect_encoding($fullChoice, null, true)) ? \strlen($fullChoice) : mb_strlen($fullChoice, $encoding);
+                    $output->write($c);
+                    $ret .= $c;
+                    $fullChoice .= $c;
+                    ++$i;
 
-                        $matches = array_filter(
-                            $autocomplete($ret),
-                            static fn ($match) => '' === $ret || str_starts_with($match, $ret)
-                        );
-                        $numMatches = \count($matches);
-                        $ofs = -1;
-                    }
+                    $tempRet = $ret;
 
-                    if ("\n" === $c) {
-                        $output->write($c);
-                        break;
+                    if ($question instanceof ChoiceQuestion && $question->isMultiselect()) {
+                        $tempRet = $this->mostRecentlyEnteredValue($question, $fullChoice);
                     }
 
                     $numMatches = 0;
-                }
+                    $ofs = 0;
 
-                continue;
-            } else {
-                if ("\x80" <= $c) {
-                    $c .= fread($inputStream, ["\xC0" => 1, "\xD0" => 1, "\xE0" => 2, "\xF0" => 3][$c & "\xF0"]);
-                }
-
-                $output->write($c);
-                $ret .= $c;
-                $fullChoice .= $c;
-                ++$i;
-
-                $tempRet = $ret;
-
-                if ($question instanceof ChoiceQuestion && $question->isMultiselect()) {
-                    $tempRet = $this->mostRecentlyEnteredValue($fullChoice);
-                }
-
-                $numMatches = 0;
-                $ofs = 0;
-
-                foreach ($autocomplete($ret) as $value) {
-                    // If typed characters match the beginning chunk of value (e.g. [AcmeDe]moBundle)
-                    if (str_starts_with($value, $tempRet)) {
-                        $matches[$numMatches++] = $value;
+                    foreach ($autocomplete($ret) as $value) {
+                        // If typed characters match the beginning chunk of value (e.g. [AcmeDe]moBundle)
+                        if (str_starts_with($value, $tempRet)) {
+                            $matches[$numMatches++] = $value;
+                        }
                     }
                 }
-            }
 
-            $cursor->clearLineAfter();
+                $cursor->clearLineAfter();
 
-            if ($numMatches > 0 && -1 !== $ofs) {
-                $cursor->savePosition();
-                // Write highlighted text, complete the partially entered response
-                $charactersEntered = \strlen($this->mostRecentlyEnteredValue($fullChoice));
-                $output->write('<hl>'.OutputFormatter::escapeTrailingBackslash(substr($matches[$ofs], $charactersEntered)).'</hl>');
-                $cursor->restorePosition();
+                if ($numMatches > 0 && -1 !== $ofs) {
+                    $cursor->savePosition();
+                    // Write highlighted text, complete the partially entered response
+                    $charactersEntered = \strlen($this->mostRecentlyEnteredValue($question, $fullChoice));
+                    $output->write('<hl>'.OutputFormatter::escapeTrailingBackslash(substr($matches[$ofs], $charactersEntered)).'</hl>');
+                    $cursor->restorePosition();
+                }
             }
+        } finally {
+            // Restore the terminal so it behaves normally again
+            $inputHelper->finish();
         }
-
-        // Restore the terminal so it behaves normally again
-        $inputHelper->finish();
 
         return $fullChoice;
     }
 
-    private function mostRecentlyEnteredValue(string $entered): string
+    private function mostRecentlyEnteredValue(Question $question, string $entered): string
     {
-        // Determine the most recent value that the user entered
-        if (!str_contains($entered, ',')) {
+        // only the answers to a multiselect question are separated by commas
+        if (!$question instanceof ChoiceQuestion || !$question->isMultiselect() || !str_contains($entered, ',')) {
             return $entered;
         }
 
@@ -440,15 +441,24 @@ class QuestionHelper extends Helper
             throw new RuntimeException('Unable to hide the response.');
         }
 
-        $value = $this->doReadInput($inputStream, helper: $inputHelper);
+        try {
+            $value = $this->doReadInput($inputStream, helper: $inputHelper);
+        } finally {
+            // Restore the terminal so it behaves normally again
+            $inputHelper?->finish();
+        }
 
         if (4095 === \strlen($value)) {
             $errOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
-            $errOutput->warning('The value was possibly truncated by your shell or terminal emulator');
+            $message = 'The value was possibly truncated by your shell or terminal emulator';
+            if ($errOutput instanceof StyleInterface) {
+                $errOutput->warning($message);
+            } elseif (null !== $this->getHelperSet() && $this->getHelperSet()->has('formatter')) {
+                $errOutput->writeln($this->getHelperSet()->get('formatter')->formatBlock($message, 'comment'));
+            } else {
+                $errOutput->writeln('<comment>'.$message.'</comment>');
+            }
         }
-
-        // Restore the terminal so it behaves normally again
-        $inputHelper?->finish();
 
         if ($trimmable) {
             $value = trim($value);
@@ -635,6 +645,10 @@ class QuestionHelper extends Helper
     {
         $ret = '';
         $helper ??= new TerminalInputHelper($inputStream, false);
+
+        if (feof($inputStream)) {
+            throw new MissingInputException('Aborted.');
+        }
 
         while (!feof($inputStream)) {
             $helper->waitForInput();
