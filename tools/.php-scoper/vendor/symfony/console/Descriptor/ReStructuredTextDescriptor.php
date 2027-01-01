@@ -57,8 +57,10 @@ class ReStructuredTextDescriptor extends Descriptor
 
     protected function describeInputArgument(InputArgument $argument, array $options = []): void
     {
+        $name = $argument->getName() ?: '<none>';
+
         $this->write(
-            $argument->getName() ?: '<none>'."\n".str_repeat($this->paragraphsChar, Helper::width($argument->getName()))."\n\n"
+            $name."\n".str_repeat($this->paragraphsChar, Helper::width($name))."\n\n"
                 .($argument->getDescription() ? preg_replace('/\s*[\r\n]\s*/', "\n", $argument->getDescription())."\n\n" : '')
                 .'- **Is required**: '.($argument->isRequired() ? 'yes' : 'no')."\n"
                 .'- **Is array**: '.($argument->isArray() ? 'yes' : 'no')."\n"
@@ -209,7 +211,7 @@ class ReStructuredTextDescriptor extends Descriptor
             $commands = $this->removeAliasesAndHiddenCommands($commands);
 
             $this->write("\n\n");
-            $this->write(implode("\n", array_map(static fn ($commandName) => \sprintf('- `%s`_', $commandName), array_keys($commands))));
+            $this->write(implode("\n", \array_map(static fn ($commandName) => \sprintf('- `%s`_', $commandName), array_keys($commands))));
         }
     }
 
