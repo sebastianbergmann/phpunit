@@ -188,7 +188,7 @@ class Table
             $headers = [$headers];
         }
 
-        $this->headers = array_map(static fn ($row) => \is_array($row) ? array_values($row) : $row, $headers);
+        $this->headers = \array_map(static fn ($row) => \is_array($row) ? array_values($row) : $row, $headers);
 
         return $this;
     }
@@ -375,7 +375,7 @@ class Table
             }
         } elseif ($vertical) {
             $formatter = $this->output->getFormatter();
-            $headers = array_map($this->closeStyles(...), $this->headers[0] ?? []);
+            $headers = \array_map($this->closeStyles(...), $this->headers[0] ?? []);
             $maxHeaderLength = array_reduce($headers, static fn ($max, $header) => max($max, Helper::width(Helper::removeDecoration($formatter, $header))), 0);
 
             foreach ($this->rows as $row) {
@@ -398,9 +398,7 @@ class Table
                 for ($i = 0; $i < $maxRows; ++$i) {
                     $cell = (string) $this->closeStyles($row[$i] ?? '');
 
-                    $eol = str_contains($cell, "\r\n") ? "\r\n" : "\n";
-                    $parts = explode($eol, $this->closeStyles($cell, $eol));
-                    foreach ($parts as $idx => $part) {
+                    foreach ($this->splitCellLines($cell) as $idx => $part) {
                         if ($headers && !$containsColspan) {
                             if (0 === $idx) {
                                 $rows[] = [\sprintf(
@@ -424,7 +422,7 @@ class Table
             }
         } else {
             $closeStyles = $this->closeStyles(...);
-            $rows = array_map(static fn ($row) => $row instanceof TableSeparator ? $row : array_map($closeStyles, $row), array_merge($this->headers, [$divider], array_values($this->rows)));
+            $rows = \array_map(static fn ($row) => $row instanceof TableSeparator ? $row : \array_map($closeStyles, $row), array_merge($this->headers, [$divider], array_values($this->rows)));
         }
 
         $this->calculateNumberOfColumns($rows);
@@ -777,7 +775,7 @@ class Table
                 if (!$wrapped && !str_contains($cell ?? '', "\n")) {
                     continue;
                 }
-                $escaped = implode("\n", array_map(OutputFormatter::escapeTrailingBackslash(...), preg_split('/\r?\n/', $wrapped ? $cell : $this->closeStyles(str_replace("\r\n", "\n", $cell), "\n"))));
+                $escaped = implode("\n", \array_map(OutputFormatter::escapeTrailingBackslash(...), preg_split('/\r?\n/', $wrapped ? $cell : $this->closeStyles(str_replace("\r\n", "\n", $cell), "\n"))));
                 $lines = explode("\n", str_replace("\n", '<fg=default;bg=default></>'."\n", $escaped));
                 foreach ($lines as $lineKey => $line) {
                     if ($colspan > 1 || null !== $cellStyle) {
@@ -829,12 +827,12 @@ class Table
                 $value = '';
                 if (str_contains($cell, "\n")) {
                     $eol = str_contains($cell, "\r\n") ? "\r\n" : "\n";
-                    $lines = explode($eol, $this->closeStyles($cell, $eol));
-                    $nbLines = \count($lines) > $nbLines ? substr_count($cell, $eol) : $nbLines;
+                    $lines = $this->splitCellLines($cell);
 
                     $rows[$line][$cellKey] = new TableCell($lines[0], ['colspan' => $cell->getColspan(), 'style' => $cell->getStyle()]);
                     $this->cellLines[$rows[$line][$cellKey]] = true;
                     unset($lines[0]);
+                    $nbLines = max($nbLines, \count($lines));
                     $value = implode($eol, $lines);
                 }
 
@@ -900,6 +898,11 @@ class Table
         }
 
         return $row;
+    }
+
+    private function splitCellLines(string $cell): array
+    {
+        return explode("\n", $this->closeStyles(str_replace("\r\n", "\n", $cell), "\n"));
     }
 
     /**
@@ -1030,12 +1033,12 @@ class Table
 
                     foreach ($row as $i => $cell) {
                         if ($cell instanceof TableCell) {
-                            $textContent = Helper::removeDecoration($this->output->getFormatter(), $cell);
-                            $textLength = Helper::width($textContent);
+                            $textLength = Helper::width(Helper::removeDecoration($this->output->getFormatter(), $cell));
                             if ($textLength > 0) {
-                                $contentColumns = mb_str_split($textContent, ceil($textLength / $cell->getColspan()));
+                                // split the width, not the text: a grapheme can have several characters, and a character can take several columns
+                                $contentColumns = str_split(str_repeat(' ', $textLength), (int) ceil($textLength / $cell->getColspan()));
                                 foreach ($contentColumns as $position => $content) {
-                                    $row[$i + $position] = OutputFormatter::escape($content);
+                                    $row[$i + $position] = $content;
                                 }
                             }
                         }
