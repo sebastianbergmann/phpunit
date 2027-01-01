@@ -120,14 +120,11 @@ class AsciiSlugger implements SluggerInterface, LocaleAwareInterface
         if ($this->symbolsMap instanceof \Closure) {
             // If the symbols map is passed as a closure, there is no need to fallback to the parent locale
             // as the closure can just provide substitutions for all locales of interest.
-            $symbolsMap = $this->symbolsMap;
-            array_unshift($transliterator, static fn ($s) => $symbolsMap($s, $locale));
+            $string = ($this->symbolsMap)($string, $locale);
         }
 
-        $unicodeString = (new UnicodeString($string))->ascii($transliterator);
-
+        $map = null;
         if (\is_array($this->symbolsMap)) {
-            $map = null;
             if (isset($this->symbolsMap[$locale ?? ''])) {
                 $map = $this->symbolsMap[$locale ?? ''];
             } else {
@@ -136,11 +133,21 @@ class AsciiSlugger implements SluggerInterface, LocaleAwareInterface
                     $map = $this->symbolsMap[$parent];
                 }
             }
-            if ($map) {
-                foreach ($map as $char => $replace) {
-                    $unicodeString = $unicodeString->replace($char, ' '.$replace.' ');
-                }
+        }
+
+        $unicodeString = new UnicodeString($string);
+
+        foreach ($map ?? [] as $char => $replace) {
+            // Non-ASCII symbols must be replaced before ascii() transliterates them; letters are left to ascii()
+            if (preg_match('/[^\x00-\x7F\p{L}\p{Mn}\p{Mc}]/u', $char)) {
+                $unicodeString = $unicodeString->replace($char, ' '.$replace.' ');
             }
+        }
+
+        $unicodeString = $unicodeString->ascii($transliterator);
+
+        foreach ($map ?? [] as $char => $replace) {
+            $unicodeString = $unicodeString->replace($char, ' '.$replace.' ');
         }
 
         return $unicodeString
