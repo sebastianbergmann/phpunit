@@ -19,7 +19,7 @@ if (!is_file($versionFile) || !is_readable($versionFile) || !is_writable($versio
 
 $versionFileContents = file_get_contents($versionFile);
 
-if (preg_match('/new VersionId\(\'(\d+)\.(\d+)\.(\d+)\'/', $versionFileContents, $matches) !== 1) {
+if (preg_match('/new GitBuilder\(\)->build\(\'(\d+)\.(\d+)\.(\d+)\'/', $versionFileContents, $matches) !== 1) {
     print 'Unable to determine the current version number from ' . $versionFile . PHP_EOL;
 
     exit(1);
@@ -33,8 +33,8 @@ $oldVersion    = $major . '.' . $minor . '.' . $patch;
 $newVersion    = $major . '.' . $minor . '.' . ($patch + 1);
 
 $versionFileContents = str_replace(
-    'new VersionId(\'' . $oldVersion . '\'',
-    'new VersionId(\'' . $newVersion . '\'',
+    'new GitBuilder()->build(\'' . $oldVersion . '\'',
+    'new GitBuilder()->build(\'' . $newVersion . '\'',
     $versionFileContents,
 );
 

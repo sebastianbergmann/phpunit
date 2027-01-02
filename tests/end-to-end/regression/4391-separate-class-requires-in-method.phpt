@@ -12,7 +12,7 @@ $_SERVER['argv'][] = __DIR__ . '/4391/RunClassInSeparateProcessMethodTest.php';
 require_once __DIR__ . '/../../bootstrap.php';
 
 $buffer  = \file_get_contents(__DIR__ . '/../../../src/Runner/Version.php');
-$start   = \strpos($buffer, 'new VersionId(\'') + \strlen('new VersionId(\'');
+$start   = \strpos($buffer, 'new GitBuilder()->build(\'') + \strlen('new GitBuilder()->build(\'');
 $end     = \strpos($buffer, '\'', $start);
 $version = \substr($buffer, $start, $end - $start);
 

@@ -15,7 +15,7 @@ use function dirname;
 use function explode;
 use function implode;
 use function str_contains;
-use SebastianBergmann\Version as VersionId;
+use SebastianBergmann\Version\GitBuilder;
 
 /**
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
@@ -45,7 +45,7 @@ final class Version
                 // @codeCoverageIgnoreEnd
             }
 
-            self::$version = new VersionId('14.0', $path)->asString();
+            self::$version = new GitBuilder()->build('14.0', $path)->asString();
         }
 
         return self::$version;
