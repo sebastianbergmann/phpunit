@@ -54,7 +54,7 @@ jobs:
 
       - name: Announce release
         id: mastodon
-        uses: cbrgm/mastodon-github-action@7fa0c6282ec0b9ec833ee9d3f3f98297d40af1fc # v2.2.7
+        uses: cbrgm/mastodon-github-action@d3c33fa92f233f132fb4d3bc8083a56732cdd683 # v2.2.8
         with:
           access-token: ${{ secrets.MASTODON_ACCESS_TOKEN }}
           url: ${{ secrets.MASTODON_URL }}
