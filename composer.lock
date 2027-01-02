@@ -133,12 +133,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "00d32e26050c82a73c40eac098c388cde3564bd1"
+                "reference": "8b260ac6fe9a11af11b05b503e2a2c1e747e6ea1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/00d32e26050c82a73c40eac098c388cde3564bd1",
-                "reference": "00d32e26050c82a73c40eac098c388cde3564bd1",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/8b260ac6fe9a11af11b05b503e2a2c1e747e6ea1",
+                "reference": "8b260ac6fe9a11af11b05b503e2a2c1e747e6ea1",
                 "shasum": ""
             },
             "require": {
@@ -211,8 +211,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2027-01-02T11:52:11+00:00",
-            "published-time": "2027-01-02T11:54:43+00:00"
+            "time": "2027-01-02T13:49:25+00:00",
+            "published-time": "2027-01-02T13:49:43+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -1585,12 +1585,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/version.git",
-                "reference": "e63fd8fdfb454e964287bdea37b4ba657c73b44a"
+                "reference": "b33e9fca7f52774a72862f187e9584581dd17768"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/version/zipball/e63fd8fdfb454e964287bdea37b4ba657c73b44a",
-                "reference": "e63fd8fdfb454e964287bdea37b4ba657c73b44a",
+                "url": "https://api.github.com/repos/sebastianbergmann/version/zipball/b33e9fca7f52774a72862f187e9584581dd17768",
+                "reference": "b33e9fca7f52774a72862f187e9584581dd17768",
                 "shasum": ""
             },
             "require": {
@@ -1643,8 +1643,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2027-01-02T11:49:27+00:00",
-            "published-time": "2027-01-02T11:49:40+00:00"
+            "time": "2027-01-02T13:34:43+00:00",
+            "published-time": "2027-01-02T13:46:12+00:00"
         },
         {
             "name": "sebastian/version-requirement",
