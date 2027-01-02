@@ -31,7 +31,8 @@ final readonly class ProcessIdentity
      *
      * The separate processes that the main process starts to run tests inherit
      * its token: it waits for each of them, so that their tests do not run
-     * alongside tests that use the same token.
+     * alongside tests that use the same token. This is different for PHPT
+     * tests, which have a token of their own (see Phpt\TestCase).
      */
     public static function initializeForMainProcess(): void
     {
@@ -52,10 +53,7 @@ final readonly class ProcessIdentity
         return $prefix . '_' . bin2hex(random_bytes(16));
     }
 
-    /**
-     * @param non-empty-string $token
-     */
-    private static function setToken(string $token): void
+    public static function setToken(string $token): void
     {
         putenv('PHPUNIT_PROCESS_TOKEN=' . $token);
 

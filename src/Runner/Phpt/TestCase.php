@@ -68,6 +68,7 @@ use PHPUnit\Framework\TestRunner\ChildProcessBootstrap;
 use PHPUnit\Framework\TestRunner\NestedTestRunGuard;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Exception;
+use PHPUnit\Runner\ProcessIdentity;
 use PHPUnit\Runner\TimeLimit\TimeLimitExceededException;
 use PHPUnit\Runner\TimeLimit\TimeLimitHandler;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
@@ -128,6 +129,16 @@ final class TestCase implements Reorderable, SelfDescribing, Test
     private readonly int $maxAttempts;
 
     /**
+     * PHPT tests can run at the same time, each in child processes of the same
+     * main process, and can therefore not use the token of that process. All
+     * sections of a PHPT test use the same token, so that its --CLEAN-- section
+     * can clean up what its --FILE-- section left behind.
+     *
+     * @var non-empty-string
+     */
+    private readonly string $processToken;
+
+    /**
      * The directory the temporary files that are used to collect code coverage
      * for this test are created in.
      *
@@ -154,6 +165,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
         $this->totalRepetitions = $totalRepetitions;
         $this->attempt          = $attempt;
         $this->maxAttempts      = $maxAttempts;
+        $this->processToken     = ProcessIdentity::newToken('phpt');
 
         // The temporary files that are used to collect code coverage for a
         // PHPT test are created below the system's temporary directory so that
@@ -382,7 +394,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
         $code                 = (new Renderer)->render($fileExternalPath, $sections['FILE']);
         $xfail                = false;
-        $environmentVariables = [];
+        $environmentVariables = ['PHPUNIT_PROCESS_TOKEN' => $this->processToken];
         $phpSettings          = $parser->parseIniSection($this->settings(CodeCoverage::instance()->isActive()));
         $input                = null;
         $arguments            = [];
@@ -408,6 +420,10 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                     '/{ENV:(\S+)}/',
                     function (array $matches) use (&$unsetEnvironmentVariable): string
                     {
+                        if ($matches[1] === 'PHPUNIT_PROCESS_TOKEN') {
+                            return $this->processToken;
+                        }
+
                         $value = getenv($matches[1]);
 
                         if ($value === false) {
@@ -783,6 +799,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                 $skipIfCode,
                 ChildProcessReason::PhptSkipIfSection,
                 $this->stringifyIni($settings),
+                ['PHPUNIT_PROCESS_TOKEN' => $this->processToken],
             );
 
             $output = $jobResult->stdout();
@@ -942,6 +959,12 @@ final class TestCase implements Reorderable, SelfDescribing, Test
 
         // wrap in immediately invoked function to isolate local-side-effects of $code from our own process
         $code = '(function() {' . $code . '})();';
+
+        // the code is run by the main process, but on behalf of this test
+        $tokenOfMainProcess = getenv('PHPUNIT_PROCESS_TOKEN');
+
+        ProcessIdentity::setToken($this->processToken);
+
         ob_start();
 
         try {
@@ -952,6 +975,10 @@ final class TestCase implements Reorderable, SelfDescribing, Test
             TimeLimitHandler::leave();
 
             $output = (string) ob_get_clean();
+
+            if ($tokenOfMainProcess !== false) {
+                ProcessIdentity::setToken($tokenOfMainProcess);
+            }
         }
 
         return $output;
@@ -975,6 +1002,7 @@ final class TestCase implements Reorderable, SelfDescribing, Test
                 $cleanCode,
                 ChildProcessReason::PhptCleanSection,
                 $this->settings($collectCoverage),
+                ['PHPUNIT_PROCESS_TOKEN' => $this->processToken],
             );
 
             $output = $jobResult->stdout();

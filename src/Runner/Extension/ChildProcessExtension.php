@@ -36,7 +36,8 @@ use PHPUnit\TextUI\Configuration\Configuration;
  * the workers (see PersistentWorker). The environment variable
  * PHPUNIT_PROCESS_TOKEN is set in every process that runs tests: each worker
  * process and the main process have a token of their own, and a separate
- * process has the token of the main process.
+ * process has the token of the main process. Each PHPT test has a token of its
+ * own.
  *
  * The main process bootstraps the extension through bootstrap() as it does
  * for any other extension, and the subscribers registered there receive every
