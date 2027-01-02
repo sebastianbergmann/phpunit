@@ -9,7 +9,9 @@
  */
 namespace PHPUnit\Runner;
 
+use function bin2hex;
 use function putenv;
+use function random_bytes;
 
 /**
  * The identity of a process that runs tests is made available to these tests
@@ -26,13 +28,38 @@ final readonly class ProcessIdentity
      * however, when PHPUnit is started by a test that is run by a worker of
      * another test run. What the main process executes, the bootstrap script
      * for instance, must not mistake this process for that worker.
+     *
+     * The separate processes that the main process starts to run tests inherit
+     * its token: it waits for each of them, so that their tests do not run
+     * alongside tests that use the same token.
      */
     public static function initializeForMainProcess(): void
     {
-        foreach (['PHPUNIT_WORKER_ID', 'PHPUNIT_PROCESS_TOKEN'] as $name) {
-            putenv($name);
+        putenv('PHPUNIT_WORKER_ID');
 
-            unset($_ENV[$name], $_SERVER[$name]);
-        }
+        unset($_ENV['PHPUNIT_WORKER_ID'], $_SERVER['PHPUNIT_WORKER_ID']);
+
+        self::setToken(self::newToken('main'));
+    }
+
+    /**
+     * @param non-empty-string $prefix
+     *
+     * @return non-empty-string
+     */
+    public static function newToken(string $prefix): string
+    {
+        return $prefix . '_' . bin2hex(random_bytes(16));
+    }
+
+    /**
+     * @param non-empty-string $token
+     */
+    private static function setToken(string $token): void
+    {
+        putenv('PHPUNIT_PROCESS_TOKEN=' . $token);
+
+        $_ENV['PHPUNIT_PROCESS_TOKEN']    = $token;
+        $_SERVER['PHPUNIT_PROCESS_TOKEN'] = $token;
     }
 }

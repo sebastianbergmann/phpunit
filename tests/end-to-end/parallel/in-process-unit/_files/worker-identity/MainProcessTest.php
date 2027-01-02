@@ -19,6 +19,6 @@ final class MainProcessTest extends TestCase
     public function testRunsInTheMainProcessWithoutAWorkerIdentity(): void
     {
         $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));
-        $this->assertFalse(getenv('PHPUNIT_PROCESS_TOKEN'));
+        $this->assertMatchesRegularExpression('/^main_[0-9a-f]{32}$/', (string) getenv('PHPUNIT_PROCESS_TOKEN'));
     }
 }

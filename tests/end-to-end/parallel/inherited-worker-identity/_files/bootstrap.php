@@ -8,3 +8,4 @@
  * file that was distributed with this source code.
  */
 \define('PHPUNIT_WORKER_ID_IN_BOOTSTRAP_SCRIPT', \getenv('PHPUNIT_WORKER_ID'));
+\define('PHPUNIT_PROCESS_TOKEN_IN_BOOTSTRAP_SCRIPT', \getenv('PHPUNIT_PROCESS_TOKEN'));

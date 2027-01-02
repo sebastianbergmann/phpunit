@@ -21,8 +21,8 @@ PHPUnit %s by Sebastian Bergmann and contributors.
 
 Runtime:       %s
 
-..                                                                  2 / 2 (100%)
+...                                                                 3 / 3 (100%)
 
 Time: %s, Memory: %s
 
-OK (2 tests, 7 assertions)
+OK (3 tests, 9 assertions)

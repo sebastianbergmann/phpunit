@@ -46,6 +46,7 @@ use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestRunner\ChildProcessBootstrap;
 use PHPUnit\Runner\CodeCoverage;
 use PHPUnit\Runner\Preloader;
+use PHPUnit\Runner\ProcessIdentity;
 use PHPUnit\Runner\TestSuiteLoader;
 use PHPUnit\TextUI\Configuration\CodeCoverageFilterRegistry;
 use PHPUnit\Util\Filesystem;
@@ -239,7 +240,7 @@ final class PersistentWorker
         $this->id             = $id;
         $this->requiresXdebug = $requiresXdebug;
         $this->requiredEvents = $requiredEvents;
-        $this->token          = $this->newToken();
+        $this->token          = ProcessIdentity::newToken((string) $this->id);
     }
 
     /**
@@ -258,13 +259,15 @@ final class PersistentWorker
         // that is unique across workers and across runs, for resources that must
         // not collide with those left behind by a previous run.
         //
-        // Neither is set for the tests that run in the main process instead of
-        // a worker — the tests of a class that requires process isolation or
-        // depends on a test of another class — nor in the separate processes
-        // they run in. Such tests run alongside the workers, unless they are
-        // attributed with #[DoNotRunInParallel], so a fixture that falls back
-        // to a value when PHPUNIT_WORKER_ID is not set must not fall back to
-        // the ID of a worker: its tests would share that worker's resources.
+        // PHPUNIT_WORKER_ID is not set for the tests that run in the main
+        // process instead of a worker — the tests of a class that requires
+        // process isolation or depends on a test of another class — nor in the
+        // separate processes they run in. Such tests run alongside the workers,
+        // unless they are attributed with #[DoNotRunInParallel], so a fixture
+        // that falls back to a value when PHPUNIT_WORKER_ID is not set must not
+        // fall back to the ID of a worker: its tests would share that worker's
+        // resources. PHPUNIT_PROCESS_TOKEN needs no such fallback, as the main
+        // process has a token of its own (see ProcessIdentity).
         $environmentVariables = [
             'PHPUNIT_WORKER_ID'     => (string) $this->id,
             'PHPUNIT_PROCESS_TOKEN' => $this->token,
@@ -315,7 +318,7 @@ final class PersistentWorker
     {
         assert($this->job === null);
 
-        $this->token = $this->newToken();
+        $this->token = ProcessIdentity::newToken((string) $this->id);
 
         $this->start();
     }
@@ -909,14 +912,6 @@ final class PersistentWorker
         }
 
         return $valid;
-    }
-
-    /**
-     * @return non-empty-string
-     */
-    private function newToken(): string
-    {
-        return $this->id . '_' . bin2hex(random_bytes(16));
     }
 
     /**
