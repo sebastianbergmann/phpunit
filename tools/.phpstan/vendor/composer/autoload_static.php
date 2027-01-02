@@ -11,6 +11,10 @@ class ComposerStaticInitf9e7218f71d5874b5632927df4f72bd7
     );
 
     public static $prefixLengthsPsr4 = array (
+        'S' =>
+        array (
+            'SebastianBergmann\\PHPStanRules\\' => 31,
+        ),
         'P' =>
         array (
             'PHPStan\\' => 8,
@@ -23,6 +27,10 @@ class ComposerStaticInitf9e7218f71d5874b5632927df4f72bd7
     );
 
     public static $prefixDirsPsr4 = array (
+        'SebastianBergmann\\PHPStanRules\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/sebastian/phpstan-rules/src',
+        ),
         'PHPStan\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpstan/phpstan-strict-rules/src',
@@ -62,10 +70,6 @@ class ComposerStaticInitf9e7218f71d5874b5632927df4f72bd7
         'PharIo\\Version\\VersionConstraintParser' => __DIR__ . '/..' . '/phar-io/version/src/VersionConstraintParser.php',
         'PharIo\\Version\\VersionConstraintValue' => __DIR__ . '/..' . '/phar-io/version/src/VersionConstraintValue.php',
         'PharIo\\Version\\VersionNumber' => __DIR__ . '/..' . '/phar-io/version/src/VersionNumber.php',
-        'SebastianBergmann\\PHPStanRules\\NoConstructorPropertyPromotionRule' => __DIR__ . '/..' . '/sebastian/phpstan-rules/src/NoConstructorPropertyPromotionRule.php',
-        'SebastianBergmann\\PHPStanRules\\NoNullCoalescingAssignmentOperatorRule' => __DIR__ . '/..' . '/sebastian/phpstan-rules/src/NoNullCoalescingAssignmentOperatorRule.php',
-        'SebastianBergmann\\PHPStanRules\\NoPropertyHookRule' => __DIR__ . '/..' . '/sebastian/phpstan-rules/src/NoPropertyHookRule.php',
-        'SebastianBergmann\\PHPStanRules\\NoTernaryOperatorRule' => __DIR__ . '/..' . '/sebastian/phpstan-rules/src/NoTernaryOperatorRule.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
