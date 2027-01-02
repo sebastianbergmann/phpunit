@@ -17,6 +17,6 @@ final class WorkerTest extends TestCase
     public function testRunsInAWorkerWithAWorkerIdentity(): void
     {
         $this->assertIsString(getenv('PHPUNIT_WORKER_ID'));
-        $this->assertIsString(getenv('PHPUNIT_WORKER_TOKEN'));
+        $this->assertIsString(getenv('PHPUNIT_PROCESS_TOKEN'));
     }
 }

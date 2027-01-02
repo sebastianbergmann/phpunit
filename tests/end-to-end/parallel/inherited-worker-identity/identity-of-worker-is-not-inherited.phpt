@@ -2,7 +2,7 @@
 PHPUnit does not inherit the identity of a worker process when it is started by a test that the worker runs
 --ENV--
 PHPUNIT_WORKER_ID=1
-PHPUNIT_WORKER_TOKEN=1_0123456789abcdef0123456789abcdef
+PHPUNIT_PROCESS_TOKEN=1_0123456789abcdef0123456789abcdef
 --INI--
 variables_order=EGPCS
 --FILE--

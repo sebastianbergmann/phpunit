@@ -20,6 +20,6 @@ final class SingleWorkerTest extends TestCase
         // through these environment variables; a test executed in the main
         // process, as it is without --parallel, sees neither of them.
         $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));
-        $this->assertFalse(getenv('PHPUNIT_WORKER_TOKEN'));
+        $this->assertFalse(getenv('PHPUNIT_PROCESS_TOKEN'));
     }
 }

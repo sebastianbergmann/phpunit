@@ -254,7 +254,7 @@ final class PersistentWorker
         //
         // Two identifiers are provided: PHPUNIT_WORKER_ID is the small, stable
         // ordinal (0, 1, 2, ...) that is ideal for indexing a fixed set of
-        // pre-provisioned resources, while PHPUNIT_WORKER_TOKEN adds a value
+        // pre-provisioned resources, while PHPUNIT_PROCESS_TOKEN adds a value
         // that is unique across workers and across runs, for resources that must
         // not collide with those left behind by a previous run.
         //
@@ -266,8 +266,8 @@ final class PersistentWorker
         // to a value when PHPUNIT_WORKER_ID is not set must not fall back to
         // the ID of a worker: its tests would share that worker's resources.
         $environmentVariables = [
-            'PHPUNIT_WORKER_ID'    => (string) $this->id,
-            'PHPUNIT_WORKER_TOKEN' => $this->token,
+            'PHPUNIT_WORKER_ID'     => (string) $this->id,
+            'PHPUNIT_PROCESS_TOKEN' => $this->token,
         ];
 
         // The worker's standard output and standard error are captured in
@@ -306,7 +306,7 @@ final class PersistentWorker
      * Boot a fresh worker process in place of one that has died. The new
      * process keeps the worker's ordinal identity (PHPUNIT_WORKER_ID), so
      * that resources partitioned per worker stay partitioned, but receives a
-     * new PHPUNIT_WORKER_TOKEN, so that it cannot collide with resources that
+     * new PHPUNIT_PROCESS_TOKEN, so that it cannot collide with resources that
      * the dead process left behind.
      *
      * @throws WorkerException

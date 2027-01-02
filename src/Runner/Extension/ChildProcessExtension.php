@@ -31,7 +31,7 @@ use PHPUnit\TextUI\Configuration\Configuration;
  * many tests, so bootstrapChildProcess() is called once for every worker
  * process, and the extension's state carries over from one test to the next.
  * The identity of a worker process is available through the environment
- * variables PHPUNIT_WORKER_ID and PHPUNIT_WORKER_TOKEN, which are not set in
+ * variables PHPUNIT_WORKER_ID and PHPUNIT_PROCESS_TOKEN, which are not set in
  * a separate process, nor in the main process, where the tests that cannot
  * run in a worker run, mostly alongside the workers (see PersistentWorker).
  *

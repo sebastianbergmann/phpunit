@@ -19,6 +19,6 @@ final class IsolatedTest extends TestCase
     public function testRunsInASeparateProcessOfTheMainProcessWithoutAWorkerIdentity(): void
     {
         $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));
-        $this->assertFalse(getenv('PHPUNIT_WORKER_TOKEN'));
+        $this->assertFalse(getenv('PHPUNIT_PROCESS_TOKEN'));
     }
 }

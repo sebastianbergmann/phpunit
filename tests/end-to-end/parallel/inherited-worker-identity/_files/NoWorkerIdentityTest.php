@@ -23,12 +23,12 @@ final class NoWorkerIdentityTest extends TestCase
     public function testWorkerIdentityIsNotAvailableToTheTest(): void
     {
         $this->assertFalse(getenv('PHPUNIT_WORKER_ID'));
-        $this->assertFalse(getenv('PHPUNIT_WORKER_TOKEN'));
+        $this->assertFalse(getenv('PHPUNIT_PROCESS_TOKEN'));
 
         $this->assertArrayNotHasKey('PHPUNIT_WORKER_ID', $_SERVER);
-        $this->assertArrayNotHasKey('PHPUNIT_WORKER_TOKEN', $_SERVER);
+        $this->assertArrayNotHasKey('PHPUNIT_PROCESS_TOKEN', $_SERVER);
 
         $this->assertArrayNotHasKey('PHPUNIT_WORKER_ID', $_ENV);
-        $this->assertArrayNotHasKey('PHPUNIT_WORKER_TOKEN', $_ENV);
+        $this->assertArrayNotHasKey('PHPUNIT_PROCESS_TOKEN', $_ENV);
     }
 }

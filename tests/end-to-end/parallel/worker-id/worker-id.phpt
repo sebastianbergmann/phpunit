@@ -1,5 +1,5 @@
 --TEST--
-A worker exposes its identity to the tests it runs through the PHPUNIT_WORKER_ID and PHPUNIT_WORKER_TOKEN environment variables
+A worker exposes its identity to the tests it runs through the PHPUNIT_WORKER_ID and PHPUNIT_PROCESS_TOKEN environment variables
 --FILE--
 <?php declare(strict_types=1);
 $_SERVER['argv'][] = '--do-not-record-test-run-history';

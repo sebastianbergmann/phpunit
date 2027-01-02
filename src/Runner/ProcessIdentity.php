@@ -29,7 +29,7 @@ final readonly class ProcessIdentity
      */
     public static function initializeForMainProcess(): void
     {
-        foreach (['PHPUNIT_WORKER_ID', 'PHPUNIT_WORKER_TOKEN'] as $name) {
+        foreach (['PHPUNIT_WORKER_ID', 'PHPUNIT_PROCESS_TOKEN'] as $name) {
             putenv($name);
 
             unset($_ENV[$name], $_SERVER[$name]);

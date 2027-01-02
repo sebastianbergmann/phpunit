@@ -45,7 +45,7 @@ final class Extension implements ChildProcessExtension
     {
         file_put_contents(
             (string) getenv('PHPUNIT_TEST_WORKER_LIFECYCLE_LOG'),
-            getenv('PHPUNIT_WORKER_TOKEN') . ' ' . $what . PHP_EOL,
+            getenv('PHPUNIT_PROCESS_TOKEN') . ' ' . $what . PHP_EOL,
             FILE_APPEND | LOCK_EX,
         );
     }

@@ -19,7 +19,7 @@ final class WorkerIdentityTest extends TestCase
     public function testWorkerIdentityIsExposedToTheTest(): void
     {
         $id    = getenv('PHPUNIT_WORKER_ID');
-        $token = getenv('PHPUNIT_WORKER_TOKEN');
+        $token = getenv('PHPUNIT_PROCESS_TOKEN');
 
         $this->assertIsString($id);
         $this->assertMatchesRegularExpression('/^\d+$/', $id);
