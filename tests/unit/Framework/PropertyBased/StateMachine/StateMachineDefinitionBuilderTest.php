@@ -110,13 +110,13 @@ final class StateMachineDefinitionBuilderTest extends TestCase
                 'invariant invariant() is static',
                 new class
                 {
-                    #[StateMachineRule]
-                    public function step(): void
+                    #[StateMachineInvariant]
+                    public static function invariant(): void
                     {
                     }
 
-                    #[StateMachineInvariant]
-                    public static function invariant(): void
+                    #[StateMachineRule]
+                    public function step(): void
                     {
                     }
                 },
