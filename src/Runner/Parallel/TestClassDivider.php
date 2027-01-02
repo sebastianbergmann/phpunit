@@ -9,7 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
-use function array_key_last;
+use function array_last;
 use function array_sum;
 use function assert;
 use function count;
@@ -102,7 +102,7 @@ final readonly class TestClassDivider
             if ($position < $lastPosition) {
                 $continuedTestSuites[$unit->className()] = true;
 
-                $member = $section[array_key_last($section)]['member'];
+                $member = array_last($section)['member'];
 
                 assert(isset($sections[$position + 1]));
 

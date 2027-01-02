@@ -9,7 +9,7 @@
  */
 namespace PHPUnit\Framework;
 
-use function array_key_last;
+use function array_last;
 use function file_put_contents;
 use function sys_get_temp_dir;
 use function tempnam;
@@ -101,7 +101,7 @@ final class PhptRepeatTestSuiteTest extends TestCase
         // collects events: the event emitted afterwards was dispatched, too.
         $this->assertSame(1, $this->numberOf($tracer->events, PreparationStarted::class));
         $this->assertSame(1, $this->numberOf($tracer->events, Prepared::class));
-        $this->assertInstanceOf(PhpunitWarningTriggered::class, $tracer->events[array_key_last($tracer->events)]);
+        $this->assertInstanceOf(PhpunitWarningTriggered::class, array_last($tracer->events));
     }
 
     private function jobRunnerForTheEventFacadeInPlace(): JobRunner

@@ -9,7 +9,7 @@
  */
 namespace PHPUnit\Runner\Parallel;
 
-use function array_key_last;
+use function array_last;
 use function array_pop;
 use function array_reverse;
 use function assert;
@@ -540,7 +540,7 @@ final class ResultAggregator
                 foreach ($group as $event) {
                     if ($event instanceof TestSuiteFinished &&
                         $openSuites !== [] &&
-                        $event->testSuite()->name() === $openSuites[array_key_last($openSuites)]->name()) {
+                        $event->testSuite()->name() === array_last($openSuites)->name()) {
                         array_pop($openSuites);
 
                         $closings->add($event);
@@ -779,7 +779,7 @@ final class ResultAggregator
         );
 
         if (!$this->testClassWasReportedAsAWhole) {
-            while ($openSuites !== [] && !$part->isContinuedByNextPart($openSuites[array_key_last($openSuites)]->name())) {
+            while ($openSuites !== [] && !$part->isContinuedByNextPart(array_last($openSuites)->name())) {
                 $this->emitter->testSuiteFinished(array_pop($openSuites));
             }
         } else {
@@ -825,7 +825,7 @@ final class ResultAggregator
                 continue;
             }
 
-            if ($event->testSuite()->name() !== $openSuites[array_key_last($openSuites)]->name()) {
+            if ($event->testSuite()->name() !== array_last($openSuites)->name()) {
                 continue;
             }
 
@@ -1303,7 +1303,7 @@ final class ResultAggregator
         }
 
         while (count($openSuites) > 1) {
-            $openSuite = $openSuites[array_key_last($openSuites)];
+            $openSuite = array_last($openSuites);
 
             if ($unit->part() !== null && $unit->part()->isContinuedByNextPart($openSuite->name())) {
                 break;

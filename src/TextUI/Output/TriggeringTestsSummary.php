@@ -9,9 +9,9 @@
  */
 namespace PHPUnit\TextUI\Output;
 
+use function array_first;
 use function array_key_first;
 use function array_slice;
-use function array_values;
 use function assert;
 use function count;
 use function implode;
@@ -231,7 +231,7 @@ final readonly class TriggeringTestsSummary
             return '';
         }
 
-        if (count($triggerTypes) === 1 && array_values($triggerTypes)[0] === $issue->numberOfTimesTriggered()) {
+        if (count($triggerTypes) === 1 && array_first($triggerTypes) === $issue->numberOfTimesTriggered()) {
             return ' (' . array_key_first($triggerTypes) . ')';
         }
 

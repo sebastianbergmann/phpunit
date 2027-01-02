@@ -193,12 +193,6 @@ parameters:
 			path: tests/unit/Framework/MockObject/TestDoubleTestCase.php
 
 		-
-			rawMessage: 'Possibly invalid array key type int<0, max>|null.'
-			identifier: offsetAccess.invalidOffset
-			count: 1
-			path: tests/unit/Framework/PhptRepeatTestSuiteTest.php
-
-		-
 			rawMessage: Type AnonymousClass60fc28d55cadc05890091d9bfbea78a5 is not allowed to be a subtype of PHPUnit\Framework\PropertyBased\ValueGenerator.
 			identifier: class.disallowedSubtype
 			count: 1
