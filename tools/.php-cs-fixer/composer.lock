@@ -4,21 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9773e9cb195b961a500e35b50e3113cf",
+    "content-hash": "61f5838c305b093aa44223ba9a2cc1f7",
     "packages": [],
     "packages-dev": [
         {
             "name": "php-cs-fixer/shim",
-            "version": "v3.96.2",
+            "version": "v3.96.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHP-CS-Fixer/shim.git",
-                "reference": "c4317d5b58c618aa242936edfe42bef0f17e83a7"
+                "reference": "62ab62588dfb36531b546047bcc62179bf158d82"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHP-CS-Fixer/shim/zipball/c4317d5b58c618aa242936edfe42bef0f17e83a7",
-                "reference": "c4317d5b58c618aa242936edfe42bef0f17e83a7",
+                "url": "https://api.github.com/repos/PHP-CS-Fixer/shim/zipball/62ab62588dfb36531b546047bcc62179bf158d82",
+                "reference": "62ab62588dfb36531b546047bcc62179bf158d82",
                 "shasum": ""
             },
             "require": {
@@ -55,7 +55,7 @@
             "description": "A tool to automatically fix PHP code style",
             "support": {
                 "issues": "https://github.com/PHP-CS-Fixer/shim/issues",
-                "source": "https://github.com/PHP-CS-Fixer/shim/tree/v3.96.2"
+                "source": "https://github.com/PHP-CS-Fixer/shim/tree/v3.96.3"
             },
             "funding": [
                 {
@@ -63,8 +63,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2027-01-01T23:54:36+00:00",
-            "published-time": "2027-01-01T23:54:44+00:00"
+            "time": "2027-01-02T11:39:19+00:00",
+            "published-time": "2027-01-02T11:39:27+00:00"
         }
     ],
     "aliases": [],
