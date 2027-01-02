@@ -23,7 +23,11 @@
         "phpstan/phpstan": "^2.4.1"
     },
     "require-dev": {
-        "phpunit/phpunit": "^13.5.6"
+        "ergebnis/phpstan-rules": "^2.22.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0.7",
+        "phpstan/phpstan-phpunit": "^2.1.11",
+        "phpstan/phpstan-strict-rules": "^2.1.3",
+        "phpunit/phpunit": "^13.5.7"
     },
     "config": {
         "platform": {
@@ -33,9 +37,9 @@
         "sort-packages": true
     },
     "autoload": {
-        "classmap": [
-            "src/"
-        ]
+        "psr-4": {
+            "SebastianBergmann\\PHPStanRules\\": "src/"
+        }
     },
     "extra": {
         "branch-alias": {
