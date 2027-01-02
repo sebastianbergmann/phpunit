@@ -1,4 +1,5 @@
 rules:
+    - SebastianBergmann\PHPStanRules\NoAsymmetricVisibilityRule
     - SebastianBergmann\PHPStanRules\NoConstructorPropertyPromotionRule
     - SebastianBergmann\PHPStanRules\NoNullCoalescingAssignmentOperatorRule
     - SebastianBergmann\PHPStanRules\NoPropertyHookRule

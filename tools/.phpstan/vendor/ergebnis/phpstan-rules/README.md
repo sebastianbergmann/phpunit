@@ -3,7 +3,6 @@
 [![Integrate](https://github.com/ergebnis/phpstan-rules/actions/workflows/integrate.yaml/badge.svg?branch=main)](https://github.com/ergebnis/phpstan-rules/actions/workflows/integrate.yaml)
 [![Merge](https://github.com/ergebnis/phpstan-rules/actions/workflows/merge.yaml/badge.svg)](https://github.com/ergebnis/phpstan-rules/actions/workflows/merge.yaml)
 [![Release](https://github.com/ergebnis/phpstan-rules/actions/workflows/release.yaml/badge.svg)](https://github.com/ergebnis/phpstan-rules/actions/workflows/release.yaml)
-[![Renew](https://github.com/ergebnis/phpstan-rules/actions/workflows/renew.yaml/badge.svg)](https://github.com/ergebnis/phpstan-rules/actions/workflows/renew.yaml)
 
 [![Code Coverage](https://codecov.io/gh/ergebnis/phpstan-rules/branch/main/graph/badge.svg)](https://codecov.io/gh/ergebnis/phpstan-rules)
 
@@ -64,6 +63,7 @@ This package provides the following rules for use with [`phpstan/phpstan`](https
 - [`Ergebnis\PHPStan\Rules\Closures\NoReturnByReferenceRule`](#closuresnoreturnbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\Constants\NoAccessToConstantViaInstanceRule`](#constantsnoaccesstoconstantviainstancerule)
 - [`Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule`](#constantsprivateinfinalclassrule)
+- [`Ergebnis\PHPStan\Rules\Expressions\NoAssertRule`](#expressionsnoassertrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule`](#expressionsnoassignbyreferencerule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoCompactRule`](#expressionsnocompactrule)
 - [`Ergebnis\PHPStan\Rules\Expressions\NoErrorSuppressionRule`](#expressionsnoerrorsuppressionrule)
@@ -224,6 +224,12 @@ This rule reports an error when a constant in a `final` class is `protected` but
 💡 Find out more in the rule documentation for [`Constants\PrivateInFinalClassRule`](doc/rules/Constants/PrivateInFinalClassRule.md).
 
 ### Expressions
+
+#### `Expressions\NoAssertRule`
+
+This rule reports an error when the function [`assert()`](https://www.php.net/assert) is used.
+
+💡 Find out more in the rule documentation for [`Expressions\NoAssertRule`](doc/rules/Expressions/NoAssertRule.md).
 
 #### `Expressions\NoAssignByReferenceRule`
 
@@ -484,7 +490,7 @@ This project currently supports the following PHP versions:
 - [PHP 7.4](https://www.php.net/releases/#7.4.0) (has reached its end of life on November 28, 2022)
 - [PHP 8.0](https://www.php.net/releases/#8.0.0) (has reached its end of life on November 26, 2023)
 - [PHP 8.1](https://www.php.net/releases/#8.1.0) (has reached its end of life on December 31, 2025)
-- [PHP 8.2](https://www.php.net/releases/#8.2.0)
+- [PHP 8.2](https://www.php.net/releases/#8.2.0) (has reached its end of life on December 31, 2026)
 - [PHP 8.3](https://www.php.net/releases/#8.3.0)
 - [PHP 8.4](https://www.php.net/releases/#8.4.0)
 - [PHP 8.5](https://www.php.net/releases/#8.5.0)
