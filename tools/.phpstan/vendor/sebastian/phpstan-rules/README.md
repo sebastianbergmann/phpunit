@@ -26,6 +26,14 @@ includes:
 
 ## Rules
 
+### `NoAsymmetricVisibilityRule`
+
+Reports the use of asymmetric visibility (`public(set)`, `protected(set)`, and `private(set)`), including its use with constructor property promotion. Each property is reported separately.
+
+The implicit `protected(set)` visibility of `readonly` properties is not reported by this rule.
+
+Error identifier: `asymmetricVisibility.notAllowed`
+
 ### `NoConstructorPropertyPromotionRule`
 
 Reports the use of constructor property promotion. Each promoted property is reported separately.

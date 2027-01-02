@@ -35,6 +35,8 @@ conditionalTags:
 		phpstan.rules.rule: %ergebnis.noAccessToStaticMemberViaInstance.enabled%
 	Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule:
 		phpstan.rules.rule: %ergebnis.privateInFinalClass.enabled%
+	Ergebnis\PHPStan\Rules\Expressions\NoAssertRule:
+		phpstan.rules.rule: %ergebnis.noAssert.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule:
 		phpstan.rules.rule: %ergebnis.noAssignByReference.enabled%
 	Ergebnis\PHPStan\Rules\Expressions\NoCompactRule:
@@ -120,6 +122,8 @@ parameters:
 			hookMethods: []
 		noAccessToStaticMemberViaInstance:
 			enabled: %ergebnis.allRules%
+		noAssert:
+			enabled: %ergebnis.allRules%
 		noAssignByReference:
 			enabled: %ergebnis.allRules%
 		noCompact:
@@ -195,6 +199,9 @@ parametersSchema:
 			]))
 		])
 		noAccessToStaticMemberViaInstance: structure([
+			enabled: bool(),
+		])
+		noAssert: structure([
 			enabled: bool(),
 		])
 		noAssignByReference: structure([
@@ -335,6 +342,9 @@ services:
 
 	-
 		class: Ergebnis\PHPStan\Rules\Constants\PrivateInFinalClassRule
+
+	-
+		class: Ergebnis\PHPStan\Rules\Expressions\NoAssertRule
 
 	-
 		class: Ergebnis\PHPStan\Rules\Expressions\NoAssignByReferenceRule

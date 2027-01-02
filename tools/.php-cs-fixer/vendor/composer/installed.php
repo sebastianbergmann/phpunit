@@ -3,7 +3,7 @@
         'name' => '__root__',
         'pretty_version' => '13.5.x-dev',
         'version' => '13.5.9999999.9999999-dev',
-        'reference' => 'c7f6fe00164889c27cfbfd73f051f30136e8a7ee',
+        'reference' => '5e2fc746201f8c771b77c7071128d6a28254c2ab',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         '__root__' => array(
             'pretty_version' => '13.5.x-dev',
             'version' => '13.5.9999999.9999999-dev',
-            'reference' => 'c7f6fe00164889c27cfbfd73f051f30136e8a7ee',
+            'reference' => '5e2fc746201f8c771b77c7071128d6a28254c2ab',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -22,13 +22,13 @@
         'friendsofphp/php-cs-fixer' => array(
             'dev_requirement' => true,
             'replaced' => array(
-                0 => 'v3.95.33',
+                0 => 'v3.96.2',
             ),
         ),
         'php-cs-fixer/shim' => array(
-            'pretty_version' => 'v3.95.33',
-            'version' => '3.95.33.0',
-            'reference' => '2fce86b6a95bfb2c42f2a8d923da37007f5b0d5e',
+            'pretty_version' => 'v3.96.2',
+            'version' => '3.96.2.0',
+            'reference' => 'c4317d5b58c618aa242936edfe42bef0f17e83a7',
             'type' => 'application',
             'install_path' => __DIR__ . '/../php-cs-fixer/shim',
             'aliases' => array(),
