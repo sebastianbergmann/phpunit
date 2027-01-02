@@ -1,6 +1,8 @@
 #!/usr/bin/env php
 <?php declare(strict_types=1);
 
+require __DIR__ . '/../../vendor/sebastian/version/src/Git.php';
+require __DIR__ . '/../../vendor/sebastian/version/src/GitImplementation.php';
 require __DIR__ . '/../../vendor/sebastian/version/src/Version.php';
 
 use SebastianBergmann\Version;
