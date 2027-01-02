@@ -85,6 +85,7 @@ use PHPUnit\Runner\Parallel\Exclusivity;
 use PHPUnit\Runner\PhpConfiguration\PhpConfigurationChecker;
 use PHPUnit\Runner\Phpt\TestCase as PhptTestCase;
 use PHPUnit\Runner\Preloader;
+use PHPUnit\Runner\ProcessIdentity;
 use PHPUnit\Runner\Receipt\Invocation;
 use PHPUnit\Runner\Receipt\InvocationBuilder;
 use PHPUnit\Runner\Receipt\OutcomeBuilder;
@@ -260,6 +261,10 @@ final readonly class Application
                     },
                 );
             }
+
+            // what the XML configuration file sets, an environment variable of
+            // the same name for instance, must not be removed afterwards
+            ProcessIdentity::initializeForMainProcess();
 
             new PhpHandler($this->emitter)->handle($configuration->php());
 
